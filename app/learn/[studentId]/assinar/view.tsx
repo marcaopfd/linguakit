@@ -35,20 +35,42 @@ export function TelaDePlanos({ studentId, nome, email, plano, estado, valendo, r
   const base = escolhido === 'annual' ? linkAnual : linkMensal
   const link = base && email ? linkDoCheckout(base, email, nome) : base
 
+  // Cancelada, mas ainda dentro do período pago: lib/plano.ts mantém o
+  // acesso de propósito — é o que a pessoa comprou.
+  const cancelado = estado === 'canceled'
+  const ate = renovaEm ? new Date(renovaEm).toLocaleDateString('pt-BR') : null
+
   if (valendo) {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cream)', padding: '2rem 1.25rem' }}>
         <div style={{ maxWidth: 480, margin: '0 auto', textAlign: 'center' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 999, padding: '.35rem .9rem', fontSize: 12, fontWeight: 700 }}>
-            <Icon name="check" size={14} /> Plano ativo
+          {/* O selo e a frase mudam quando a assinatura foi CANCELADA mas o
+              período pago ainda não acabou.
+
+              Antes a tela dizia "renova em 26/12" nos dois casos. Quem acabou
+              de cancelar lia isso como "cancelei e vai cobrar de novo", e ia
+              cancelar outra vez — ou pedir reembolso achando que não tinha
+              funcionado. O acesso continuar é o certo (é o que a pessoa
+              comprou); dizer que vai renovar é que estava errado. */}
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', background: cancelado ? 'var(--paper)' : 'var(--accent)', color: cancelado ? 'var(--ink2)' : 'var(--on-accent)', border: cancelado ? '1px solid var(--border)' : 'none', borderRadius: 999, padding: '.35rem .9rem', fontSize: 12, fontWeight: 700 }}>
+            <Icon name="check" size={14} /> {cancelado ? 'Cancelado — acesso até o fim do período' : 'Plano ativo'}
           </div>
           <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 24, fontWeight: 800, marginTop: '.8rem' }}>
-            Está tudo aberto, {nome.split(' ')[0]}
+            {cancelado ? 'Continua aberto' : 'Está tudo aberto'}, {nome.split(' ')[0]}
           </h1>
           <p style={{ fontSize: 14, color: 'var(--ink3)', lineHeight: 1.55, marginTop: '.5rem' }}>
             Plano {plano === 'annual' ? 'anual' : 'mensal'}
-            {renovaEm && ` · renova em ${new Date(renovaEm).toLocaleDateString('pt-BR')}`}.
+            {ate && (cancelado
+              ? ` · vale até ${ate} e não renova`
+              : ` · renova em ${ate}`)}.
           </p>
+          {cancelado && (
+            <p style={{ fontSize: 13, color: 'var(--ink2)', lineHeight: 1.6, marginTop: '.6rem', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '.75rem .9rem', textAlign: 'left' }}>
+              <strong>Não haverá nova cobrança.</strong> Você já pagou até{' '}
+              {ate}, então o curso continua aberto até lá — depois disso ele
+              volta a ser o plano grátis, e nada do que você estudou se perde.
+            </p>
+          )}
           <Link href={`/learn/${studentId}`} style={botao('var(--panel)', 'var(--on-panel)')}>
             Voltar para o curso
           </Link>
