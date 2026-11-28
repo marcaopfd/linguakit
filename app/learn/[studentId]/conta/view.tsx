@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CodigoDeRecuperacao } from '@/components/CodigoDeRecuperacao'
 import { Icon } from '@/components/Icon'
+import { LIMITE_NOME } from '@/lib/nome'
 
 /**
  * Duas telas no mesmo lugar, porque é a mesma pergunta em dois momentos:
@@ -50,6 +51,8 @@ export function TelaDaConta({ studentId, nome, email, curso, plano, estado, vale
       </header>
 
       <main style={{ maxWidth: 520, margin: '0 auto', padding: '1.25rem 1rem 3rem' }}>
+        <MeuNome studentId={studentId} inicial={nome} emPortugues={emPortugues} />
+
         {email
           ? <ContaPronta
               studentId={studentId}
@@ -516,5 +519,98 @@ function SenhaERecuperacao({ studentId, codigoEm, emPortugues }: {
         </button>
       )}
     </div>
+  )
+}
+
+/**
+ * Trocar o nome da saudação.
+ *
+ * Não existia, e isso aparecia todo dia: quem digitou um apelido no cadastro
+ * via "Olá, apelido" para sempre. Campo que a pessoa não consegue corrigir
+ * faz o produto parecer abandonado, mesmo com o resto funcionando.
+ *
+ * Fica no topo da Conta de propósito — é a coisa mais simples desta tela, e
+ * quem veio aqui para arrumar o próprio nome não deveria ter que procurar.
+ */
+function MeuNome({ studentId, inicial, emPortugues }: {
+  studentId: string
+  inicial: string
+  emPortugues: boolean
+}) {
+  const [nome, setNome] = useState(inicial)
+  const [salvando, setSalvando] = useState(false)
+  const [recado, setRecado] = useState<string | null>(null)
+
+  const mudou = nome.trim() !== inicial.trim()
+  const vazio = !nome.trim()
+
+  async function salvar() {
+    setSalvando(true)
+    setRecado(null)
+    try {
+      const res = await fetch('/api/student/nome', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId, nome }),
+      })
+      const dados = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(dados.error ?? 'Não deu para salvar.')
+      setRecado(emPortugues ? 'Pronto. É assim que o curso vai te chamar.' : 'Saved.')
+      // A saudação do portal vem do servidor, então recarregar é o que faz
+      // a mudança aparecer lá também — e não só nesta tela.
+      setTimeout(() => location.reload(), 700)
+    } catch (e) {
+      setRecado(e instanceof Error ? e.message : 'Não deu para salvar.')
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <section
+      style={{
+        background: 'var(--surface)', border: '1px solid var(--border)',
+        borderRadius: 16, padding: '1rem 1.1rem', marginBottom: '1rem',
+      }}
+    >
+      <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ink2)' }}>
+        {emPortugues ? 'Como você quer ser chamado' : 'What should we call you'}
+        <input
+          value={nome}
+          onChange={e => { setNome(e.target.value); setRecado(null) }}
+          maxLength={LIMITE_NOME}
+          style={{
+            display: 'block', width: '100%', marginTop: '.45rem',
+            background: 'var(--paper)', border: '1px solid var(--border)',
+            borderRadius: 10, padding: '.65rem .75rem', minHeight: 46,
+            fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)',
+          }}
+        />
+      </label>
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem', marginTop: '.7rem', flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 11.5, color: 'var(--ink3)' }}>
+          {emPortugues ? 'Aparece na saudação do curso.' : 'Shown when the course greets you.'}
+        </span>
+        <button
+          type="button"
+          onClick={salvar}
+          disabled={salvando || vazio || !mudou}
+          style={{
+            minHeight: 42, padding: '.5rem 1.1rem', borderRadius: 999, border: 'none',
+            background: salvando || vazio || !mudou ? 'var(--border)' : 'var(--accent)',
+            color: salvando || vazio || !mudou ? 'var(--ink3)' : 'var(--on-accent)',
+            fontSize: 13.5, fontWeight: 700, fontFamily: 'inherit',
+            cursor: salvando || vazio || !mudou ? 'default' : 'pointer',
+          }}
+        >
+          {salvando ? (emPortugues ? 'Salvando…' : 'Saving…') : (emPortugues ? 'Salvar' : 'Save')}
+        </button>
+      </div>
+
+      {recado && (
+        <p style={{ fontSize: 12.5, color: 'var(--ink2)', marginTop: '.5rem' }}>{recado}</p>
+      )}
+    </section>
   )
 }
