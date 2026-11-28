@@ -1,17 +1,30 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { CodigoDeRecuperacao } from '@/components/CodigoDeRecuperacao'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 const COURSES = [
   { id: 'pt' as const, flag: '🇧🇷', title: 'Português', sub: 'Para quem fala inglês', accent: 'var(--lvl-a1-ink)' },
   { id: 'en' as const, flag: '🇺🇸', title: 'Inglês', sub: 'Para quem fala português', accent: 'var(--lvl-a2-ink)' },
 ]
 
-export default function SignupPage() {
+/**
+ * Criar a conta — e, quando foi daí que a pessoa veio, seguir para o plano.
+ *
+ * A home oferece "Assinar agora", e o checkout da Kiwify precisa do e-mail da
+ * conta: é por ele, e só por ele, que o aviso de compra acha o aluno. Então
+ * não há como mandar alguém de fora direto para o pagamento — a conta vem
+ * primeiro, obrigatoriamente. O `?next=assinar` existe para que essa volta
+ * não pareça um desvio: quem clicou em assinar cai na tela de planos, e não
+ * na primeira lição.
+ */
+function SignupPageInner() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const paraOPlano = searchParams.get('next') === 'assinar'
+  const depoisDaConta = (id: string) => paraOPlano ? `/learn/${id}/assinar` : `/learn/${id}`
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -44,7 +57,7 @@ export default function SignupPage() {
     if (res.ok) {
       setCriado(data.studentId)
       if (data.codigo) setCodigo(data.codigo)
-      else router.push(`/learn/${data.studentId}`)
+      else router.push(depoisDaConta(data.studentId))
     } else {
       setError(data.error ?? 'Não foi possível criar a conta.')
       setLoading(false)
@@ -67,14 +80,14 @@ export default function SignupPage() {
           <CodigoDeRecuperacao codigo={codigo} />
 
           <button
-            onClick={() => router.push(`/learn/${criado}`)}
+            onClick={() => router.push(depoisDaConta(criado))}
             style={{
               width: '100%', minHeight: 50, marginTop: '1rem', borderRadius: 999, border: 'none',
               background: 'var(--accent)', color: 'var(--on-accent)',
               fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer',
             }}
           >
-            Guardei. Começar o curso →
+            {paraOPlano ? 'Guardei. Ver o plano →' : 'Guardei. Começar o curso →'}
           </button>
           <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--ink3)', marginTop: '.7rem', lineHeight: 1.5 }}>
             Você pode gerar outro código quando quiser, em Minha conta.
@@ -92,7 +105,9 @@ export default function SignupPage() {
             Criar minha conta
           </h1>
           <p style={{ fontSize: 13, color: 'var(--ink3)', lineHeight: 1.5 }}>
-            Acesso ao material do curso, do seu jeito e no seu ritmo.
+            {paraOPlano
+              ? 'A conta vem primeiro: é pelo e-mail dela que a sua assinatura é reconhecida.'
+              : 'Acesso ao material do curso, do seu jeito e no seu ritmo.'}
           </p>
         </div>
 
@@ -157,7 +172,7 @@ export default function SignupPage() {
               cursor: !ready || loading ? 'default' : 'pointer',
             }}
           >
-            {loading ? 'Criando...' : 'Criar conta e começar →'}
+            {loading ? 'Criando...' : paraOPlano ? 'Criar conta e ver o plano →' : 'Criar conta e começar →'}
           </button>
         </form>
 
@@ -194,5 +209,13 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
       </span>
       {children}
     </label>
+  )
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense>
+      <SignupPageInner />
+    </Suspense>
   )
 }

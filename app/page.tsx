@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { RodapeLegal } from '@/components/PaginaLegal'
 import { Caramelo } from '@/components/Caramelo'
@@ -6,16 +7,18 @@ import { CourseCards } from '@/components/CoursePicker'
 import { Icon } from '@/components/Icon'
 import { ProductPreview } from '@/components/ProductPreview'
 import { numerosDoCursoGeral, numerosDoProduto } from '@/lib/numeros'
-import { PRECOS, emReais } from '@/lib/precos'
+import { PRECOS, descontoDoAnual, emReais, mensalidadeDoAnual } from '@/lib/precos'
 import { TRILHAS } from '@/lib/trilhas'
+import { TOTAL_DE_QUESTOES } from '@/lib/placement-test'
 import { EstilosDaHome } from './estilos-home'
 
 /**
  * A porta de entrada.
  *
- * Ela não vende: encaminha. Quem chega aqui está decidindo QUAL curso é o
- * dele, e a página inteira existe para responder isso rápido e mandar a
- * pessoa para o lugar certo — o teste, a trilha, ou a página de vendas.
+ * Ela encaminha E vende, nessa ordem. Quem chega está decidindo qual curso é
+ * o dele, e a página existe para responder isso rápido — mas também para
+ * dizer as duas coisas que ninguém descobria rolando: que o curso do A1 ao
+ * C2 é de graça, e que existe um plano para quem vai sair do país.
  *
  * ─── O que mudou, e por quê ─────────────────────────────────────────────
  *
@@ -31,15 +34,49 @@ import { EstilosDaHome } from './estilos-home'
  *    entrada. Agora elas são o bloco central, lidas de TRILHAS, com o número
  *    real de módulos de cada uma.
  *
- * 3. O PLANO ERA INVISÍVEL. Não havia uma linha sobre o que é pago. Quem
- *    quisesse assinar não tinha como descobrir que dava. Agora existe uma
- *    seção que separa o que é grátis para sempre do que o plano abre, com
- *    preço, lendo de lib/precos.ts.
+ * 3. O PLANO ERA INVISÍVEL. Primeiro não havia uma linha sobre o que é pago;
+ *    depois passou a haver duas — dois parágrafos, sem botão nenhum. A página
+ *    explicava que existia um plano e não dava como assinar. Agora a oferta é
+ *    um bloco de dois cartões de mesmo peso, com preço lido de lib/precos.ts
+ *    e com destino: "Assinar agora" sai da home.
+ *
+ *    O destino é /cadastro?next=assinar, e não o checkout. Não é fricção
+ *    gratuita: o aviso de compra da Kiwify acha o aluno pelo e-mail da conta,
+ *    e só por ele. Mandar alguém sem conta direto para o pagamento é dinheiro
+ *    entrando sem liberar nada — está explicado em lib/kiwify.ts.
+ *
+ * 5. O GRÁTIS E O PAGO ESTAVAM LONGE DEMAIS. "Grátis" era um olho de onze
+ *    pixels no topo, e o plano vivia sete seções abaixo. As duas perguntas
+ *    que todo visitante faz — quanto custa, e para que serve — agora são
+ *    respondidas no primeiro quadro, com os dois botões ali.
  *
  * 4. A FORMA. Tipo pequeno, tudo com a mesma largura e sem movimento nenhum.
  *    Agora segue o mesmo sistema da página de vendas: curvas fortes, tracking
  *    por tamanho, movimento vindo do papel do elemento e estado de toque em
  *    tudo que se aperta.
+ *
+ * 6. A ASSINATURA NÃO APARECIA, E A PÁGINA NÃO SE MOVIA. Duas coisas que são
+ *    a mesma coisa. Quem abria a janela não via nada sobre o plano, porque o
+ *    único lugar que falava dele era um bloco de preço no fim; e o que a
+ *    assinatura ENTREGA — dezoito módulos escritos à mão, um por situação —
+ *    não estava em lugar nenhum. Entraram, nesta ordem:
+ *
+ *    • a barra que materializa quando o herói sai, com "Assinar" e o preço,
+ *      para que a ação exista em toda tela depois da primeira;
+ *    • uma seção do tamanho de um herói, escura, com o TRILHO dos módulos:
+ *      no desktop ela prende a página e o trilho anda com a rolagem, no
+ *      celular é rolagem de dedo com encaixe. Dezoito cartões numa grade
+ *      seriam uma parede que ninguém lê; em trilho, a pessoa percorre — e o
+ *      percurso é o próprio argumento do plano;
+ *    • o preço subiu para logo depois dele, porque "o que eu levo" e "quanto
+ *      custa" se respondem juntos;
+ *    • o título sai de dentro de uma fenda, linha por linha, e a frase que
+ *      carrega a oferta acende palavra por palavra conforme a página rola.
+ *
+ *    Nada disso esconde conteúdo de quem não anima: toda revelação vive
+ *    dentro de "prefers-reduced-motion: no-preference" e de "@supports
+ *    (animation-timeline: view())". Sem suporte, a página chega inteira e
+ *    parada — não em branco.
  *
  * O que continua igual de propósito: nenhum depoimento e nenhuma contagem de
  * alunos. Inventar qualquer um dos dois é a coisa mais barata que existe
@@ -50,6 +87,16 @@ import { EstilosDaHome } from './estilos-home'
 
 const geral = numerosDoCursoGeral()
 
+/**
+ * O título, quebrado à mão em três linhas curtas.
+ *
+ * Cada linha é uma fenda própria, e sai de dentro dela. Uma linha longa
+ * quebraria sozinha no celular e as duas metades subiriam juntas, o que
+ * desmancha o efeito — então as linhas são curtas o bastante para caberem
+ * inteiras na menor largura que a página atende.
+ */
+const TITULO_LINHAS = ['Aprenda inglês', 'sozinho, do zero', 'ao avançado.']
+
 export const metadata = {
   title: 'LinguaKit — aprenda inglês ou português sozinho, de graça',
   description:
@@ -58,7 +105,7 @@ export const metadata = {
 }
 
 const PERGUNTAS = [
-  { q: 'Quanto custa?', a: `Nada para começar. O curso do A1 ao C2 é gratuito e continua gratuito: as ${geral.unidades} unidades, os exercícios, o áudio e a revisão. O plano pago abre as trilhas de viagem e de mudança, as conversas e o kit de bolso.` },
+  { q: 'Quanto custa?', a: `Nada para começar, e nada para continuar: o curso do A1 ao C2 é de graça — as ${geral.unidades} unidades, os exercícios, o áudio e a revisão. O plano, a partir de ${emReais(PRECOS.monthly.centavos)} por mês, é para quem vai sair do país: as trilhas de viagem e de mudança inteiras, as conversas e o kit de bolso.` },
   { q: 'Preciso de professor?', a: 'Não. Ele foi feito para ser feito sozinho, do teste até o C2. E quando travar, você manda a dúvida de dentro do curso e eu respondo na mão.' },
   { q: 'Quanto tempo por dia?', a: 'Uma rodada tem cerca de doze perguntas e dá para fazer na fila do mercado. Quantas rodadas por dia é com você.' },
   { q: 'Funciona no celular?', a: 'Foi desenhado para o celular primeiro. Dá para salvar na tela de início do iPhone ou do Android e usar como se fosse um aplicativo.' },
@@ -69,17 +116,45 @@ const PERGUNTAS = [
 export default function HomePage() {
   const n = numerosDoProduto()
   const trilhas = TRILHAS.filter(t => t.disponivel)
+  // As trilhas que o plano abre: as escritas, sem o Inglês Geral, que é o
+  // curso grátis. O mesmo filtro de numerosDoProduto(), para o cartão do
+  // plano nunca listar uma trilha que os números não contaram.
+  const pagas = TRILHAS.filter(t => t.disponivel && t.id !== 'geral' && t.modulos.length > 0)
+  // Os módulos do trilho, na ordem das trilhas e carregando o nome da trilha
+  // de onde vieram. Sai dos dados: se uma trilha crescer, o trilho cresce
+  // junto — inclusive o comprimento do percurso, que o CSS calcula de --n.
+  const modulosPagos = pagas.flatMap(t => t.modulos.map(m => ({ ...m, trilha: t.nome })))
 
   return (
     <div className="hm" style={{ background: 'var(--cream)', minHeight: '100vh' }}>
       <EstilosDaHome />
 
-      {/* ───────────── 1. O que é isto ───────────── */}
-      <header
+      {/* ───────────── A barra que chega quando o herói sai ─────────────
+          Enquanto o herói está na tela, o botão dele está na tela: uma
+          segunda cópia aqui em cima seria repetição. Depois, é o que mantém
+          assinar ao alcance do polegar — antes disto, a página inteira
+          passava sem nenhuma forma de assinar à mão. */}
+      <header className="hm-topo">
+        <Link href="/" className="hm-topo-marca">LinguaKit</Link>
+        <div className="hm-topo-grupo">
+          <Link href="#plano" className="hm-topo-link">O que o plano abre</Link>
+          <Link href="/cadastro?next=assinar" className="hm-cta-pequeno">
+            Assinar · {emReais(PRECOS.monthly.centavos)}/mês
+          </Link>
+        </div>
+        <div className="hm-progresso" aria-hidden />
+      </header>
+
+      {/* ───────────── 1. O que é isto ─────────────
+          `overflow: clip`, nunca `hidden`. As duas cortam o rabisco que
+          escapa, mas `hidden` transforma a seção num CONTÊINER DE ROLAGEM — e
+          aí a linha de tempo do herói mede a rolagem DESTA seção, que nunca
+          rola, e a barra do topo não aparece nunca. */}
+      <section
         className="hm-secao hm-grao"
         style={{ background: 'var(--panel)', color: 'var(--on-panel)', position: 'relative', overflow: 'clip', paddingBottom: 'clamp(2rem, 5vw, 3rem)' }}
       >
-        <div className="hm-centro hm-entra" style={{ textAlign: 'center', position: 'relative' }}>
+        <div className="hm-centro hm-heroi hm-entra" style={{ textAlign: 'center', position: 'relative' }}>
           <div aria-hidden style={{ position: 'absolute', top: -64, left: '50%', transform: 'translateX(-50%)', opacity: .5 }}>
             <Rabisco largura={260} />
           </div>
@@ -96,11 +171,18 @@ export default function HomePage() {
           </div>
 
           <h1 className="hm-display" style={{ marginTop: '.9rem', ['--atraso' as string]: '60ms' }}>
-            {/* Sem <br />: a quebra forçada caía depois de "sozinho," e a
-                primeira linha ainda quebrava sozinha, dando três linhas
-                desiguais no celular. text-wrap: balance distribui melhor do
-                que qualquer quebra que eu escolha para uma largura só. */}
-            Aprenda inglês sozinho, do zero ao avançado.
+            {TITULO_LINHAS.map((linha, i) => (
+              <span
+                key={linha}
+                className="hm-fenda"
+                style={{ ['--atraso' as string]: `${80 + i * 90}ms` } as CSSProperties}
+              >
+                {/* O espaço depois de cada linha não aparece (a fenda é um
+                    bloco), mas mantém a frase inteira quando alguém copia o
+                    título ou quando um leitor de tela lê de uma vez. */}
+                <span>{i < TITULO_LINHAS.length - 1 ? `${linha} ` : linha}</span>
+              </span>
+            ))}
           </h1>
 
           <p
@@ -112,13 +194,42 @@ export default function HomePage() {
             — no sotaque do lugar para onde você vai.
           </p>
 
+          {/* As duas metades da oferta, ditas de uma vez.
+              Elas estavam na página, mas separadas por sete seções de rolagem:
+              quem entrava não descobria que o curso é grátis sem ler até o
+              fim, e não descobria que existe um plano de jeito nenhum. São as
+              duas perguntas que todo visitante faz — quanto custa, e para que
+              serve — e agora as duas são respondidas antes do primeiro
+              rolar. */}
           <p
-            style={{ fontSize: 13.5, color: 'color-mix(in srgb, var(--on-panel) 55%, transparent)', marginTop: '.8rem', ['--atraso' as string]: '230ms' }}
+            className="hm-lead"
+            style={{ maxWidth: '36rem', margin: '1.1rem auto 0', ['--atraso' as string]: '230ms' }}
           >
-            Também ensinamos português para quem fala inglês.
+            <strong style={{ fontWeight: 700 }}>
+              O curso do A1 ao C2 é de graça, para sempre.
+            </strong>{' '}
+            <span style={{ color: 'color-mix(in srgb, var(--on-panel) 72%, transparent)' }}>
+              O plano é para quem vai sair do país: viajar, morar, trabalhar e
+              passar numa entrevista lá fora.
+            </span>
+          </p>
+
+          <div className="hm-botoes" style={{ marginTop: '1.7rem', ['--atraso' as string]: '290ms' }}>
+            <Link href="/test?lang=en" className="hm-cta">
+              Começar de graça →
+            </Link>
+            <Link href="#plano" className="hm-cta hm-cta-fantasma">
+              Ver o plano
+            </Link>
+          </div>
+
+          <p
+            style={{ fontSize: 13.5, color: 'color-mix(in srgb, var(--on-panel) 55%, transparent)', marginTop: '1.2rem', ['--atraso' as string]: '340ms' }}
+          >
+            Sem cartão para começar. Também ensinamos português para quem fala inglês.
           </p>
         </div>
-      </header>
+      </section>
 
       {/* ───────────── 2. Qual porta é a sua ───────────── */}
       <section className="hm-secao" style={{ paddingTop: 'clamp(1.5rem, 4vw, 2.25rem)' }}>
@@ -141,7 +252,7 @@ export default function HomePage() {
             <p className="hm-lead" style={{ color: 'var(--ink2)', marginTop: '.8rem' }}>
               Ninguém aprende inglês &ldquo;em geral&rdquo;. Aprende porque vai
               viajar, porque vai se mudar, ou porque quer subir de nível. Cada
-              caminho tem o seu.
+              um desses motivos tem a sua trilha.
             </p>
           </div>
 
@@ -167,9 +278,150 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      {/* ───────────── 4. A assinatura, e o que ela abre ─────────────
+          A página não dizia uma palavra sobre o plano antes do fim, e o que
+          ele ENTREGA não aparecia em lugar nenhum. Esta seção é do tamanho de
+          um herói de propósito: é a coisa que precisa ser vendida.
 
-      {/* ───────────── 4. O que é, por dentro ───────────── */}
-      <section className="hm-secao">
+          Os módulos vêm dos dados, não de uma lista escrita aqui. Em grade
+          vertical seriam uma parede que ninguém lê; em trilho, a pessoa
+          percorre — e o percurso é o próprio argumento, que o produto é
+          organizado por situação. No desktop a seção prende e o trilho anda
+          com a rolagem; no celular é rolagem de dedo com encaixe. */}
+      <section
+        id="assinatura"
+        className="hm-trilho-wrap hm-grao"
+        style={{ ['--n' as string]: modulosPagos.length, background: 'var(--panel)', color: 'var(--on-panel)' } as CSSProperties}
+      >
+        <div className="hm-trilho-sticky">
+          <div style={{ width: '100%' }}>
+            <div className="hm-secao" style={{ paddingBottom: 0, paddingTop: 'clamp(2.5rem, 6vw, 4rem)' }}>
+              <div className="hm-centro">
+                <div style={{ maxWidth: '40rem' }}>
+                  <div className="hm-olho hm-apoia" style={{ color: 'var(--accent)' }}>A assinatura</div>
+                  <h2 className="hm-display hm-lidera" style={{ fontSize: 'clamp(1.75rem, 5.4vw, 2.9rem)', marginTop: '.9rem' }}>
+                    O plano é o inglês que a vida lá fora cobra.
+                  </h2>
+                  <p className="hm-lead" style={{ color: 'color-mix(in srgb, var(--on-panel) 72%, transparent)', marginTop: '1rem' }}>
+                    <Acende
+                      texto={`Ninguém aprende inglês primeiro e descobre depois como alugar um quarto, abrir conta num banco, explicar uma dor no pronto-socorro ou responder numa entrevista. Aqui as duas coisas vêm juntas: ${n.modulos} módulos escritos à mão, um por situação, e cada um termina numa frase que começa com "Você consegue".`}
+                      de={4}
+                      ate={44}
+                    />
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="hm-trilho" style={{ marginTop: 'clamp(1.5rem, 4vw, 2.25rem)' }}>
+              {modulosPagos.map(m => (
+                <article key={m.id} className="hm-modulo">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.5rem' }}>
+                    <span style={{ fontSize: 22 }} aria-hidden>{m.emoji}</span>
+                    <span className="hm-olho" style={{ color: 'var(--ink3)', fontSize: 10 }}>{m.trilha}</span>
+                  </div>
+                  <h3 className="hm-sub" style={{ marginTop: '.85rem' }}>{m.nome}</h3>
+                  <p style={{ fontSize: '.9rem', lineHeight: 1.6, color: 'var(--ink2)', marginTop: '.45rem' }}>
+                    {m.consegue}
+                  </p>
+                </article>
+              ))}
+            </div>
+
+            <div className="hm-trilho-regua" aria-hidden />
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────── 5. A oferta ─────────────
+          Vem logo depois do trilho porque "o que eu levo" e "quanto custa"
+          são a mesma pergunta, feita duas vezes.
+
+          Não são mais dois cartões iguais lado a lado — esse desenho é o que
+          toda página gerada tem, e ele achata a diferença justamente onde ela
+          importa. O grátis é uma coluna com uma régua em cima: ele se vende
+          sozinho dizendo R$ 0. O pago tem corpo, cor e anel, porque é o que
+          precisa ser vendido. */}
+      <section id="plano" className="hm-secao">
+        <div className="hm-centro">
+          <div className="hm-lidera" style={{ maxWidth: '38rem' }}>
+            <div className="hm-olho" style={{ color: 'var(--ink3)' }}>Grátis de verdade</div>
+            <h2 className="hm-titulo" style={{ marginTop: '.9rem' }}>
+              O curso inteiro é de graça.<br />O plano é para quem vai sair do país.
+            </h2>
+            <p className="hm-lead" style={{ color: 'var(--ink2)', marginTop: '.8rem' }}>
+              Não é teste de sete dias que vira cobrança. O que é de graça
+              continua de graça, sem cartão e sem prazo.
+            </p>
+          </div>
+
+          {/* A entrada é do contêiner, e não de cada cartão: o destacado tem
+              um deslocamento próprio, e uma animação que termina em
+              "transform: none" apagaria esse deslocamento. */}
+          <div className="hm-planos hm-apoia" style={{ marginTop: 'clamp(2rem, 5vw, 3rem)' }}>
+            <div className="hm-plano">
+              <div className="hm-olho" style={{ color: 'var(--ink3)' }}>Sempre grátis</div>
+              <div className="hm-preco">R$ 0</div>
+              <div style={{ fontSize: 13, color: 'var(--ink3)', marginTop: '.4rem' }}>
+                sem prazo e sem cartão
+              </div>
+              <ul className="hm-lista" style={{ color: 'var(--ink2)' }}>
+                <li>As {geral.unidades} unidades do A1 ao C2, com áudio em tudo</li>
+                <li>O teste de nível e a unidade exata por onde começar</li>
+                <li>A revisão dos seus erros e a palavra do dia</li>
+                <li>O primeiro módulo de cada trilha e a primeira música de cada tipo</li>
+              </ul>
+              <div className="hm-plano-pe">
+                <Link href="/test?lang=en" className="hm-cta hm-cta-claro" style={{ width: '100%' }}>
+                  Começar de graça →
+                </Link>
+              </div>
+            </div>
+
+            <div className="hm-plano hm-plano--destaque">
+              <div className="hm-selo">Para sair do país</div>
+              <div className="hm-olho" style={{ color: 'color-mix(in srgb, var(--on-panel) 60%, transparent)' }}>O plano</div>
+              <div className="hm-preco">{emReais(PRECOS.monthly.centavos)}</div>
+              <div style={{ fontSize: 13, color: 'color-mix(in srgb, var(--on-panel) 65%, transparent)', marginTop: '.4rem', lineHeight: 1.5 }}>
+                por mês · ou {emReais(PRECOS.annual.centavos)} por ano, que dá{' '}
+                {mensalidadeDoAnual()} por mês — {descontoDoAnual()}% mais barato
+              </div>
+              <p style={{ fontSize: '.95rem', fontWeight: 600, lineHeight: 1.55, marginTop: '1.1rem' }}>
+                Para quem vai viajar, morar ou trabalhar fora:
+              </p>
+              <ul className="hm-lista" style={{ color: 'color-mix(in srgb, var(--on-panel) 78%, transparent)', marginTop: '.5rem' }}>
+                {pagas.map(t => (
+                  <li key={t.id}>
+                    <strong style={{ color: 'var(--on-panel)' }}>{t.nome}</strong> —{' '}
+                    {t.promessa} ({t.modulos.length} módulos)
+                  </li>
+                ))}
+                <li>As {n.conversas} conversas com personagem, escritas à mão</li>
+                <li>As {n.musicas} músicas e o kit de bolso em PDF, que funciona sem internet</li>
+              </ul>
+              <div className="hm-plano-pe">
+                <Link href="/cadastro?next=assinar" className="hm-cta" style={{ width: '100%' }}>
+                  Assinar agora →
+                </Link>
+                <div style={{ textAlign: 'center', marginTop: '.9rem' }}>
+                  <Link href="/ingles-para-morar-fora" className="hm-link" style={{ color: 'color-mix(in srgb, var(--on-panel) 65%, transparent)' }}>
+                    Ver tudo que tem dentro →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p style={{ fontSize: 13.5, color: 'var(--ink3)', marginTop: '1.75rem', lineHeight: 1.6, textAlign: 'center' }}>
+            Sem multa e sem fidelidade. Cancelar não apaga nada: o seu
+            progresso fica.
+          </p>
+        </div>
+      </section>
+
+
+      {/* ───────────── 6. O que é, por dentro ───────────── */}
+      <section className="hm-secao" style={{ background: 'var(--paper)' }}>
         <div className="hm-estreito">
           <div className="hm-lidera" style={{ textAlign: 'center' }}>
             <h2 className="hm-titulo">Uma pergunta por vez</h2>
@@ -184,8 +436,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ───────────── 5. Os números, contados do conteúdo ───────────── */}
-      <section className="hm-secao" style={{ paddingTop: 0 }}>
+      {/* ───────────── 7. Os números, contados do conteúdo ───────────── */}
+      <section className="hm-secao" style={{ background: 'var(--paper)', paddingTop: 0 }}>
         <div className="hm-centro">
           <div className="hm-numeros">
             <Numero valor={geral.niveis} rotulo="níveis, do A1 ao C2" />
@@ -196,8 +448,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ───────────── 6. Por que é assim ───────────── */}
-      <section className="hm-secao" style={{ background: 'var(--paper)' }}>
+      {/* ───────────── 8. Por que é assim ───────────── */}
+      <section className="hm-secao">
         <div className="hm-estreito">
           <Ponto
             icon="speaker"
@@ -222,53 +474,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ───────────── 7. O que é grátis, e o que custa ─────────────
-          Não havia uma linha sobre o plano nesta página. Quem quisesse
-          assinar não tinha como descobrir que dava. */}
-      <section className="hm-secao hm-grao" style={{ background: 'var(--panel)', color: 'var(--on-panel)' }}>
-        <div className="hm-centro">
-          <div className="hm-lidera" style={{ maxWidth: '34rem' }}>
-            <div className="hm-olho" style={{ color: 'var(--accent)' }}>Grátis de verdade</div>
-            <h2 className="hm-titulo" style={{ marginTop: '.9rem' }}>
-              O curso inteiro não custa nada.<br />O plano abre o resto.
-            </h2>
-          </div>
-
-          <div
-            style={{
-              display: 'grid', gap: '1rem', marginTop: 'clamp(1.75rem, 4vw, 2.5rem)',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(17rem, 1fr))',
-            }}
-          >
-            <div className="hm-apoia" style={{ borderTop: '1px solid color-mix(in srgb, var(--on-panel) 18%, transparent)', paddingTop: '1rem' }}>
-              <div className="hm-olho" style={{ color: 'var(--accent)' }}>Sempre grátis</div>
-              <p style={{ fontSize: '.98rem', lineHeight: 1.7, color: 'color-mix(in srgb, var(--on-panel) 76%, transparent)', marginTop: '.7rem' }}>
-                As {geral.unidades} unidades do A1 ao C2, o teste de nível, a
-                palavra do dia, a revisão dos seus erros, o primeiro módulo de
-                cada trilha e a primeira música de cada tipo. Sem prazo e sem
-                cartão.
-              </p>
-            </div>
-
-            <div className="hm-apoia" style={{ borderTop: '1px solid color-mix(in srgb, var(--on-panel) 18%, transparent)', paddingTop: '1rem' }}>
-              <div className="hm-olho" style={{ color: 'color-mix(in srgb, var(--on-panel) 55%, transparent)' }}>
-                No plano
-              </div>
-              <p style={{ fontSize: '.98rem', lineHeight: 1.7, color: 'color-mix(in srgb, var(--on-panel) 76%, transparent)', marginTop: '.7rem' }}>
-                As trilhas inteiras ({n.modulos} módulos), as {n.conversas} conversas
-                com personagem, as {n.musicas} músicas e o kit de bolso em PDF.
-                A partir de {emReais(PRECOS.monthly.centavos)} por mês.
-              </p>
-              <Link href="/ingles-para-morar-fora" className="hm-link" style={{ color: 'var(--accent)', marginTop: '.8rem' }}>
-                Ver o que tem dentro →
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────── 8. Perguntas ───────────── */}
-      <section className="hm-secao">
+      {/* ───────────── 9. Perguntas ───────────── */}
+      <section className="hm-secao" style={{ background: 'var(--paper)' }}>
         <div className="hm-estreito">
           <h2 className="hm-titulo hm-lidera" style={{ marginBottom: '1.25rem' }}>
             Perguntas honestas
@@ -282,15 +489,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ───────────── 9. O pedido ───────────── */}
+      {/* ───────────── 10. O pedido ───────────── */}
       <section className="hm-secao" style={{ background: 'var(--accent)', color: 'var(--on-accent)', textAlign: 'center' }}>
         <div className="hm-estreito">
           <h2 className="hm-display hm-lidera" style={{ fontSize: 'clamp(1.9rem, 6vw, 3rem)' }}>
             Comece pelo teste.
           </h2>
           <p className="hm-lead hm-apoia" style={{ opacity: .8, marginTop: '1rem', maxWidth: '30rem', marginInline: 'auto' }}>
-            São 30 questões e dez minutos. No fim você recebe seu nível, o que
-            já domina, o que falta, e a unidade exata por onde começar.
+            São {TOTAL_DE_QUESTOES} questões e dez minutos, de graça. No fim
+            você recebe seu nível, o que já domina, o que falta, e a unidade
+            exata por onde começar.
           </p>
           <div className="hm-apoia" style={{ marginTop: '1.9rem' }}>
             <Link href="/test?lang=en" className="hm-cta" style={{ background: 'var(--panel)', color: 'var(--on-panel)' }}>
@@ -298,6 +506,9 @@ export default function HomePage() {
             </Link>
           </div>
           <p className="hm-apoia" style={{ fontSize: 13.5, marginTop: '1.2rem', opacity: .75, lineHeight: 2 }}>
+            Já sabe que vai sair do país?{' '}
+            <Link href="/cadastro?next=assinar" className="hm-link" style={{ color: 'var(--on-accent)' }}>Assinar o plano</Link>
+            <br />
             Não quer fazer o teste agora?{' '}
             <Link href="/cadastro" className="hm-link" style={{ color: 'var(--on-accent)' }}>Criar minha conta</Link>
             <br />
@@ -333,6 +544,36 @@ export default function HomePage() {
         </Link>
       </footer>
     </div>
+  )
+}
+
+/**
+ * O texto que acende palavra por palavra conforme a página rola.
+ *
+ * Cada palavra recebe o seu próprio trecho da rolagem num custom property,
+ * porque animação com linha de tempo de rolagem IGNORA `animation-delay` —
+ * quem manda é o `animation-range`. As palavras saem de `split(' ')` e voltam
+ * com o espaço, então o texto continua selecionável, copiável e lido por
+ * leitor de tela como uma frase só.
+ */
+function Acende({ texto, de, ate }: { texto: string; de: number; ate: number }) {
+  const palavras = texto.split(' ')
+  const passo = (ate - de) / Math.max(palavras.length - 1, 1)
+  return (
+    <span className="hm-acende">
+      {palavras.map((palavra, i) => (
+        <span
+          key={i}
+          style={{
+            ['--de' as string]: `${(de + i * passo).toFixed(2)}%`,
+            ['--ate' as string]: `${(de + i * passo + 9).toFixed(2)}%`,
+          } as CSSProperties}
+        >
+          {palavra}
+          {i < palavras.length - 1 ? ' ' : ''}
+        </span>
+      ))}
+    </span>
   )
 }
 
