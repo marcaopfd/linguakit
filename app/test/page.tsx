@@ -6,134 +6,10 @@ import { Icon, type IconName } from '@/components/Icon'
 import { useSearchParams } from 'next/navigation'
 import { Caramelo } from '@/components/Caramelo'
 import { CoursePicker } from '@/components/CoursePicker'
-
-// ── Portuguese test (for English speakers) ───────────────────────────────────
-const SECTIONS_PT = [
-  {
-    id: 'vocab', name: 'Vocabulary', emoji: '📖', color: 'var(--lvl-a1-bg)', accent: 'var(--lvl-a1-ink)',
-    desc: 'Choose the correct word or phrase.',
-    questions: [
-      { level: 'A1', text: 'What does "bom dia" mean?', opts: ['Good night', 'Good morning', 'Good afternoon', 'Goodbye'], ans: 1 },
-      { level: 'A1', text: 'How do you say "my family" in Portuguese?', opts: ['meu família', 'minha família', 'meu familiares', 'a família meu'], ans: 1 },
-      { level: 'A2', text: 'Which word means "last week"?', opts: ['semana que vem', 'semana passada', 'próxima semana', 'essa semana'], ans: 1 },
-      { level: 'A2', text: '"Quanto custa?" means:', opts: ['How much does it cost?', 'Where is it?', 'What time is it?', 'How far is it?'], ans: 0 },
-      { level: 'B1', text: 'Choose the word that means "although":', opts: ['portanto', 'além disso', 'embora', 'no entanto'], ans: 2 },
-      { level: 'B2', text: '"Saudade" is best described as:', opts: ['Anger at something lost', 'A nostalgic longing for something loved and absent', 'Excitement about the future', 'A formal greeting'], ans: 1 },
-    ],
-  },
-  {
-    id: 'grammar', name: 'Grammar', emoji: '⚙️', color: 'var(--lvl-b1-bg)', accent: 'var(--lvl-b1-ink)',
-    desc: 'Choose the grammatically correct option.',
-    questions: [
-      { level: 'A1', text: 'Complete: "Eu ___ brasileira." (I am Brazilian)', opts: ['estou', 'sou', 'tenho', 'fico'], ans: 1 },
-      { level: 'A1', text: 'How do you say "I am 25 years old" in Portuguese?', opts: ['Eu sou 25 anos', 'Eu estou com 25 anos', 'Eu tenho 25 anos', 'Eu fico 25 anos'], ans: 2 },
-      { level: 'A2', text: 'Choose the correct past tense: "Yesterday I ___ to the market."', opts: ['vou ao mercado', 'fui ao mercado', 'foi ao mercado', 'ia ao mercado'], ans: 1 },
-      { level: 'A2', text: '"I\'ve lived here for 3 years." → Moro aqui ___ três anos.', opts: ['por', 'desde', 'há', 'para'], ans: 2 },
-      { level: 'B1', text: '"I hope he comes." → Espero que ele ___', opts: ['vem', 'venha', 'vai vir', 'vêm'], ans: 1 },
-      { level: 'B2', text: '"If I were rich, I would travel." → Se eu ___ rico, ___', opts: ['seria / viajaria', 'fosse / viajaria', 'era / viajava', 'fui / viajei'], ans: 1 },
-    ],
-  },
-  {
-    id: 'reading', name: 'Reading', emoji: '📄', color: 'var(--lvl-a2-bg)', accent: 'var(--lvl-a2-ink)',
-    desc: 'Read the text and answer the questions.',
-    questions: [
-      { level: 'A1', text: 'Read: "Oi! Meu nome é Ana. Sou de São Paulo. Tenho 28 anos."\n\nHow old is Ana?', opts: ['18', '25', '28', '30'], ans: 2 },
-      { level: 'A1', text: 'Read: "O café está quente. Não está frio."\n\nThe coffee is:', opts: ['Cold', 'Hot', 'Old', 'Cheap'], ans: 1 },
-      { level: 'A2', text: 'Read: "Ontem fui ao cinema com minha amiga. O filme foi ótimo!"\n\nWhen did she go to the cinema?', opts: ['Today', 'Tomorrow', 'Yesterday', 'Last week'], ans: 2 },
-      { level: 'B1', text: 'Read: "Embora esteja chovendo, decidi sair para correr."\n\nWhy is this sentence surprising?', opts: ['She didn\'t go running', 'She went running despite the rain', 'She loves rain', 'She stayed inside'], ans: 1 },
-      { level: 'B1', text: 'Read: "Segundo o jornal, a temperatura vai cair nos próximos dias."\n\n"Segundo o jornal" means:', opts: ['The second newspaper', 'According to the newspaper', 'The newspaper said yesterday', 'In the second article'], ans: 1 },
-      { level: 'B2', text: 'Read: "Malgrado os desafios, a equipe conseguiu entregar o projeto no prazo."\n\n"Malgrado os desafios" is closest in meaning to:', opts: ['Because of the challenges', 'Thanks to the challenges', 'Despite the challenges', 'After the challenges'], ans: 2 },
-    ],
-  },
-  {
-    id: 'listening', name: 'Comprehension', emoji: '💬', color: 'var(--lvl-b2-bg)', accent: 'var(--lvl-b2-ink)',
-    desc: 'Read these dialogues and answer the questions.',
-    questions: [
-      { level: 'A1', text: 'Dialogue:\nA: "Boa tarde! Como vai?"\nB: "Tudo bem, obrigada!"\n\nWhat time of day is it probably?', opts: ['Morning', 'Afternoon', 'Night', 'Midnight'], ans: 1 },
-      { level: 'A1', text: 'Dialogue:\nA: "Você tem irmãos?"\nB: "Sim, tenho um irmão e duas irmãs."\n\nHow many siblings does B have?', opts: ['One', 'Two', 'Three', 'Four'], ans: 2 },
-      { level: 'A2', text: 'Dialogue:\nA: "Que tal nos encontrarmos na quinta?"\nB: "Não posso quinta. Que tal sexta?"\nA: "Combinado!"\n\nWhat did they agree on?', opts: ['Monday', 'Thursday', 'Friday', 'Saturday'], ans: 2 },
-      { level: 'B1', text: 'Dialogue:\nA: "Você acha que vai chover amanhã?"\nB: "Talvez. Ao que parece, tem uma frente fria chegando."\n\nWhat is B saying about tomorrow\'s weather?', opts: ['It will definitely rain', 'It might rain — there\'s a cold front coming', 'It won\'t rain', 'The weather will be perfect'], ans: 1 },
-      { level: 'B1', text: 'A colleague says: "Você foi muito \'corajoso\' em apresentar aquilo sem avisar a gerência..." (with a raised eyebrow)\n\nWhat is the colleague really saying?', opts: ['They genuinely admire your courage', 'They think you made a mistake', 'They are asking a question', 'They didn\'t notice'], ans: 1 },
-      { level: 'B2', text: 'Dialogue:\nA: "O projeto o qual apresentamos na semana passada foi bem recebido."\nB: "Com efeito. Outrossim, os clientes pediram uma continuação."\n\n"Com efeito. Outrossim" is best translated as:', opts: ['However. In contrast', 'Indeed. Furthermore', 'Therefore. Nevertheless', 'In fact. Although'], ans: 1 },
-    ],
-  },
-  {
-    id: 'writing', name: 'Language Use', emoji: '✍️', color: 'var(--lvl-c1-bg)', accent: 'var(--lvl-c1-ink)',
-    desc: 'Choose the most natural or correct expression.',
-    questions: [
-      { level: 'A1', text: 'How do you politely ask "where is the pharmacy?" in Portuguese?', opts: ['Onde é a farmácia?', 'Onde fica a farmácia?', 'Farmácia onde?', 'Qual é farmácia?'], ans: 1 },
-      { level: 'A2', text: 'Which is the most polite way to request something at a restaurant?', opts: ['Quero água.', 'Me dá água!', 'Pode me trazer uma água?', 'Água agora.'], ans: 2 },
-      { level: 'A2', text: 'How do you express "I like to travel" in Portuguese?', opts: ['Eu gosto viajar', 'Eu gosto de viajar', 'Eu gostar de viajar', 'Eu gosto viajando'], ans: 1 },
-      { level: 'B1', text: 'Choose the most natural way to connect these ideas:\n"It\'s expensive." + "It\'s worth it."', opts: ['É caro e vale a pena.', 'É caro, portanto vale a pena.', 'É caro. No entanto, vale a pena.', 'É caro mas é pena.'], ans: 2 },
-      { level: 'B2', text: 'Which sentence uses the subjunctive correctly?', opts: ['Espero que ele vem amanhã.', 'Espero que ele venha amanhã.', 'Espero que ele vai vir amanhã.', 'Espero ele venha amanhã.'], ans: 1 },
-      { level: 'C1', text: 'Complete with the correct formal expression:\n"___ os obstáculos, o projeto foi um sucesso."', opts: ['Apesar de', 'Malgrado', 'A despeito de', 'Todas as anteriores estão corretas'], ans: 3 },
-    ],
-  },
-]
-
-// ── English test (for Portuguese speakers) ───────────────────────────────────
-const SECTIONS_EN = [
-  {
-    id: 'vocab', name: 'Vocabulário', emoji: '📖', color: 'var(--lvl-a1-bg)', accent: 'var(--lvl-a1-ink)',
-    desc: 'Escolha a palavra ou expressão correta.',
-    questions: [
-      { level: 'A1', text: 'O que significa "hungry"?', opts: ['Com fome', 'Com frio', 'Com pressa', 'Cansado'], ans: 0 },
-      { level: 'A1', text: 'Como se diz "Tenho 30 anos" em inglês?', opts: ['I have 30 years', 'I am 30 years old', 'I got 30 years old', 'My age is 30 years'], ans: 1 },
-      { level: 'A2', text: 'Qual é o significado de "although"?', opts: ['Portanto', 'Embora / apesar de', 'Além disso', 'No entanto'], ans: 1 },
-      { level: 'A2', text: 'O que significa "to afford"?', opts: ['Suportar emocionalmente', 'Ter dinheiro suficiente para algo', 'Oferecer algo a alguém', 'Esforçar-se muito'], ans: 1 },
-      { level: 'B1', text: 'Qual é o sinônimo mais preciso de "exhausted"?', opts: ['A bit tired', 'Slightly sleepy', 'Extremely tired', 'Bored'], ans: 2 },
-      { level: 'B2', text: '"Ubiquitous" significa:', opts: ['Único em seu tipo', 'Presente em todos os lugares', 'Completamente desconhecido', 'Temporário e passageiro'], ans: 1 },
-    ],
-  },
-  {
-    id: 'grammar', name: 'Gramática', emoji: '⚙️', color: 'var(--lvl-b1-bg)', accent: 'var(--lvl-b1-ink)',
-    desc: 'Escolha a opção gramaticalmente correta em inglês.',
-    questions: [
-      { level: 'A1', text: 'Complete: "She ___ a doctor." (Ela é médica.)', opts: ['am', 'is', 'are', 'be'], ans: 1 },
-      { level: 'A1', text: 'Como se pergunta "Você tem irmãos?" em inglês?', opts: ['Do you have brothers or sisters?', 'Have you brothers?', 'You have brothers?', 'Are you have brothers?'], ans: 0 },
-      { level: 'A2', text: 'Complete no passado: "Yesterday I ___ to the park."', opts: ['go', 'goes', 'went', 'goed'], ans: 2 },
-      { level: 'A2', text: '"Eu moro aqui há 3 anos." → I ___ here for 3 years.', opts: ['live', 'lived', 'have lived', 'am living'], ans: 2 },
-      { level: 'B1', text: '"Espero que ele venha." → I hope he ___.', opts: ['come', 'comes', 'will come', 'came'], ans: 1 },
-      { level: 'B2', text: '"Se eu tivesse estudado, teria passado." → If I ___ studied, I ___ passed.', opts: ['had / would have', 'have / would', 'had / will have', 'would have / had'], ans: 0 },
-    ],
-  },
-  {
-    id: 'reading', name: 'Leitura', emoji: '📄', color: 'var(--lvl-a2-bg)', accent: 'var(--lvl-a2-ink)',
-    desc: 'Leia o texto em inglês e responda às perguntas.',
-    questions: [
-      { level: 'A1', text: 'Read: "Hi! My name is Tom. I am from London. I am 25 years old."\n\nQuantos anos Tom tem?', opts: ['20', '25', '28', '30'], ans: 1 },
-      { level: 'A1', text: 'Read: "The coffee is hot. It is not cold."\n\nO café está:', opts: ['Frio', 'Quente', 'Doce', 'Velho'], ans: 1 },
-      { level: 'A2', text: 'Read: "Yesterday I went to the cinema with my friend. The film was great!"\n\nQuando ela foi ao cinema?', opts: ['Hoje', 'Amanhã', 'Ontem', 'Semana passada'], ans: 2 },
-      { level: 'B1', text: 'Read: "Although it was raining, I decided to go for a run."\n\nPor que esta frase é surpreendente?', opts: ['Ela não foi correr', 'Ela foi correr apesar da chuva', 'Ela ama chuva', 'Ela ficou em casa'], ans: 1 },
-      { level: 'B1', text: 'Read: "According to the report, temperatures will drop next week."\n\n"According to" significa:', opts: ['Por causa de', 'De acordo com / segundo', 'Contra o que diz', 'Em adição a'], ans: 1 },
-      { level: 'B2', text: 'Read: "Notwithstanding the challenges, the team delivered on time."\n\n"Notwithstanding" equivale a:', opts: ['Por causa dos', 'Graças aos', 'Apesar dos', 'Depois dos'], ans: 2 },
-    ],
-  },
-  {
-    id: 'listening', name: 'Compreensão', emoji: '💬', color: 'var(--lvl-b2-bg)', accent: 'var(--lvl-b2-ink)',
-    desc: 'Leia os diálogos em inglês e responda.',
-    questions: [
-      { level: 'A1', text: 'Diálogo:\nA: "Good afternoon! How are you?"\nB: "Fine, thank you!"\n\nQue parte do dia é essa?', opts: ['Manhã', 'Tarde', 'Noite', 'Madrugada'], ans: 1 },
-      { level: 'A1', text: 'Diálogo:\nA: "Do you have brothers or sisters?"\nB: "Yes, I have one brother and two sisters."\n\nQuantos irmãos B tem?', opts: ['Um', 'Dois', 'Três', 'Quatro'], ans: 2 },
-      { level: 'A2', text: 'Diálogo:\nA: "How about meeting on Thursday?"\nB: "I can\'t on Thursday. What about Friday?"\nA: "Deal!"\n\nEm que dia se encontraram?', opts: ['Segunda', 'Quinta', 'Sexta', 'Sábado'], ans: 2 },
-      { level: 'B1', text: 'Diálogo:\nA: "Do you think it will rain tomorrow?"\nB: "Maybe. Apparently there\'s a cold front coming in."\n\nO que B está dizendo sobre o tempo?', opts: ['Com certeza vai chover', 'Talvez chova — há uma frente fria chegando', 'Não vai chover', 'O tempo vai estar ótimo'], ans: 1 },
-      { level: 'B1', text: 'Um colega diz: "You were very \'brave\' to present that without telling management..." (com uma sobrancelha levantada)\n\nO que o colega realmente quis dizer?', opts: ['Admira genuinamente sua coragem', 'Acha que você cometeu um erro', 'Está fazendo uma pergunta real', 'Não percebeu o que aconteceu'], ans: 1 },
-      { level: 'B2', text: 'Diálogo:\nA: "The project which we presented last week was well received."\nB: "Indeed. Furthermore, the clients requested a follow-up."\n\n"Indeed. Furthermore" indica:', opts: ['Discordância e contraste', 'Concordância e adição', 'Dúvida e explicação', 'Surpresa e conclusão'], ans: 1 },
-    ],
-  },
-  {
-    id: 'writing', name: 'Uso do Inglês', emoji: '✍️', color: 'var(--lvl-c1-bg)', accent: 'var(--lvl-c1-ink)',
-    desc: 'Escolha a expressão mais natural ou correta em inglês.',
-    questions: [
-      { level: 'A1', text: 'Como se pergunta "onde fica a farmácia?" em inglês de forma educada?', opts: ['Where pharmacy?', 'Where is the pharmacy?', 'Pharmacy, where?', 'The pharmacy is where?'], ans: 1 },
-      { level: 'A2', text: 'Qual é a forma mais educada de pedir algo num restaurante?', opts: ['I want water.', 'Give me water!', 'Could I have some water, please?', 'Water now.'], ans: 2 },
-      { level: 'A2', text: '"Eu gosto de viajar" em inglês é:', opts: ['I like travel', 'I like to travel', 'I like traveling', 'B e C estão corretos'], ans: 3 },
-      { level: 'B1', text: 'Escolha a forma mais natural de conectar:\n"É caro." + "Vale a pena."', opts: ['It\'s expensive and worth it.', 'It\'s expensive, therefore it\'s worth it.', 'It\'s expensive. However, it\'s worth it.', 'It\'s expensive but it\'s worth it.'], ans: 2 },
-      { level: 'B2', text: 'Qual frase usa o verbo corretamente?', opts: ['I wish I would have more time.', 'I wish I had more time.', 'I wish I have more time.', 'I wish I will have more time.'], ans: 1 },
-      { level: 'C1', text: 'Complete com a expressão formal correta:\n"___ the difficulties, the project was a success."', opts: ['Despite of', 'Despite', 'In spite', 'Notwithstanding of'], ans: 1 },
-    ],
-  },
-]
+import {
+  QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
+  calculateResult,
+} from '@/lib/placement-test'
 
 // ── Level descriptions ────────────────────────────────────────────────────────
 const LEVELS_PT: Record<string, { name: string; desc: string; color: string }> = {
@@ -168,7 +44,7 @@ function TestPageInner() {
   const [studentName, setStudentName] = useState('')
   const [currentSection, setCurrentSection] = useState(0)
   const [answers, setAnswers] = useState<Record<string, (number | null)[]>>(
-    Object.fromEntries(SECTIONS.map(s => [s.id, Array(6).fill(null)]))
+    Object.fromEntries(SECTIONS.map(s => [s.id, Array(QUESTOES_POR_SECAO).fill(null)]))
   )
   const [result, setResult] = useState<null | ReturnType<typeof calculateResult>>(null)
   const [saveStatus, setSaveStatus] = useState<'saving' | 'ok' | 'fail'>('saving')
@@ -199,7 +75,7 @@ function TestPageInner() {
   }
 
   const totalAnswered = SECTIONS.reduce((total, s, si) => {
-    if (si < currentSection) return total + 6
+    if (si < currentSection) return total + QUESTOES_POR_SECAO
     if (si === currentSection) return total + answers[s.id].filter(a => a !== null).length
     return total
   }, 0)
@@ -238,14 +114,14 @@ function TestPageInner() {
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '1.5rem', maxWidth: 420, width: '100%', textAlign: 'left', marginBottom: '1.5rem' }}>
           <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: '.75rem' }}>{isEN ? 'O que esperar' : 'What to expect'}</h3>
           {(isEN ? [
-            ['pencil', '30 questões sobre vocabulário, gramática e compreensão de leitura'],
-            ['clock', 'Leva cerca de 10–15 minutos — não tem pressa'],
-            ['target', 'O teste identifica seu nível de A1 (iniciante) a C2 (avançado)'],
+            ['pencil', `${TOTAL_DE_QUESTOES} questões — cinco por nível, do A1 ao C2`],
+            ['clock', 'Leva cerca de 10 minutos — não tem pressa'],
+            ['target', 'Você sai com um nível, de A1 (iniciante) a C2 (proficiente)'],
             ['flag', 'No fim você já começa o curso, na unidade certa para o seu nível'],
           ] : [
-            ['pencil', '30 questions across vocabulary, grammar, and reading comprehension'],
-            ['clock', 'Takes about 10–15 minutes — take your time, no rush'],
-            ['target', 'The test identifies your level from A1 (beginner) to C2 (advanced)'],
+            ['pencil', `${TOTAL_DE_QUESTOES} questions — five at each level, A1 to C2`],
+            ['clock', 'Takes about 10 minutes — take your time, no rush'],
+            ['target', 'You come out with a level, from A1 (beginner) to C2 (proficient)'],
             ['flag', 'You start the course right after, at the unit that fits your level'],
           ]).map(([icon, text]) => (
             <div key={text} style={{ display: 'flex', alignItems: 'flex-start', gap: '.6rem', marginBottom: '.6rem', fontSize: 13, color: 'var(--ink2)', lineHeight: 1.5 }}>
@@ -284,7 +160,7 @@ function TestPageInner() {
   if (screen === 'test') {
     const sec = SECTIONS[currentSection]
     const isLast = currentSection === SECTIONS.length - 1
-    const pct = Math.round((totalAnswered / 30) * 100)
+    const pct = Math.round((totalAnswered / TOTAL_DE_QUESTOES) * 100)
 
     return (
       <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
@@ -294,13 +170,16 @@ function TestPageInner() {
             <div style={{ width: 120, height: 4, background: 'var(--border)', borderRadius: 2 }}>
               <div style={{ height: 4, background: 'var(--panel)', borderRadius: 2, width: `${pct}%`, transition: 'width .4s' }} />
             </div>
-            <span style={{ fontSize: 12, color: 'var(--ink3)' }}>{totalAnswered} / 30</span>
+            <span style={{ fontSize: 12, color: 'var(--ink3)' }}>{totalAnswered} / {TOTAL_DE_QUESTOES}</span>
           </div>
         </div>
 
         <div style={{ maxWidth: 600, margin: '0 auto', padding: '1.5rem 1.5rem 6rem' }}>
           <div style={{ background: 'var(--paper)', borderRadius: 12, padding: '.85rem 1.1rem', marginBottom: '1.1rem', display: 'flex', alignItems: 'center', gap: '.75rem' }}>
-            <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 13, fontWeight: 700, padding: '.2rem .6rem', borderRadius: 6, background: sec.color, color: sec.accent, flexShrink: 0 }}>
+            {/* Neutro de propósito. A seção carregava um token de nível — a de
+                vocabulário usava o do A1 — e uma questão de C2 dentro dela
+                aparecia com a cara de um A1. Nível agora é do item. */}
+            <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 13, fontWeight: 700, padding: '.2rem .6rem', borderRadius: 6, background: 'var(--surface)', color: 'var(--ink2)', flexShrink: 0 }}>
               {sec.emoji} {sec.name}
             </div>
             <p style={{ fontSize: 13, color: 'var(--ink3)', lineHeight: 1.5 }}>{sec.desc} ({currentSection + 1} of 5)</p>
@@ -308,11 +187,18 @@ function TestPageInner() {
 
           {sec.questions.map((q, qi) => {
             const selected = answers[sec.id][qi]
-            const globalNum = currentSection * 6 + qi + 1
+            const globalNum = currentSection * QUESTOES_POR_SECAO + qi + 1
             return (
               <div key={qi} style={{ background: 'var(--surface)', border: `1px solid ${selected !== null ? 'var(--green)' : 'var(--border)'}`, borderRadius: 14, padding: '1.1rem', marginBottom: '.75rem', transition: 'border-color .15s' }}>
-                <div style={{ fontSize: 11, color: 'var(--ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: '.4rem' }}>
-                  {isEN ? 'Questão' : 'Question'} {globalNum} · {q.level}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '.4rem' }}>
+                  <span style={{ fontSize: 11, color: 'var(--ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>
+                    {isEN ? 'Questão' : 'Question'} {globalNum}
+                  </span>
+                  {/* A cor sai do nível do próprio item, para que um C2 nunca
+                      se apresente com a cara de um A1. */}
+                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', padding: '.1rem .4rem', borderRadius: 4, background: `var(--lvl-${q.level.toLowerCase()}-bg)`, color: `var(--lvl-${q.level.toLowerCase()}-ink)` }}>
+                    {q.level}
+                  </span>
                 </div>
                 <div style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.5, marginBottom: '.85rem', whiteSpace: 'pre-line' }}>{q.text}</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
@@ -370,7 +256,7 @@ function TestPageInner() {
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,.5)', marginBottom: '.5rem', position: 'relative' }}>{studentName ? studentName + (isEN ? ' — resultado' : '\'s result') : (isEN ? 'Seu resultado' : 'Your result')}</div>
           <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 48, fontWeight: 700, marginBottom: '.25rem' }}>{result.level}</div>
           <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 20, fontWeight: 600, marginBottom: '.5rem' }}>{lvl.name}</div>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,.5)' }}>{result.totalCorrect} / 30 {isEN ? 'corretas' : 'correct'} ({result.pct}%)</div>
+          <div style={{ fontSize: 13, color: 'rgba(255,255,255,.5)' }}>{result.totalCorrect} / {TOTAL_DE_QUESTOES} {isEN ? 'corretas' : 'correct'} ({result.pct}%)</div>
         </div>
 
         <div style={{ maxWidth: 560, margin: '0 auto', padding: '1.5rem 1.5rem 3rem' }}>
@@ -386,7 +272,7 @@ function TestPageInner() {
                     <div style={{ height: 5, background: 'var(--border)', borderRadius: 3, marginBottom: '.25rem' }}>
                       <div style={{ height: 5, borderRadius: 3, background: 'var(--green)', width: `${p}%`, transition: 'width .8s .2s' }} />
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--ink3)' }}>{correct}/6 · {p}%</div>
+                    <div style={{ fontSize: 11, color: 'var(--ink3)' }}>{correct}/{QUESTOES_POR_SECAO} · {p}%</div>
                   </div>
                 )
               })}
@@ -490,38 +376,6 @@ export default function TestPage() {
   )
 }
 
-function calculateResult(answers: Record<string, (number | null)[]>, sections: typeof SECTIONS_PT) {
-  const sectionScores: Record<string, number> = {}
-  let totalCorrect = 0
-  const levelPoints: Record<string, number> = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 }
-  const levelTotal: Record<string, number> = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 }
-
-  sections.forEach(sec => {
-    let correct = 0
-    sec.questions.forEach((q, qi) => {
-      levelTotal[q.level]++
-      if (answers[sec.id][qi] === q.ans) { correct++; levelPoints[q.level]++ }
-    })
-    sectionScores[sec.id] = correct
-    totalCorrect += correct
-  })
-
-  let detectedLevel = 'A1'
-  for (const lv of ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
-    const pct = levelTotal[lv] ? levelPoints[lv] / levelTotal[lv] : 0
-    if (pct >= 0.6) detectedLevel = lv
-    else break
-  }
-
-  const skillPcts: Record<string, number> = {}
-  sections.forEach(sec => { skillPcts[sec.id] = Math.round(sectionScores[sec.id] / 6 * 100) })
-
-  const secIds = Object.keys(skillPcts).sort((a, b) => skillPcts[b] - skillPcts[a])
-  const strengths = secIds.filter(id => skillPcts[id] >= 60)
-  const weaknesses = secIds.filter(id => skillPcts[id] < 50)
-
-  return { level: detectedLevel, levelName: '', totalCorrect, pct: Math.round(totalCorrect / 30 * 100), sectionScores, skillPcts, strengths, weaknesses, levelPoints, levelTotal }
-}
 
 function buildFallbackCode(result: ReturnType<typeof calculateResult>, name: string, modNames: Record<string, string>, lang: string) {
   return [

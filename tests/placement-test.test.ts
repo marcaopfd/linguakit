@@ -1,0 +1,301 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import { describe, expect, it } from 'vitest'
+import {
+  NIVEIS, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
+  calculateResult, type Nivel, type Secao,
+} from '@/lib/placement-test'
+import { MODULES } from '@/lib/curriculum'
+import { EN_MODULES } from '@/lib/curriculum-en'
+
+/**
+ * O teste de nivelamento tem que nivelar.
+ *
+ * Os defeitos que isto guarda são todos reais, encontrados fazendo o teste:
+ *
+ * - "Hi! My name is Tom. I am 25 years old." com as opções 20/25/28/30.
+ *   Acertava quem nunca viu inglês: era casar o número com o número.
+ * - "I hope he ___" aceitando "comes" e "will come". As duas estão certas, e
+ *   o teste reprovava quem acertou.
+ * - "Todas as anteriores estão corretas" e "B e C estão corretos". Quem sabe
+ *   a matéria fica em dúvida sobre o que a pergunta quer.
+ * - "Ubiquitous" numa seção pintada com a cor do A1. Palavra rara não é
+ *   nível alto: é palavra rara.
+ * - O C1 com uma única questão no teste todo (um chute promovia a pessoa) e
+ *   o C2 com nenhuma, enquanto a tela de abertura prometia "de A1 a C2".
+ * - Itens cobrando matéria de OUTRO nível: o C1 de gramática do inglês era
+ *   inversão ("No sooner had I arrived"), que o curso ensina no B2; o B1 do
+ *   português cobrava "há três anos", que ele ensina no A2.
+ */
+
+const BANCOS: [string, readonly Secao[]][] = [['pt', SECTIONS_PT], ['en', SECTIONS_EN]]
+
+/** Os dois bancos ao lado do currículo do curso que cada um nivela. */
+const CURSOS: [string, readonly Secao[], typeof MODULES][] = [
+  ['pt', SECTIONS_PT, MODULES],
+  ['en', SECTIONS_EN, EN_MODULES],
+]
+
+/** Título da unidade → índice do nível em que o curso a ensina. */
+function unidadesPorNivel(modulos: typeof MODULES) {
+  const mapa = new Map<string, number>()
+  modulos.forEach(mod => {
+    const nivel = NIVEIS.indexOf(mod.label as Nivel)
+    mod.units.forEach(u => {
+      const visto = mapa.get(u.title)
+      if (visto === undefined || nivel < visto) mapa.set(u.title, nivel)
+    })
+  })
+  return mapa
+}
+
+describe('a forma do teste', () => {
+  it('tem as duas provas com o mesmo tamanho e as mesmas seções', () => {
+    expect(SECTIONS_PT.length).toBe(SECTIONS_EN.length)
+    expect(SECTIONS_EN.map(s => s.id)).toEqual(SECTIONS_PT.map(s => s.id))
+    expect(TOTAL_DE_QUESTOES).toBe(SECTIONS_PT.length * QUESTOES_POR_SECAO)
+  })
+
+  it('dá a cada seção uma questão de cada nível, do A1 ao C2', () => {
+    // É isto que faz a escada do resultado medir: cinco itens por nível.
+    for (const [curso, secoes] of BANCOS) {
+      for (const sec of secoes) {
+        expect(sec.questions.map(q => q.level), `${curso}/${sec.id}`).toEqual([...NIVEIS])
+      }
+    }
+  })
+
+  it('mede cada nível com cinco questões, o C2 incluído', () => {
+    // O C1 tinha uma questão só e o C2 não tinha nenhuma, então o C2 era
+    // inalcançável — e a tela de abertura prometia chegar lá.
+    for (const [curso, secoes] of BANCOS) {
+      for (const nivel of NIVEIS) {
+        const quantas = secoes.flatMap(s => s.questions).filter(q => q.level === nivel).length
+        expect(quantas, `${curso}/${nivel}`).toBe(secoes.length)
+        expect(quantas, `${curso}/${nivel}`).toBeGreaterThanOrEqual(5)
+      }
+    }
+  })
+})
+
+describe('cada questão', () => {
+  const todas = BANCOS.flatMap(([curso, secoes]) =>
+    secoes.flatMap(sec => sec.questions.map(q => ({ curso, sec: sec.id, q }))))
+
+  it('aponta para uma opção que existe', () => {
+    for (const { curso, sec, q } of todas) {
+      expect(Number.isInteger(q.ans), `${curso}/${sec}: ${q.text}`).toBe(true)
+      expect(q.ans, `${curso}/${sec}: ${q.text}`).toBeGreaterThanOrEqual(0)
+      expect(q.ans, `${curso}/${sec}: ${q.text}`).toBeLessThan(q.opts.length)
+    }
+  })
+
+  it('oferece quatro opções, todas diferentes entre si', () => {
+    for (const { curso, sec, q } of todas) {
+      expect(q.opts.length, `${curso}/${sec}: ${q.text}`).toBe(4)
+      const limpas = q.opts.map(o => o.trim().toLowerCase())
+      expect(new Set(limpas).size, `${curso}/${sec}: ${q.text}`).toBe(4)
+      for (const opt of q.opts) expect(opt.trim().length, `${curso}/${sec}`).toBeGreaterThan(0)
+    }
+  })
+
+  it('não manda somar respostas: uma só é a certa', () => {
+    // "Todas as anteriores estão corretas" e "B e C estão corretos" medem a
+    // leitura da pergunta, não a língua.
+    const combinadoras = [
+      /todas as anteriores/i, /all of the above/i, /none of the above/i,
+      /nenhuma das anteriores/i, /\bb e c\b/i, /\ba e b\b/i, /\bb and c\b/i,
+      /est[ãa]o corretas?/i, /are correct\b/i,
+    ]
+    for (const { curso, sec, q } of todas) {
+      for (const opt of q.opts) {
+        for (const padrao of combinadoras) {
+          expect(padrao.test(opt), `${curso}/${sec}: "${opt}"`).toBe(false)
+        }
+      }
+    }
+  })
+
+  it('não se resolve casando um número do enunciado com a opção', () => {
+    // O item da idade: "I am 25 years old" e as opções 20/25/28/30. O número
+    // certo estava escrito no texto, em algarismo, e as opções também.
+    for (const { curso, sec, q } of todas) {
+      const sóNúmeros = q.opts.every(o => /^\d+$/.test(o.trim()))
+      if (!sóNúmeros) continue
+      const certa = q.opts[q.ans].trim()
+      expect(
+        q.text.includes(certa),
+        `${curso}/${sec}: a resposta "${certa}" está em algarismo no enunciado`,
+      ).toBe(false)
+    }
+  })
+
+  it('não traz as duas respostas que eu já errei', () => {
+    const banidas = [/ubiquitous/i, /onipresente/i]
+    for (const { curso, sec, q } of todas) {
+      const inteira = [q.text, ...q.opts].join(' | ')
+      for (const padrao of banidas) {
+        expect(padrao.test(inteira), `${curso}/${sec}: ${q.text}`).toBe(false)
+      }
+    }
+    // "I hope he ___" com "comes" e "will come" juntas na mesma questão.
+    for (const { curso, sec, q } of todas) {
+      const opcoes = q.opts.map(o => o.trim().toLowerCase())
+      const ambiguo = opcoes.includes('comes') && opcoes.includes('will come')
+      expect(ambiguo, `${curso}/${sec}: ${q.text}`).toBe(false)
+    }
+  })
+})
+
+describe('cada questão sai do curso', () => {
+  /**
+   * A regra que impede o teste de voltar a ser um quiz de curiosidades.
+   *
+   * Cada item nomeia em `ensina` a unidade que ensina aquilo. Aqui esse nome
+   * é procurado no currículo DE VERDADE — lib/curriculum.ts e
+   * lib/curriculum-en.ts —, e não numa lista paralela que podia envelhecer
+   * sozinha. Se uma unidade for renomeada ou sair do curso, isto quebra.
+   */
+  it('aponta uma unidade que existe no currículo daquele curso', () => {
+    for (const [curso, secoes, modulos] of CURSOS) {
+      const unidades = unidadesPorNivel(modulos)
+      for (const sec of secoes) {
+        for (const q of sec.questions) {
+          expect(
+            unidades.has(q.ensina),
+            `${curso}/${sec.id}/${q.level}: "${q.ensina}" não é uma unidade do curso`,
+          ).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('nunca cobra matéria de um nível acima do item', () => {
+    // Era isto que fazia uma questão parecer impossível: pedir no A2 o que o
+    // curso só mostra no C1. Abaixo pode — uma palavra do A1 continua valendo
+    // num item de B2 —, acima não.
+    for (const [curso, secoes, modulos] of CURSOS) {
+      const unidades = unidadesPorNivel(modulos)
+      for (const sec of secoes) {
+        for (const q of sec.questions) {
+          const ensinadoEm = unidades.get(q.ensina)!
+          expect(
+            ensinadoEm,
+            `${curso}/${sec.id}/${q.level}: "${q.ensina}" é ensinada em ${NIVEIS[ensinadoEm]}`,
+          ).toBeLessThanOrEqual(NIVEIS.indexOf(q.level))
+        }
+      }
+    }
+  })
+
+  it('casa a gramática com o nível exato, porque ela é a espinha da escada', () => {
+    // Nas outras seções o item pode puxar conteúdo de antes. Na gramática
+    // não: é a estrutura que marca o degrau, e um degrau medido com a régua
+    // do degrau de baixo não mede nada.
+    for (const [curso, secoes, modulos] of CURSOS) {
+      const unidades = unidadesPorNivel(modulos)
+      const gramatica = secoes.find(s => s.id === 'grammar')!
+      for (const q of gramatica.questions) {
+        expect(
+          NIVEIS[unidades.get(q.ensina)!],
+          `${curso}/grammar/${q.level}: "${q.ensina}"`,
+        ).toBe(q.level)
+      }
+    }
+  })
+})
+
+describe('a escada que decide o nível', () => {
+  /** Responde o teste acertando só o que está em `acerta`, e errando o resto. */
+  const responder = (secoes: readonly Secao[], acerta: (q: { level: Nivel }) => boolean) =>
+    Object.fromEntries(secoes.map(sec => [
+      sec.id,
+      sec.questions.map(q => acerta(q) ? q.ans : (q.ans + 1) % q.opts.length),
+    ]))
+
+  it('chega ao C2 de quem acerta tudo — que antes era impossível', () => {
+    // O C2 não tinha questão nenhuma, então nenhuma resposta chegava lá,
+    // enquanto a tela de abertura prometia "de A1 a C2".
+    for (const [curso, secoes] of BANCOS) {
+      const r = calculateResult(responder(secoes, () => true), secoes)
+      expect(r.level, curso).toBe('C2')
+      expect(r.totalCorrect, curso).toBe(TOTAL_DE_QUESTOES)
+      expect(r.pct, curso).toBe(100)
+    }
+  })
+
+  it('para no primeiro nível que a pessoa não sustentou', () => {
+    for (const [curso, secoes] of BANCOS) {
+      // Acerta tudo até o B1 e erra do B2 para cima.
+      const ate = (teto: Nivel) => (q: { level: Nivel }) =>
+        NIVEIS.indexOf(q.level) <= NIVEIS.indexOf(teto)
+      for (const teto of NIVEIS) {
+        expect(calculateResult(responder(secoes, ate(teto)), secoes).level, `${curso}/${teto}`).toBe(teto)
+      }
+    }
+  })
+
+  it('não promove quem acerta o topo e erra a base', () => {
+    // Cinco acertos de C2 com o A2 errado não é C2: é sorte, ou chute.
+    for (const [curso, secoes] of BANCOS) {
+      const r = calculateResult(responder(secoes, q => q.level === 'C2'), secoes)
+      expect(r.level, curso).toBe('A1')
+    }
+  })
+
+  it('dá A1 a quem erra tudo, em vez de quebrar', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const r = calculateResult(responder(secoes, () => false), secoes)
+      expect(r.level, curso).toBe('A1')
+      expect(r.totalCorrect, curso).toBe(0)
+    }
+  })
+
+  it('aguenta o teste entregue pela metade, sem responder', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const vazio = Object.fromEntries(secoes.map(s => [s.id, s.questions.map(() => null)]))
+      const r = calculateResult(vazio, secoes)
+      expect(r.level, curso).toBe('A1')
+      expect(r.totalCorrect, curso).toBe(0)
+      expect(r.strengths, curso).toEqual([])
+    }
+  })
+
+  it('precisa de três dos cinco para subir um nível', () => {
+    // O corte é 60%. Duas de cinco não sobe; três sobe.
+    for (const [curso, secoes] of BANCOS) {
+      for (const quantas of [2, 3]) {
+        let vistas = 0
+        const r = calculateResult(
+          responder(secoes, q => q.level === 'A1' || (q.level === 'A2' && vistas++ < quantas)),
+          secoes,
+        )
+        expect(r.level, `${curso}/${quantas} acertos no A2`).toBe(quantas >= 3 ? 'A2' : 'A1')
+      }
+    }
+  })
+})
+
+describe('a tela do teste', () => {
+  const pagina = readFileSync(join(__dirname, '..', 'app/test/page.tsx'), 'utf8')
+
+  it('lê o banco do módulo, e não de uma cópia dentro da página', () => {
+    expect(pagina).toContain("from '@/lib/placement-test'")
+    expect(pagina).not.toMatch(/const SECTIONS_(PT|EN) = \[/)
+  })
+
+  it('pinta o nível pelo nível da questão, não pelo da seção', () => {
+    // Uma questão de C2 numa seção pintada de A1 aparecia como se fosse A1.
+    expect(pagina).toContain('var(--lvl-${q.level.toLowerCase()}-bg)')
+    expect(pagina).not.toMatch(/background: sec\.color/)
+  })
+
+  it('não crava o total de questões na contagem', () => {
+    const corpo = pagina
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+      .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    expect(corpo).toContain('TOTAL_DE_QUESTOES')
+    expect(corpo).not.toMatch(/\/ 30\b/)
+  })
+})
