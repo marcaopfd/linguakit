@@ -89,7 +89,7 @@ export function PlayerDaLicao({ studentId, trilha, modulo, licao, posicao, ultim
             ✕
           </Link>
           <div style={{ flex: 1, height: 6, background: 'rgba(255,255,255,.15)', borderRadius: 3 }}>
-            <div style={{ height: 6, borderRadius: 3, background: 'var(--accent)', width: `${((at + 1) / telas.length) * 100}%`, transition: 'width .35s' }} />
+            <div className="lk-barra" style={{ height: 6, borderRadius: 3, background: 'var(--accent)', width: `${((at + 1) / telas.length) * 100}%` }} />
           </div>
           {audio.supported !== false && (
             <AutoAudioToggle auto={autoSpeak.auto} onChange={autoSpeak.setAuto} label={t.autoAudio} state={autoSpeak.auto ? t.autoAudioOn : t.autoAudioOff} />
@@ -346,6 +346,7 @@ function PerguntaDaCena({ pergunta, indice, total, onResponder, onSeguir }: {
           onResponder(certo, pergunta.opcoes[escolha])
         }}
         disabled={!conferido && escolha === null}
+        className={!conferido && escolha === null ? undefined : 'lk-alto'}
         style={botaoPrincipal(!conferido && escolha === null)}
       >
         {conferido ? 'Continuar' : 'Conferir'}
@@ -389,7 +390,7 @@ function Resumo({ licao, acertos, erros, ultima, onConcluir }: {
         </div>
       )}
 
-      <button onClick={onConcluir} style={botaoPrincipal()}>
+      <button onClick={onConcluir} className="lk-alto" style={botaoPrincipal()}>
         {ultima ? 'Terminar o módulo' : 'Próxima lição'}
       </button>
     </div>
@@ -397,7 +398,7 @@ function Resumo({ licao, acertos, erros, ultima, onConcluir }: {
 }
 
 function Seguir({ onClick, rotulo }: { onClick: () => void; rotulo: string }) {
-  return <button onClick={onClick} style={botaoPrincipal()}>{rotulo}</button>
+  return <button onClick={onClick} className="lk-alto" style={botaoPrincipal()}>{rotulo}</button>
 }
 
 export function botaoPrincipal(desativado = false): React.CSSProperties {
@@ -475,7 +476,15 @@ function Exercicio({ item, lang, audio, autoSpeak, t, onResponder, onSeguir }: {
             else if (conferido && escolhida) { borda = 'var(--red)'; fundo = 'var(--bad-bg)'; cor = 'var(--red)' }
             else if (escolhida) { borda = 'var(--ink)'; fundo = 'var(--paper)' }
             return (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', border: `1.5px solid ${borda}`, background: fundo, borderRadius: 12, overflow: 'hidden' }}>
+              <div
+                key={i}
+                className={[
+                  'lk-opcao',
+                  conferido ? 'lk-opcao-travada' : '',
+                  escolhida && !conferido ? 'lk-opcao-escolhida' : '',
+                ].filter(Boolean).join(' ')}
+                style={{ display: 'flex', alignItems: 'center', border: `1.5px solid ${borda}`, background: fundo, borderRadius: 12, overflow: 'hidden' }}
+              >
                 <button
                   onClick={() => !conferido && setEscolha(i)}
                   style={{ flex: 1, minHeight: 52, textAlign: 'left', padding: '.85rem 1rem', background: 'none', border: 'none', color: cor, fontSize: 15, fontFamily: 'inherit', cursor: conferido ? 'default' : 'pointer' }}
@@ -528,6 +537,7 @@ function Exercicio({ item, lang, audio, autoSpeak, t, onResponder, onSeguir }: {
       <button
         onClick={conferido ? onSeguir : conferir}
         disabled={!conferido && !podeConferir}
+        className={!conferido && !podeConferir ? undefined : 'lk-alto'}
         style={botaoPrincipal(!conferido && !podeConferir)}
       >
         {conferido ? 'Continuar' : 'Conferir'}

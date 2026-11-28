@@ -176,6 +176,7 @@ export function PracticeView({
 
             <button
               onClick={nextRound}
+              className="lk-alto"
               style={{ width: '100%', padding: '.9rem', background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 12, border: 'none', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', marginBottom: '.6rem' }}
             >
               {t.keepGoing} →
@@ -208,6 +209,7 @@ export function PracticeView({
             {nextUnit !== null ? (
               <Link
                 href={`/learn/${studentId}/praticar/${moduleId}/${nextUnit}`}
+                className="lk-toque lk-alto"
                 style={{ display: 'block', padding: '.9rem', background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 12, textDecoration: 'none', fontSize: 15, fontWeight: 700, marginBottom: '.6rem' }}
               >
                 {t.nextUnit} →
@@ -315,7 +317,12 @@ export function PracticeView({
               return (
                 <div
                   key={oi}
-                  className={checked && pickedOpt ? (right ? 'lk-pop' : 'lk-shake') : undefined}
+                  className={[
+                    'lk-opcao',
+                    checked ? 'lk-opcao-travada' : '',
+                    pickedOpt && !checked ? 'lk-opcao-escolhida' : '',
+                    checked && pickedOpt ? (right ? 'lk-pop' : 'lk-shake') : '',
+                  ].filter(Boolean).join(' ')}
                   // The padding lives on the button, not here: a row that looks
                   // tappable everywhere but only answers on the text line is
                   // worse than a small button, because it looks fine.
@@ -374,6 +381,7 @@ export function PracticeView({
         <button
           onClick={checked ? advance : check}
           disabled={!checked && !canCheck}
+          className={!checked && !canCheck ? undefined : 'lk-alto'}
           style={{ width: '100%', marginTop: '1.1rem', padding: '.9rem', borderRadius: 12, border: 'none', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', color: !checked && !canCheck ? 'var(--ink3)' : checked ? 'var(--on-panel)' : 'var(--on-accent)', background: !checked && !canCheck ? 'var(--border)' : checked ? 'var(--panel)' : 'var(--accent)', cursor: !checked && !canCheck ? 'default' : 'pointer' }}
         >
           {checked ? t.continueOn : t.verify}
@@ -582,7 +590,7 @@ function Shell({ studentId, t, title, label, progress, round, rounds, aside, chi
         {/* The bar fills within the round; the dots say how far through the unit. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '.7rem' }}>
           <div style={{ flex: 1, height: 8, background: 'rgba(255,255,255,.15)', borderRadius: 4 }}>
-            <div style={{ height: 8, borderRadius: 4, background: 'var(--gold)', width: `${progress}%`, transition: 'width .3s' }} />
+            <div className="lk-barra" style={{ height: 8, borderRadius: 4, background: 'var(--gold)', width: `${progress}%` }} />
           </div>
           {rounds > 1 && (
             <div style={{ display: 'flex', gap: '.25rem', flexShrink: 0 }} aria-hidden>

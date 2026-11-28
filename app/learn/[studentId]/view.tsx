@@ -271,16 +271,19 @@ export function LearnView({ ptModules, enModules }: { ptModules: ModuleSummary[]
       )}
 
       {/* Module list */}
-      <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '.75rem', maxWidth: 620, margin: '0 auto' }}>
+      <div className="lk-escada" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '.75rem', maxWidth: 620, margin: '0 auto' }}>
         <div style={{ fontSize: 12, color: 'var(--ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.07em' }}>
           {t.modules}
         </div>
+        {/* A lista chega em escada e cada cartão responde ao dedo: a classe
+            fica no cartão, e não no link, senão quem levanta é uma caixa
+            invisível em volta dele. */}
         {modules.map(mod => {
           const done = mod.units.filter((_, i) => completedSet.has(`${mod.id}-${i}`)).length
           const pct = Math.round((done / mod.units.length) * 100)
           return (
             <Link key={mod.id} href={`/learn/${studentId}/module/${mod.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-              <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', transition: 'box-shadow .15s' }}>
+              <div className="lk-cartao" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                 <div style={{ width: 44, height: 44, borderRadius: 10, background: levelTone(mod.id).bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 16, fontWeight: 700, color: levelTone(mod.id).ink, flexShrink: 0 }}>
                   {mod.label}
                 </div>

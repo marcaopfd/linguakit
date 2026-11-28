@@ -26,7 +26,7 @@ export function Simulador({ simulacaoId, lang, audio, onSeguir }: {
   const [acabou, setAcabou] = useState(false)
   const [ajuda, setAjuda] = useState(false)
 
-  if (!sim) return <button onClick={onSeguir} style={botaoPrincipal()}>Continuar</button>
+  if (!sim) return <button onClick={onSeguir} className="lk-alto" style={botaoPrincipal()}>Continuar</button>
 
   const preco = precoApos(sim, escolhidas.map(o => o.corta))
   const atual = sim.turnos[turno]
@@ -95,7 +95,7 @@ export function Simulador({ simulacaoId, lang, audio, onSeguir }: {
           </div>
         )}
 
-        <button onClick={onSeguir} style={botaoPrincipal()}>Continuar</button>
+        <button onClick={onSeguir} className="lk-alto" style={botaoPrincipal()}>Continuar</button>
       </div>
     )
   }

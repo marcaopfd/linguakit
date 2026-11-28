@@ -145,6 +145,126 @@ body {
   font-family: 'Fraunces', serif;
 }
 
+/* ─── A camada de toque ───────────────────────────────────────────────────
+   O curso inteiro é feito de botão: a opção, o passo, o conferir, o
+   continuar, o ouvir de novo. Nenhum deles respondia ao dedo — a cor mudava
+   quando a tela seguinte chegava, e no meio havia um vão em que a pessoa não
+   sabia se o toque tinha pegado. Num app de celular, esse vão é o que faz
+   parecer um site.
+
+   As regras são as mesmas da porta de entrada:
+
+   1. A CURVA É FORTE. --saida sai rápido e assenta. As curvas nativas do CSS
+      são fracas, e é a diferença entre uma interface que responde e uma que
+      demora.
+   2. SÓ TRANSFORM E OPACITY no que se move. São as duas propriedades que o
+      navegador resolve no compositor, fora da thread principal.
+   3. HOVER SÓ ONDE HOVER EXISTE. No toque, :hover dispara no tap e fica
+      aceso depois que o dedo sai.
+   4. O ESTADO FINAL NUNCA DEPENDE DA ANIMAÇÃO. Quem pediu menos movimento
+      recebe a tela pronta, não uma tela vazia.                            */
+
+:root {
+  --saida: cubic-bezier(.23, 1, .32, 1);
+}
+
+button,
+[role="button"],
+.lk-toque {
+  /* Propriedades nomeadas, nunca "all": "all" anima coisas que você não sabe
+     que existem e paga por todas. */
+  transition: transform 150ms var(--saida), box-shadow 220ms var(--saida),
+              background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  /* Tira o atraso de ~300ms que o navegador guarda esperando um duplo toque.
+     Num exercício de doze perguntas, isso é quase quatro segundos de espera
+     que ninguém consegue explicar. */
+  touch-action: manipulation;
+}
+
+button:not(:disabled):active,
+[role="button"]:active,
+.lk-toque:active {
+  transform: scale(.97);
+}
+
+/* O botão principal da tela ganha altura ao passar o mouse; os outros não.
+   Se tudo levanta, levantar deixa de querer dizer alguma coisa. */
+@media (hover: hover) and (pointer: fine) {
+  .lk-alto:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.16); }
+}
+.lk-alto:not(:disabled):active { transform: scale(.97); }
+
+/* ─── A opção de resposta ─────────────────────────────────────────────────
+   A linha inteira é o alvo, mas quem responde é o botão de dentro — então o
+   estado de toque tem que subir para a linha, senão só o texto encolhe e a
+   moldura fica parada. */
+.lk-opcao {
+  transition: transform 150ms var(--saida), border-color 160ms ease,
+              background-color 160ms ease, box-shadow 220ms var(--saida);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lk-opcao:hover:not(.lk-opcao-travada) {
+    border-color: var(--ink3);
+    transform: translateY(-1px);
+  }
+}
+.lk-opcao:has(button:active) { transform: scale(.985); }
+/* Escolhida, antes de conferir: ela se destaca do grupo sem gritar. */
+.lk-opcao-escolhida { box-shadow: 0 0 0 1.5px var(--ink); }
+
+/* ─── O cartão que se toca ────────────────────────────────────────────────
+   Módulo, unidade, trilha: a lista inteira do portal é feita de cartão
+   dentro de link. O estado tem que ficar no CARTÃO, e não no link, senão
+   quem levanta é uma caixa invisível em volta dele. */
+.lk-cartao {
+  transition: transform 180ms var(--saida), box-shadow 220ms var(--saida),
+              border-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  a:hover > .lk-cartao, .lk-cartao:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(0,0,0,.09);
+    border-color: var(--accent-dim);
+  }
+}
+a:active > .lk-cartao, .lk-cartao:active { transform: scale(.985); }
+
+/* ─── A escada ────────────────────────────────────────────────────────────
+   Uma lista que chega de uma vez é uma parede; a mesma lista com 55ms entre
+   um item e o outro é uma mão colocando as cartas na mesa. Para de escalonar
+   no oitavo: depois disso o último item esperaria meio segundo, e esperar
+   não é estilo.                                                           */
+.lk-escada > * { animation: lk-card-in .46s var(--saida) both; }
+.lk-escada > *:nth-child(1) { animation-delay: 0ms; }
+.lk-escada > *:nth-child(2) { animation-delay: 55ms; }
+.lk-escada > *:nth-child(3) { animation-delay: 110ms; }
+.lk-escada > *:nth-child(4) { animation-delay: 165ms; }
+.lk-escada > *:nth-child(5) { animation-delay: 220ms; }
+.lk-escada > *:nth-child(6) { animation-delay: 275ms; }
+.lk-escada > *:nth-child(7) { animation-delay: 330ms; }
+.lk-escada > *:nth-child(n+8) { animation-delay: 385ms; }
+
+/* O caminho das unidades acende de cima para baixo, na ordem em que se
+   anda nele. SÓ OPACIDADE: cada nó já carrega um transform próprio para se
+   centrar sobre a linha, e animar transform aqui o arrancaria do lugar. */
+.lk-no { animation: lk-aparecer .42s var(--saida) both; }
+@keyframes lk-aparecer { from { opacity: 0; } }
+
+/* A barra de progresso anda em vez de pular. Ela é a única coisa na tela que
+   diz "você avançou", e pular tira justamente isso. */
+.lk-barra { transition: width .55s var(--saida); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-no { animation: none; }
+  button, [role="button"], .lk-toque, .lk-opcao, .lk-alto, .lk-barra, .lk-cartao {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+  button:active, [role="button"]:active, .lk-toque:active,
+  .lk-alto:hover, .lk-opcao:has(button:active),
+  .lk-cartao:hover, a:hover > .lk-cartao, a:active > .lk-cartao { transform: none; }
+  .lk-escada > * { animation: none; }
+}
+
 /* ─── Feedback de exercício ───────────────────────────────────────────────
    Movimento curto e legível: a resposta certa dá um pulo suave, a errada
    treme. O objetivo é comunicar antes da leitura, não decorar.            */
@@ -187,8 +307,10 @@ body {
 
 .lk-pop   { animation: lk-pop .32s ease-out; }
 .lk-shake { animation: lk-shake .42s ease-in-out; }
-.lk-rise  { animation: lk-rise .26s ease-out both; }
-.lk-card  { animation: lk-card-in .28s ease-out both; }
+/* A mesma curva forte do resto do sistema: o retorno do exercício é a hora
+   em que a interface mais precisa parecer rápida. */
+.lk-rise  { animation: lk-rise .32s var(--saida) both; }
+.lk-card  { animation: lk-card-in .38s var(--saida) both; }
 .lk-ring  { animation: lk-ring .6s ease-out forwards; }
 
 .lk-check path {

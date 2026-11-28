@@ -90,7 +90,13 @@ export function UnitPath({ units, done, accent, bar, lessonBase, practiceBase, l
           const y = 40 + i * GAP
 
           return (
-            <div key={i} style={{ position: 'absolute', left: `${(x / 360) * 100}%`, top: y, transform: 'translate(-50%, -50%)' }}>
+            <div
+              key={i}
+              className="lk-no"
+              // O atraso para no oitavo nó: num módulo de doze unidades, o
+              // último esperaria mais de meio segundo para existir.
+              style={{ position: 'absolute', left: `${(x / 360) * 100}%`, top: y, transform: 'translate(-50%, -50%)', animationDelay: `${Math.min(i, 8) * 45}ms` }}
+            >
               {isCurrent && (
                 <span
                   className="lk-ring"
@@ -205,6 +211,7 @@ function UnitSheet({ unit, index, isDone, lessonHref, practiceHref, liveHref, on
         {practiceHref && (
           <Link
             href={practiceHref}
+            className="lk-toque lk-alto"
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 50, borderRadius: 12, background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 15, fontWeight: 700, textDecoration: 'none', marginBottom: '.55rem' }}
           >
             {t.practiceStart} →
@@ -213,6 +220,7 @@ function UnitSheet({ unit, index, isDone, lessonHref, practiceHref, liveHref, on
         {liveHref && (
           <Link
             href={liveHref}
+            className="lk-toque"
             style={{ display: 'block', minHeight: 50, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--ink)', textDecoration: 'none', padding: '.6rem .9rem', marginBottom: '.55rem' }}
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 14.5, fontWeight: 700 }}>
@@ -223,6 +231,7 @@ function UnitSheet({ unit, index, isDone, lessonHref, practiceHref, liveHref, on
         )}
         <Link
           href={lessonHref}
+          className="lk-toque"
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 50, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--paper)', color: 'var(--ink2)', fontSize: 14.5, fontWeight: 600, textDecoration: 'none' }}
         >
           {t.steps.vocabulary} · {t.steps.grammar} · {t.steps.dialogue}

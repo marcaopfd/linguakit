@@ -106,7 +106,10 @@ export function LessonPageView({ unit, mod, unitIndex, moduleBase, pdfBase, prog
           ))}
         </div>
 
-        {/* Content area */}
+        {/* Content area
+            A key reinicia a entrada a cada troca de passo: sem ela o React
+            reaproveita o nó e o conteúdo novo aparece sem nunca se mover. */}
+        <div key={step} className="lk-card">
         {step === 0 && <ObjectivesStep unit={unit} t={t} />}
         {step === 1 && <VocabStep unit={unit} lang={lang} audio={audio} t={t} />}
         {step === 2 && <GrammarStep unit={unit} lang={lang} audio={audio} t={t} />}
@@ -123,6 +126,7 @@ export function LessonPageView({ unit, mod, unitIndex, moduleBase, pdfBase, prog
           />
         )}
         {step === 5 && <CultureStep unit={unit} t={t} />}
+        </div>
 
         {/* Bottom nav */}
         <div style={{ display: 'flex', gap: '.6rem', marginTop: '1.5rem' }}>
@@ -132,12 +136,13 @@ export function LessonPageView({ unit, mod, unitIndex, moduleBase, pdfBase, prog
             </button>
           )}
           {step < steps.length - 1 ? (
-            <button onClick={() => setStep(s => s + 1)} style={{ flex: 1, padding: '.8rem', borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: 'none', background: 'var(--panel)', color: 'var(--on-panel)' }}>
+            <button onClick={() => setStep(s => s + 1)} className="lk-alto" style={{ flex: 1, padding: '.8rem', borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: 'none', background: 'var(--panel)', color: 'var(--on-panel)' }}>
               {steps[step + 1]} →
             </button>
           ) : (
             <button
               onClick={() => { markDone(unitIndex); router.push(`${moduleBase}/${modId}`) }}
+              className="lk-alto"
               style={{ flex: 1, padding: '.8rem', borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)' }}
             >
               {isDone ? `✓ ${t.completed}` : `${t.markAsDone} ✓`}
@@ -163,7 +168,7 @@ function ObjectivesStep({ unit, t }: { unit: Unit; t: UiStrings }) {
   return (
     <div>
       <SectionHeading icon="🎯" label={t.learningObjectives} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
+      <div className="lk-escada" style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
         {unit.objectives.map((obj, i) => (
           <div key={i} style={{ background: 'var(--green-light)', borderRadius: 8, padding: '.6rem .85rem', fontSize: 13, color: 'var(--ok-ink)', display: 'flex', alignItems: 'flex-start', gap: '.5rem', lineHeight: 1.4 }}>
             <span style={{ fontWeight: 700, flexShrink: 0, marginTop: 1 }}>✓</span>
@@ -195,7 +200,7 @@ function VocabStep({ unit, lang, audio, t }: { unit: Unit; lang: string; audio: 
   return (
     <div>
       <SectionHeading icon="📖" label={t.steps.vocabulary} />
-      <div className="lk-pair-grid">
+      <div className="lk-pair-grid lk-escada">
         {items.map(({ v, extra }, i) => (
           <div key={i} style={{ background: 'var(--surface)', border: `1px ${extra ? 'dashed' : 'solid'} var(--border)`, borderRadius: 10, padding: '.75rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>
