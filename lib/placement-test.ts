@@ -225,6 +225,56 @@ export const SECTIONS_EN: readonly Secao[] = [
   },
 ]
 
+/**
+ * O nome de cada nível, por curso.
+ *
+ * Mora aqui, e não na tela, porque quem GRAVA o resultado é o servidor: até
+ * agora `/api/results` recebia o nível e o nome prontos do navegador e
+ * acreditava neles, o que deixava o painel do professor à mercê de um POST
+ * forjado. Com o nome ao lado da escada, o servidor fecha o resultado
+ * sozinho e a tela lê a mesma fonte.
+ *
+ * Como no resto do produto, a língua é a que o aluno JÁ sabe: quem aprende
+ * português lê em inglês, e vice-versa.
+ */
+export const NOME_DO_NIVEL: Record<'pt' | 'en', Record<Nivel, string>> = {
+  pt: {
+    A1: 'Complete Beginner', A2: 'Basic', B1: 'Intermediate',
+    B2: 'Upper Intermediate', C1: 'Advanced', C2: 'Proficient',
+  },
+  en: {
+    A1: 'Iniciante', A2: 'Básico', B1: 'Intermediário',
+    B2: 'Intermediário Avançado', C1: 'Avançado', C2: 'Proficiente',
+  },
+}
+
+/**
+ * As respostas como chegam do navegador, antes de qualquer confiança.
+ *
+ * Devolve null quando o corpo não tem a forma de um teste respondido — uma
+ * resposta por questão de cada seção, cada uma um índice de alternativa ou
+ * nulo para "deixou em branco".
+ */
+export function lerRespostas(
+  cru: unknown,
+  sections: readonly Secao[],
+): Record<string, (number | null)[]> | null {
+  if (!cru || typeof cru !== 'object') return null
+  const entrada = cru as Record<string, unknown>
+  const limpo: Record<string, (number | null)[]> = {}
+
+  for (const sec of sections) {
+    const lista = entrada[sec.id]
+    if (!Array.isArray(lista) || lista.length !== sec.questions.length) return null
+    limpo[sec.id] = lista.map((v, i) => {
+      if (v === null || v === undefined) return null
+      if (typeof v !== 'number' || !Number.isInteger(v)) return null
+      return v >= 0 && v < sec.questions[i].opts.length ? v : null
+    })
+  }
+  return limpo
+}
+
 /** Quantas questões o teste inteiro tem, contadas e não cravadas. */
 export const TOTAL_DE_QUESTOES = SECTIONS_PT.reduce((n, s) => n + s.questions.length, 0)
 

@@ -3,7 +3,7 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   NIVEIS, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  calculateResult, opcoesNaTela, revisar,
+  NOME_DO_NIVEL, calculateResult, lerRespostas, opcoesNaTela, revisar,
   type Nivel, type Secao,
 } from '@/lib/placement-test'
 import { MODULES } from '@/lib/curriculum'
@@ -396,6 +396,88 @@ describe('o gabarito que o aluno lê no fim', () => {
         expect(NIVEIS, `${curso}/${i.numero}`).toContain(i.level)
       }
     }
+  })
+})
+
+describe('a nota é fechada no servidor', () => {
+  /**
+   * `/api/results` é público, porque o teste é público. Ele recebia do
+   * navegador o nível, a porcentagem e os pontos fortes já prontos e
+   * gravava sem olhar: um POST à mão punha um C2 no painel do professor,
+   * com um nome de qualquer tamanho. Agora chegam as respostas e a nota é
+   * recalculada lá.
+   */
+  const respondendo = (secoes: readonly Secao[], escolha: (q: Secao['questions'][number]) => number | null) =>
+    Object.fromEntries(secoes.map(sec => [sec.id, sec.questions.map(escolha)]))
+
+  it('aceita um teste respondido de verdade', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const cru = respondendo(secoes, q => q.ans)
+      const lido = lerRespostas(cru, secoes)
+      expect(lido, curso).not.toBeNull()
+      expect(calculateResult(lido!, secoes).level, curso).toBe('C2')
+    }
+  })
+
+  it('recusa o que não tem a forma de um teste', () => {
+    for (const [curso, secoes] of BANCOS) {
+      for (const lixo of [null, undefined, 'C2', 42, [], {}, { vocab: [] }]) {
+        expect(lerRespostas(lixo, secoes), `${curso}/${JSON.stringify(lixo)}`).toBeNull()
+      }
+      // Uma seção com o número errado de respostas também não serve.
+      const curto = respondendo(secoes, q => q.ans)
+      curto[secoes[0].id] = curto[secoes[0].id].slice(1)
+      expect(lerRespostas(curto, secoes), curso).toBeNull()
+    }
+  })
+
+  it('trata índice inventado como questão em branco, e não como acerto', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const forjado = lerRespostas(respondendo(secoes, () => 99), secoes)
+      expect(forjado, curso).not.toBeNull()
+      const r = calculateResult(forjado!, secoes)
+      expect(r.totalCorrect, curso).toBe(0)
+      expect(r.level, curso).toBe('A1')
+    }
+  })
+
+  it('aceita o teste entregue pela metade', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const lido = lerRespostas(respondendo(secoes, () => null), secoes)
+      expect(lido, curso).not.toBeNull()
+      expect(calculateResult(lido!, secoes).totalCorrect, curso).toBe(0)
+    }
+  })
+
+  it('tem um nome para cada nível nos dois cursos', () => {
+    // O servidor grava este nome; sem ele a tela do professor fica com um
+    // campo vazio, e com ele vindo do cliente ficava com o que mandassem.
+    for (const curso of ['pt', 'en'] as const)
+      for (const nivel of NIVEIS) expect(NOME_DO_NIVEL[curso][nivel], `${curso}/${nivel}`).toBeTruthy()
+  })
+})
+
+describe('a rota que grava o resultado', () => {
+  const rota = readFileSync(join(__dirname, '..', 'app/api/results/route.ts'), 'utf8')
+  const post = rota.slice(rota.indexOf('export async function POST'))
+
+  it('recalcula em vez de acreditar no corpo', () => {
+    expect(post).toContain('calculateResult')
+    expect(post).toContain('lerRespostas')
+  })
+
+  it('não lê nota nenhuma do que o navegador mandou', () => {
+    // O defeito volta por conveniência: alguém reintroduz `body.level` para
+    // "não recalcular" e o painel do professor para de valer.
+    for (const campo of ['body.level', 'body.pct', 'body.totalCorrect', 'body.levelName',
+                         'body.strengths', 'body.weaknesses', 'body.skillPcts', 'body.recommendation'])
+      expect(post, campo).not.toContain(campo)
+    // Nem por desestruturação.
+    expect(post).not.toMatch(/const \{[^}]*\blevel\b[^}]*\} = body/)
+  })
+
+  it('corta o nome, que é a única coisa que o aluno escreve', () => {
+    expect(post).toMatch(/\.slice\(0, \d+\)/)
   })
 })
 

@@ -7,27 +7,27 @@ import { useSearchParams } from 'next/navigation'
 import { Caramelo } from '@/components/Caramelo'
 import { CoursePicker } from '@/components/CoursePicker'
 import {
-  QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
+  NOME_DO_NIVEL, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
   calculateResult, opcoesNaTela, revisar, type ItemRevisado,
 } from '@/lib/placement-test'
 
 // ── Level descriptions ────────────────────────────────────────────────────────
 const LEVELS_PT: Record<string, { name: string; desc: string; color: string }> = {
-  A1: { name: 'Complete Beginner', color: 'var(--lvl-a1-ink)', desc: 'You\'re at the start of your Portuguese journey. Your first lessons will focus on greetings, numbers, family, and basic survival phrases.' },
-  A2: { name: 'Basic', color: 'var(--lvl-a2-ink)', desc: 'You have the foundations. Now it\'s time to build real conversational ability — past tense, making plans, expressing opinions, and navigating daily life.' },
-  B1: { name: 'Intermediate', color: 'var(--lvl-b1-ink)', desc: 'You can hold a conversation! The focus now is on complex grammar (subjunctive, conditionals), more nuanced vocabulary, and Brazilian media.' },
-  B2: { name: 'Upper Intermediate', color: 'var(--lvl-b2-ink)', desc: 'You\'re near-fluent. Lessons focus on formal register, sophisticated argument, literature, advanced grammar, and cultural depth.' },
-  C1: { name: 'Advanced', color: 'var(--lvl-c1-ink)', desc: 'You operate at a high level. Focus on idiomatic expression, regional variation, register switching, and elegant Portuguese.' },
-  C2: { name: 'Proficient', color: 'var(--lvl-c2-ink)', desc: 'Near-native mastery. You can access all of Brazilian culture — literature, comedy, formal discourse — in its original form.' },
+  A1: { name: NOME_DO_NIVEL.pt.A1, color: 'var(--lvl-a1-ink)', desc: 'You\'re at the start of your Portuguese journey. Your first lessons will focus on greetings, numbers, family, and basic survival phrases.' },
+  A2: { name: NOME_DO_NIVEL.pt.A2, color: 'var(--lvl-a2-ink)', desc: 'You have the foundations. Now it\'s time to build real conversational ability — past tense, making plans, expressing opinions, and navigating daily life.' },
+  B1: { name: NOME_DO_NIVEL.pt.B1, color: 'var(--lvl-b1-ink)', desc: 'You can hold a conversation! The focus now is on complex grammar (subjunctive, conditionals), more nuanced vocabulary, and Brazilian media.' },
+  B2: { name: NOME_DO_NIVEL.pt.B2, color: 'var(--lvl-b2-ink)', desc: 'You\'re near-fluent. Lessons focus on formal register, sophisticated argument, literature, advanced grammar, and cultural depth.' },
+  C1: { name: NOME_DO_NIVEL.pt.C1, color: 'var(--lvl-c1-ink)', desc: 'You operate at a high level. Focus on idiomatic expression, regional variation, register switching, and elegant Portuguese.' },
+  C2: { name: NOME_DO_NIVEL.pt.C2, color: 'var(--lvl-c2-ink)', desc: 'Near-native mastery. You can access all of Brazilian culture — literature, comedy, formal discourse — in its original form.' },
 }
 
 const LEVELS_EN: Record<string, { name: string; desc: string; color: string }> = {
-  A1: { name: 'Iniciante', color: 'var(--lvl-a1-ink)', desc: 'Você está no começo da sua jornada em inglês. Suas primeiras aulas vão focar em cumprimentos, números, família e frases essenciais de sobrevivência.' },
-  A2: { name: 'Básico', color: 'var(--lvl-a2-ink)', desc: 'Você tem as bases. Agora é hora de construir habilidade conversacional real — passado, planos futuros, expressar opiniões e navegar o dia a dia em inglês.' },
-  B1: { name: 'Intermediário', color: 'var(--lvl-b1-ink)', desc: 'Você consegue se comunicar! O foco agora é em gramática complexa (condicionais, voz passiva), vocabulário mais rico e compreensão de mídia em inglês.' },
-  B2: { name: 'Intermediário Avançado', color: 'var(--lvl-b2-ink)', desc: 'Você está quase fluente. As aulas focam em registro formal, argumentação sofisticada, phrasal verbs e profundidade cultural do mundo anglófono.' },
-  C1: { name: 'Avançado', color: 'var(--lvl-c1-ink)', desc: 'Você opera em alto nível. Foco em expressões idiomáticas, variação regional, alternância de registro e inglês elegante.' },
-  C2: { name: 'Proficiente', color: 'var(--lvl-c2-ink)', desc: 'Maestria quase nativa. Você consegue acessar toda a cultura anglófona — literatura, humor, discurso formal — em sua forma original.' },
+  A1: { name: NOME_DO_NIVEL.en.A1, color: 'var(--lvl-a1-ink)', desc: 'Você está no começo da sua jornada em inglês. Suas primeiras aulas vão focar em cumprimentos, números, família e frases essenciais de sobrevivência.' },
+  A2: { name: NOME_DO_NIVEL.en.A2, color: 'var(--lvl-a2-ink)', desc: 'Você tem as bases. Agora é hora de construir habilidade conversacional real — passado, planos futuros, expressar opiniões e navegar o dia a dia em inglês.' },
+  B1: { name: NOME_DO_NIVEL.en.B1, color: 'var(--lvl-b1-ink)', desc: 'Você consegue se comunicar! O foco agora é em gramática complexa (condicionais, voz passiva), vocabulário mais rico e compreensão de mídia em inglês.' },
+  B2: { name: NOME_DO_NIVEL.en.B2, color: 'var(--lvl-b2-ink)', desc: 'Você está quase fluente. As aulas focam em registro formal, argumentação sofisticada, phrasal verbs e profundidade cultural do mundo anglófono.' },
+  C1: { name: NOME_DO_NIVEL.en.C1, color: 'var(--lvl-c1-ink)', desc: 'Você opera em alto nível. Foco em expressões idiomáticas, variação regional, alternância de registro e inglês elegante.' },
+  C2: { name: NOME_DO_NIVEL.en.C2, color: 'var(--lvl-c2-ink)', desc: 'Maestria quase nativa. Você consegue acessar toda a cultura anglófona — literatura, humor, discurso formal — em sua forma original.' },
 }
 
 type Screen = 'welcome' | 'test' | 'result'
@@ -66,7 +66,7 @@ function TestPageInner() {
       const r = { ...raw, levelName: LEVELS[raw.level]?.name ?? raw.level, recommendation: raw.level }
       setResult(r)
       setScreen('result')
-      saveResult(r, studentName)
+      saveResult(studentName)
     }
   }
 
@@ -80,13 +80,16 @@ function TestPageInner() {
     return total
   }, 0)
 
-  async function saveResult(r: ReturnType<typeof calculateResult>, name: string) {
+  async function saveResult(name: string) {
     setSaveStatus('saving')
     try {
+      // Vão as RESPOSTAS, não a nota. Quem fecha o resultado é o servidor,
+      // com a mesma `calculateResult` que roda aqui — antes dava para pôr um
+      // C2 no painel do professor com um POST à mão. Ver app/api/results.
       const res = await fetch('/api/results', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, ...r, course: lang }),
+        body: JSON.stringify({ name, course: lang, answers }),
       })
       if (res.ok) {
         const data = await res.json()

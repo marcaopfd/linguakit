@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { callerKey, noteAccountCreated, tooManyAccounts } from '@/lib/rate-limit'
 import { requireTeacher } from '@/lib/auth'
+import {
+  NOME_DO_NIVEL, SECTIONS_EN, SECTIONS_PT, calculateResult, lerRespostas,
+} from '@/lib/placement-test'
 
 export async function GET(req: NextRequest) {
   const denied = requireTeacher(req)
@@ -63,10 +66,19 @@ export async function GET(req: NextRequest) {
   }
 }
 
+/**
+ * Guarda o resultado do teste de nivelamento e cria o aluno.
+ *
+ * Pública, porque o teste é público. E é por isso que a nota é recalculada
+ * AQUI: até agora o navegador mandava o nível, a porcentagem e os pontos
+ * fortes já prontos e o servidor gravava sem olhar — um POST à mão bastava
+ * para pôr um C2 no painel do professor, com um nome de qualquer tamanho.
+ * Agora chegam as RESPOSTAS, e `calculateResult` — que é pura — fecha a
+ * nota no servidor.
+ */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const { name, level, levelName, totalCorrect, pct, sectionScores, skillPcts, strengths, weaknesses, course } = body
 
     const key = callerKey(req, 'create-account')
     if (tooManyAccounts(key)) {
@@ -76,27 +88,41 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    const course = body?.course === 'en' ? 'en' : 'pt'
+    const sections = course === 'en' ? SECTIONS_EN : SECTIONS_PT
+
+    const answers = lerRespostas(body?.answers, sections)
+    if (!answers) {
+      return NextResponse.json({ error: 'Missing or malformed answers' }, { status: 400 })
+    }
+
+    const r = calculateResult(answers, sections)
+    const level = r.level
+    // O nome é a única coisa que o aluno escreve, e vai para a tela do
+    // professor: cortado, como em /api/attempts.
+    const name = String(body?.name ?? '').trim().slice(0, 80) || 'Student'
+
     const student = await withDb(() => prisma.student.create({
       data: {
-        name: name || 'Student',
+        name,
         // Also on the Student, not only on the TestResult: it is what the course
         // screens read first, and leaving it null made every reader fall back.
-        course: course === 'en' ? 'en' : 'pt',
+        course,
         testResult: {
           create: {
             level,
-            levelName,
-            totalScore: totalCorrect,
-            pct,
+            levelName: NOME_DO_NIVEL[course][level],
+            totalScore: r.totalCorrect,
+            pct: r.pct,
             skills: JSON.stringify(
               Object.fromEntries(
-                Object.entries(skillPcts as Record<string, number>).map(([k, v]) => [k, { correct: (sectionScores as Record<string, number>)[k], pct: v }])
+                Object.entries(r.skillPcts).map(([k, v]) => [k, { correct: r.sectionScores[k], pct: v }])
               )
             ),
-            weaknesses: JSON.stringify(weaknesses),
-            strengths: JSON.stringify(strengths),
-            recommendation: body.recommendation ?? level,
-            course: course ?? 'pt',
+            weaknesses: JSON.stringify(r.weaknesses),
+            strengths: JSON.stringify(r.strengths),
+            recommendation: level,
+            course,
           },
         },
       },
