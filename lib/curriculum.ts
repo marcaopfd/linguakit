@@ -869,13 +869,15 @@ export const MODULES: Module[] = [
         "exercises": [
           {
             "type": "Multiple choice",
-            "instruction": "Choose meu or minha.",
+            "instruction": "Choose the right form of 'my'.",
             "items": [
               {
                 "q": "___ pai (father)",
                 "opts": [
                   "meu",
-                  "minha"
+                  "minha",
+                  "meus",
+                  "minhas"
                 ],
                 "ans": 0
               },
@@ -883,17 +885,21 @@ export const MODULES: Module[] = [
                 "q": "___ mãe (mother)",
                 "opts": [
                   "meu",
-                  "minha"
+                  "minha",
+                  "meus",
+                  "minhas"
                 ],
                 "ans": 1
               },
               {
-                "q": "___ irmã (sister)",
+                "q": "___ irmãs (sisters)",
                 "opts": [
                   "meu",
-                  "minha"
+                  "minha",
+                  "meus",
+                  "minhas"
                 ],
-                "ans": 1
+                "ans": 3
               }
             ]
           },
@@ -1021,7 +1027,7 @@ export const MODULES: Module[] = [
                 "opts": [
                   "professor",
                   "médico",
-                  "dentista",
+                  "engenheiro",
                   "enfermeira"
                 ],
                 "ans": 3
@@ -1202,15 +1208,15 @@ export const MODULES: Module[] = [
             "instruction": "Write the correct form of the colour.",
             "items": [
               {
-                "q": "A bolsa é ___ (red). → A bolsa é ___.",
+                "q": "A bolsa é ___. (red)",
                 "ans": "vermelha"
               },
               {
-                "q": "O carro é ___ (black). → O carro é ___.",
+                "q": "O carro é ___. (black)",
                 "ans": "preto"
               },
               {
-                "q": "A casa é ___ (white). → A casa é ___.",
+                "q": "A casa é ___. (white)",
                 "ans": "branca"
               }
             ]
@@ -1264,9 +1270,9 @@ export const MODULES: Module[] = [
             "note": "Adjectives must agree in gender with the noun. 'Mesa' is feminine, so the adjective must end in -a: 'branca'."
           },
           {
-            "wrong": "O vestido é rosa.",
-            "correct": "O vestido é rosa.",
-            "note": "Actually 'rosa' is correct here — some color adjectives like 'rosa', 'laranja', and 'bege' are invariable and never change their ending regardless of noun gender."
+            "wrong": "Os sapatos são rosas.",
+            "correct": "Os sapatos são rosa.",
+            "note": "'Rosa', 'laranja' and 'bege' come from nouns — a rose, an orange — and never take the plural or the feminine: 'os sapatos são rosa', 'as paredes são bege'."
           }
         ],
         "extraExercises": [
@@ -2251,9 +2257,9 @@ export const MODULES: Module[] = [
             "note": "In Portuguese, 'em + o' must contract to 'no'. Always contract em+o=no and em+a=na."
           },
           {
-            "wrong": "A escola fica próximo ao hospital.",
+            "wrong": "A escola fica perto o hospital.",
             "correct": "A escola fica perto do hospital.",
-            "note": "'Próximo' is more formal/European; at A1 level, 'perto de' is the natural everyday choice in Brazilian Portuguese."
+            "note": "'Perto' always carries 'de', and 'de + o' contracts to 'do': perto do hospital, perto da praia. ('Próximo ao hospital' is also correct — just more formal.)"
           }
         ],
         "extraExercises": [
@@ -2418,12 +2424,16 @@ export const MODULES: Module[] = [
         ],
         "grammar": {
           "title": "Estar — to be (for prices and temporary states)",
-          "explain": "Use estar (not ser) for prices, because prices can change. Also use estar for how things are right now — states that can change.",
-          "structure": "Está + [price/state] / Estou + [feeling]",
+          "explain": "Use estar for how something is RIGHT NOW — a state that can change: a shop that is closed, a shirt that is cheap this week, how you feel. Prices are the trap: the price itself takes ser (\"O preço é R$30\", \"São R$50\"). Estar comes in when you talk about how a price is behaving at the moment — \"O tomate está caro esta semana\".",
+          "structure": "Está + [state] / Estou + [feeling] — but: O preço é + [value]",
           "examples": [
             {
-              "pt": "Está R$50.",
-              "en": "It's R$50."
+              "pt": "O preço é R$50.",
+              "en": "The price is R$50."
+            },
+            {
+              "pt": "A loja está fechada.",
+              "en": "The shop is closed."
             },
             {
               "pt": "Está muito caro.",
@@ -2504,14 +2514,14 @@ export const MODULES: Module[] = [
                   "está R$30",
                   "fica R$30"
                 ],
-                "ans": 1
+                "ans": 0
               },
               {
-                "q": "The bag is expensive. → A bolsa ___.",
+                "q": "I am tired after shopping. → Eu ___ cansado.",
                 "opts": [
-                  "é cara",
-                  "está cara",
-                  "fica cara"
+                  "sou cansado",
+                  "estou cansado",
+                  "tenho cansado"
                 ],
                 "ans": 1
               }
@@ -2572,7 +2582,7 @@ export const MODULES: Module[] = [
           {
             "wrong": "O preço é muito alto hoje.",
             "correct": "O preço está muito alto hoje.",
-            "note": "Use 'estar' for temporary states like prices, which can change. 'Ser' would imply the price is always and permanently high."
+            "note": "With 'hoje' the sentence is about how the price is right now, so it takes 'estar'. Without it — stating what something costs — the verb is 'ser': 'O preço é R$30'."
           },
           {
             "wrong": "Estou com dez reais.",
@@ -2580,9 +2590,9 @@ export const MODULES: Module[] = [
             "note": "To express having money, use 'ter' (to have), not 'estar'. Reserve 'estou' for feelings and temporary states."
           },
           {
-            "wrong": "A loja está fechada sempre.",
-            "correct": "A loja é fechada aos domingos.",
-            "note": "When describing a permanent or scheduled state (like store hours), 'ser' is more natural. 'Estar fechada' works for a temporary closure."
+            "wrong": "A loja está fechada aos domingos.",
+            "correct": "A loja fecha aos domingos.",
+            "note": "'Estar fechada' describes right now — 'a loja está fechada' means you are at the door and it is shut. For opening hours, which repeat every week, Brazilians use the plain verb: 'a loja fecha aos domingos'."
           }
         ],
         "extraExercises": [
@@ -2967,7 +2977,7 @@ export const MODULES: Module[] = [
                 "ans": 3
               },
               {
-                "q": "Ela ___ com frio porque está ventando.",
+                "q": "Ela ___ com frio porque o vento não para.",
                 "opts": [
                   "é",
                   "está",
@@ -2996,7 +3006,7 @@ export const MODULES: Module[] = [
               },
               {
                 "q": "It is very windy outside.",
-                "ans": "Está muito ventando lá fora."
+                "ans": "Está ventando muito lá fora."
               },
               {
                 "q": "It is snowing in the mountains.",
@@ -3193,19 +3203,19 @@ export const MODULES: Module[] = [
         ],
         "commonMistakes": [
           {
-            "wrong": "Ela trabalha-mos juntos.",
-            "correct": "Nós trabalhamos juntos.",
-            "note": "English speakers sometimes mix up the verb ending with the wrong subject. 'Trabalhamos' goes with 'nós', not 'ela'."
-          },
-          {
-            "wrong": "Eu trabalho-o todo dia.",
+            "wrong": "Eu trabalhar todo dia.",
             "correct": "Eu trabalho todo dia.",
-            "note": "In Brazilian Portuguese, you do not add an extra pronoun after the conjugated -ar verb in simple present sentences like this."
+            "note": "Portuguese verbs are never left in the infinitive like the English 'I work'. Drop the -ar and put the ending for 'eu': trabalh + o."
           },
           {
-            "wrong": "Eles trabalham-am no banco.",
-            "correct": "Eles trabalham no banco.",
-            "note": "The ending '-am' already carries the third-person plural meaning. Do not double or extend it."
+            "wrong": "Ela acorda às sete e eu acorda às oito.",
+            "correct": "Ela acorda às sete e eu acordo às oito.",
+            "note": "Each subject carries its own ending. The -a form belongs to ela/ele/você; 'eu' always ends in -o."
+          },
+          {
+            "wrong": "Nós almoça ao meio-dia.",
+            "correct": "Nós almoçamos ao meio-dia.",
+            "note": "'Nós' takes -amos in -ar verbs: almoçamos, trabalhamos, estudamos. Using the he/she form with 'nós' is the most common slip at this level."
           }
         ],
         "extraExercises": [
@@ -3508,9 +3518,9 @@ export const MODULES: Module[] = [
         ],
         "commonMistakes": [
           {
-            "wrong": "Eu tenho febre.",
+            "wrong": "Eu sou com febre.",
             "correct": "Eu estou com febre.",
-            "note": "English speakers translate 'I have a fever' using 'ter' (to have), but in Brazilian Portuguese, symptoms are expressed with 'estar com' (literally 'to be with')."
+            "note": "Symptoms take 'estar com', never 'ser com': estou com febre, estou com fome, estou com frio. ('Tenho febre' is correct too — it is what a doctor writes — but 'estou com' is what you will hear.)"
           },
           {
             "wrong": "Estou com uma febre.",
@@ -3595,12 +3605,12 @@ export const MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "Eles estão com ___ depois de viajar de carro.",
+                "q": "Eles estão com ___ e não conseguem olhar para o celular no carro.",
                 "opts": [
-                  "cabeça",
                   "sede",
+                  "fome",
                   "enjoo",
-                  "garganta"
+                  "frio"
                 ],
                 "ans": 2
               }
@@ -3787,13 +3797,13 @@ export const MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "\"Where is the bank?\" in Portuguese:",
+                "q": "\"The bank is on the corner\" in Portuguese:",
                 "opts": [
-                  "Onde é o banco?",
-                  "Onde fica o banco?",
-                  "Onde está o banco?"
+                  "O banco fica na esquina",
+                  "O banco tem na esquina",
+                  "O banco é de esquina"
                 ],
-                "ans": 1
+                "ans": 0
               }
             ]
           }
@@ -4765,9 +4775,9 @@ export const MODULES: Module[] = [
             "note": "English speakers often translate 'I think' as 'Eu penso que', but in Brazilian Portuguese, 'Achar que' is the natural, everyday way to express an opinion."
           },
           {
-            "wrong": "Acho que não gosto.",
-            "correct": "Acho que não gosto disso.",
-            "note": "In Portuguese, the object is usually stated explicitly. Leaving it out can sound incomplete or ambiguous."
+            "wrong": "Acho de que é bom.",
+            "correct": "Acho que é bom.",
+            "note": "'Achar' takes 'que' with nothing in between. Adding 'de' is a hypercorrection — the same slip Brazilians make, and it is wrong for everyone."
           },
           {
             "wrong": "Acho que sim é verdade.",
@@ -5107,7 +5117,7 @@ export const MODULES: Module[] = [
                 "ans": "alto"
               },
               {
-                "q": "A Amazônia é a floresta mais grande ___ mundo.",
+                "q": "A Amazônia é a maior floresta ___ mundo.",
                 "ans": "do"
               }
             ]
@@ -6294,9 +6304,9 @@ export const MODULES: Module[] = [
             "note": "After 'poder', always use the infinitive form of the verb, never the gerund (-ndo)."
           },
           {
-            "wrong": "Pode me dar o menu?",
+            "wrong": "Pode me dar a cardápio?",
             "correct": "Pode me dar o cardápio?",
-            "note": "The word 'menu' is understood in Brazil, but the standard Brazilian Portuguese word is 'cardápio'. Use 'cardápio' in formal or written contexts."
+            "note": "'Cardápio' is masculine: o cardápio. (The word 'menu' is understood in Brazil too, but 'cardápio' is the everyday one.)"
           },
           {
             "wrong": "Pode trazer a conta para mim, sim?",
@@ -6593,9 +6603,9 @@ export const MODULES: Module[] = [
         ],
         "commonMistakes": [
           {
-            "wrong": "Eu vou para viajei no Brasil.",
-            "correct": "Eu viajei no Brasil e vou viajar de novo.",
-            "note": "English speakers sometimes mix up the order of past and future. Use the past tense verb first to describe what already happened, then vou + infinitive for what comes next."
+            "wrong": "Eu vou viajei para o Brasil.",
+            "correct": "Eu vou viajar para o Brasil.",
+            "note": "After 'vou' the verb stays in the infinitive — 'vou viajar'. The past belongs in its own sentence: 'viajei para o Brasil e vou voltar'."
           },
           {
             "wrong": "Nós vamos à comprar as passagens.",
@@ -7166,7 +7176,7 @@ export const MODULES: Module[] = [
                   "Estudei na universidade há 4 anos",
                   "Estudo na universidade há 4 anos"
                 ],
-                "ans": 1
+                "ans": 0
               },
               {
                 "q": "Making a polite request:",
@@ -7237,9 +7247,9 @@ export const MODULES: Module[] = [
             "note": "For completed past actions, use the Pretérito Perfeito (fui). The Pretérito Imperfeito (ia) is for habitual or ongoing past actions, not finished single events."
           },
           {
-            "wrong": "Eu tenho 30 anos de idade.",
+            "wrong": "Eu tenho 30 anos velho.",
             "correct": "Eu tenho 30 anos.",
-            "note": "The phrase 'de idade' is not wrong but is almost never used in everyday Brazilian Portuguese. Simply say 'Eu tenho 30 anos.' Adding 'de idade' sounds overly formal or redundant."
+            "note": "There is no 'velho' in the Portuguese for 'years old' — 'anos' already carries it. ('De idade' exists and is correct, but almost nobody says it.)"
           }
         ],
         "extraExercises": [
@@ -8409,11 +8419,11 @@ export const MODULES: Module[] = [
             "instruction": "Rewrite in the passive voice.",
             "items": [
               {
-                "q": "O chef preparou o prato. → O prato ___ ___ pelo chef.",
+                "q": "O chef preparou o prato. → O prato ___ pelo chef.",
                 "ans": "foi preparado"
               },
               {
-                "q": "Eles venderam os ingressos. → Os ingressos ___ ___ rapidamente.",
+                "q": "Eles venderam os ingressos. → Os ingressos ___ rapidamente.",
                 "ans": "foram vendidos"
               }
             ]
@@ -8767,9 +8777,9 @@ export const MODULES: Module[] = [
         ],
         "commonMistakes": [
           {
-            "wrong": "Eu devo ir ao médico.",
-            "correct": "Eu deveria ir ao médico.",
-            "note": "English speakers often use 'devo' for soft advice, but 'deveria' (conditional) is the natural Brazilian Portuguese way to say 'I should'. 'Devo' sounds more like a strong moral duty."
+            "wrong": "Você deveria de descansar um pouco.",
+            "correct": "Você deveria descansar um pouco.",
+            "note": "'Dever' goes straight into the infinitive, with no 'de' between them. (Both 'devo' and 'deveria' are correct — 'devo' sounds like a duty, 'deveria' like advice.)"
           },
           {
             "wrong": "Eu tenho que para estudar.",
@@ -11576,7 +11586,7 @@ export const MODULES: Module[] = [
                   "embasariam",
                   "embasassem",
                   "embasam",
-                  "embasarão ter"
+                  "embasarão"
                 ],
                 "ans": 2
               },
@@ -11691,8 +11701,8 @@ export const MODULES: Module[] = [
         ],
         "grammar": {
           "title": "Literary tenses and structures",
-          "explain": "Literature uses the future subjunctive extensively (rare in everyday speech), the pluperfect (tinha/tivera + participle), and literary inversion. Reading literature dramatically improves grammatical intuition.",
-          "structure": "Pluperfect: tinha + participle / tivera + participle (literary)",
+          "explain": "Literature marks what happened FIRST with the pluperfect: tinha + participle. There is also a one-word literary form — saíra, jurara, partira — which C2 covers; what matters here is that 'tivera + participle' is not a third option. 'Tivera' already IS the pluperfect of ter, so stacking a participle on it doubles the tense.",
+          "structure": "tinha/tínhamos/tinham + [past participle]",
           "examples": [
             {
               "pt": "Quando ela chegou, ele já tinha saído.",
@@ -11713,7 +11723,7 @@ export const MODULES: Module[] = [
               "en": "When they arrived at the village, they realized the fire had already destroyed everything."
             },
             {
-              "pt": "O cavaleiro tivera lutado bravamente antes de cair no campo de batalha.",
+              "pt": "O cavaleiro tinha lutado bravamente antes de cair no campo de batalha.",
               "en": "The knight had fought bravely before falling on the battlefield."
             },
             {
@@ -11721,7 +11731,7 @@ export const MODULES: Module[] = [
               "en": "She had written those letters years before he found them in the drawer."
             },
             {
-              "pt": "O velho sábio tivera vivido em solidão por toda a sua longa existência.",
+              "pt": "O velho sábio tinha vivido em solidão por toda a sua longa existência.",
               "en": "The old wise man had lived in solitude throughout his long existence."
             },
             {
@@ -11791,13 +11801,13 @@ export const MODULES: Module[] = [
           {
             "pt": "manuscrito",
             "en": "manuscript",
-            "ex": "O autor tivera o manuscrito em mãos por anos antes de publicá-lo.",
+            "ex": "O autor tinha o manuscrito em mãos por anos antes de publicá-lo.",
             "exEn": "The author had held the manuscript for years before publishing it."
           },
           {
             "pt": "crepúsculo",
             "en": "twilight / dusk",
-            "ex": "O crepúsculo já tivera chegado quando os viajantes pararam.",
+            "ex": "O crepúsculo já tinha chegado quando os viajantes pararam.",
             "exEn": "Twilight had already arrived when the travelers stopped."
           },
           {
@@ -11809,7 +11819,7 @@ export const MODULES: Module[] = [
           {
             "pt": "destino",
             "en": "fate / destiny",
-            "ex": "O destino tivera sido cruel com aquela família humilde.",
+            "ex": "O destino tinha sido cruel com aquela família humilde.",
             "exEn": "Fate had been cruel to that humble family."
           }
         ],
@@ -11817,12 +11827,12 @@ export const MODULES: Module[] = [
           {
             "wrong": "Ela tinha ido embora antes que eu chegasse, mas eu não sabia isso antes.",
             "correct": "Ela tinha ido embora antes que eu chegasse — use the pluperfect to mark the earlier action clearly.",
-            "note": "English speakers often use the simple past for both actions. In Portuguese literary style, the pluperfect (tinha + participle or tivera + participle) must mark the action that happened first."
+            "note": "English speakers often use the simple past for both actions. In Portuguese the pluperfect — tinha + participle — must mark the action that happened first."
           },
           {
-            "wrong": "Ele tivera chegou cedo.",
-            "correct": "Ele tivera chegado cedo.",
-            "note": "English speakers sometimes mix the auxiliary with the infinitive or conjugated verb. The literary pluperfect tivera must be followed by the past participle, not the infinitive or a conjugated verb."
+            "wrong": "Ele tinha chegou cedo.",
+            "correct": "Ele tinha chegado cedo.",
+            "note": "After 'tinha' comes the past participle — chegado, saído, feito — never a conjugated verb. 'Tinha chegou' mixes two tenses in one verb."
           },
           {
             "wrong": "Ele tinha been muito corajoso.",
@@ -11833,14 +11843,14 @@ export const MODULES: Module[] = [
         "extraExercises": [
           {
             "type": "Fill in the blank",
-            "instruction": "Complete the sentence with the correct pluperfect form (tinha or tivera + participle).",
+            "instruction": "Complete the sentence with the correct pluperfect form (tinha + participle).",
             "items": [
               {
                 "q": "Quando o rei morreu, o príncipe já ___ partido para o exílio.",
                 "ans": "tinha partido"
               },
               {
-                "q": "O poeta tivera ___ aqueles versos em noites de profunda angústia.",
+                "q": "O poeta tinha ___ aqueles versos em noites de profunda angústia.",
                 "ans": "escrito"
               },
               {
@@ -11848,7 +11858,7 @@ export const MODULES: Module[] = [
                 "ans": "tinha aberto"
               },
               {
-                "q": "A anciã tivera ___ uma vida repleta de sacrifícios e glórias.",
+                "q": "A anciã tinha ___ uma vida repleta de sacrifícios e glórias.",
                 "ans": "vivido"
               },
               {
@@ -11875,14 +11885,14 @@ export const MODULES: Module[] = [
                 "q": "Quando a tempestade chegou, os pescadores já ___ voltado ao porto.",
                 "opts": [
                   "tiveram",
-                  "tivera",
+                  "tinha",
                   "tinham",
                   "teriam"
                 ],
                 "ans": 2
               },
               {
-                "q": "O guerreiro tivera ___ sua espada no altar antes da batalha final.",
+                "q": "O guerreiro tinha ___ sua espada no altar antes da batalha final.",
                 "opts": [
                   "deixar",
                   "deixado",
@@ -11915,7 +11925,7 @@ export const MODULES: Module[] = [
           },
           {
             "type": "Translation",
-            "instruction": "Translate into Brazilian Portuguese using the pluperfect (tinha + participle or tivera + participle).",
+            "instruction": "Translate into Brazilian Portuguese using the pluperfect (tinha + participle).",
             "items": [
               {
                 "q": "The old man had lived alone for many years before his granddaughter arrived.",
@@ -11927,7 +11937,7 @@ export const MODULES: Module[] = [
               },
               {
                 "q": "The knight had sworn loyalty to the king long before the war began.",
-                "ans": "O cavaleiro tivera jurado lealdade ao rei muito antes de a guerra começar."
+                "ans": "O cavaleiro tinha jurado lealdade ao rei muito antes de a guerra começar."
               },
               {
                 "q": "They realized that someone had stolen the ancient manuscript.",
@@ -11940,7 +11950,7 @@ export const MODULES: Module[] = [
             ]
           }
         ],
-        "teacherTip": "Encourage students to notice the pluperfect in literary texts they read, pointing out that 'tivera + participle' is the synthetic (one-word auxiliary) literary form equivalent to 'tinha + participle', and that both express a past action completed before another past action — the literary form simply adds a formal, elevated tone typical of classic Brazilian literature."
+        "teacherTip": "Encourage students to notice the pluperfect in the literary texts they read, and to keep two forms apart: 'tinha + participle', which is what this unit drills and what Brazilians actually write, and the one-word synthetic form — jurara, partira, saíra — which C2 covers. 'Tivera + participle' is neither: 'tivera' is already the pluperfect of ter, so adding a participle doubles the tense."
       },
       {
         "title": "Advanced Grammar Refinement",
@@ -12157,7 +12167,7 @@ export const MODULES: Module[] = [
             "instruction": "Choose the sentence with correct clitic placement in Brazilian Portuguese.",
             "items": [
               {
-                "q": "Qual frase usa a colocação pronominal correta no português brasileiro?",
+                "q": "Na fala do dia a dia no Brasil, qual frase soa natural? (as duas primeiras estão corretas; a segunda é de registro formal)",
                 "opts": [
                   "Me disseram que a reunião foi cancelada.",
                   "Disseram-me que a reunião foi cancelada.",
@@ -14336,7 +14346,7 @@ export const MODULES: Module[] = [
               },
               {
                 "q": "If I had known the sarcasm would offend her, I would have stayed quiet.",
-                "ans": "Se eu soubesse que o sarcasmo fosse ofendê-la, teria ficado calado."
+                "ans": "Se eu soubesse que o sarcasmo a ofenderia, teria ficado calado."
               },
               {
                 "q": "As if he would ever admit he didn't get the joke!",
@@ -14860,7 +14870,7 @@ export const MODULES: Module[] = [
               },
               {
                 "q": "Os soldados ___ (partir) antes do amanhecer, sem deixar qualquer rastro.",
-                "ans": "partira"
+                "ans": "partiram"
               },
               {
                 "q": "Nós já ___ (ler) o manuscrito quando a editora anunciou o lançamento.",
@@ -14897,7 +14907,7 @@ export const MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "Caso precise de ajuda, ___ imediatamente.",
+                "q": "Caso haja qualquer novidade, ___ imediatamente.",
                 "opts": [
                   "aviso-te",
                   "avisar-te-ei",
@@ -15007,7 +15017,7 @@ export const MODULES: Module[] = [
         ],
         "grammar": {
           "title": "Language as social identity",
-          "explain": "At C2, grammar extends to metalinguistic awareness — understanding how language choices signal identity, class, education, and regional belonging. \"Eu fui\" vs \"eu fui\" (same form, different social meaning depending on context and pronunciation) is a sociolinguistic phenomenon.",
+          "explain": "At C2, grammar extends to metalinguistic awareness — understanding how language choices signal identity, class, education, and regional belonging. \Os menino chegou\" and \"Os meninos chegaram\" say the same thing; what differs is what each one tells a Brazilian listener about who is speaking. The stigma attached to the first is social, not linguistic — no variety is less able to say what it means.",
           "structure": "Language variation as social meaning",
           "examples": [
             {
