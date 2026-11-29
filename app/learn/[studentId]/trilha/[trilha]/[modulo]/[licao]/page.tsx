@@ -1,10 +1,11 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { accentTag } from '@/lib/accents'
 import { prisma, withDb } from '@/lib/db'
 import { Paywall } from '@/components/Paywall'
 import { motivoDoBloqueio, podeAbrir } from '@/lib/plano'
 import { trilhaPorId } from '@/lib/trilhas'
 import { PlayerDaLicao } from './view'
+import { precisaEntrarNaConta } from '@/lib/student-guard'
 
 /** Uma lição de trilha, do começo ao fim. */
 export default async function LicaoPage({
@@ -13,6 +14,12 @@ export default async function LicaoPage({
   params: Promise<{ studentId: string; trilha: string; modulo: string; licao: string }>
 }) {
   const { studentId, trilha: trilhaId, modulo: moduloId, licao: indice } = await params
+
+  // Mesma régua do portal: quem tem senha e está sem sessão entra antes de
+  // ver a tela. Sem isto aqui, um link direto para esta página contornaria o
+  // desvio do portal e a pessoa estudaria com cada gravação recusada em
+  // silêncio. Ver lib/student-guard.ts.
+  if (await precisaEntrarNaConta(studentId)) redirect('/entrar')
 
   const student = await withDb(() => prisma.student.findUnique({
     where: { id: studentId },

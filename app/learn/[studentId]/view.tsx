@@ -55,6 +55,10 @@ export function LearnView({ ptModules, enModules, musicas }: { ptModules: Module
   // only credential is this link, a network hiccup reading as "you do not exist"
   // is alarming and wrong.
   const [loadFailed, setLoadFailed] = useState(false)
+  // Segunda linha de defesa. A página já desvia para /entrar antes de chegar
+  // aqui; isto cobre o caso de a sessão expirar com a tela aberta, que é
+  // quando o 403 chega sem ninguém esperar.
+  const [precisaEntrar, setPrecisaEntrar] = useState(false)
   // Qual trilha a barra de baixo abre. Lida aqui também porque a barra fica
   // fora do componente das trilhas.
   const [trilhaAtiva, setTrilhaAtiva] = useState('geral')
@@ -67,10 +71,15 @@ export function LearnView({ ptModules, enModules, musicas }: { ptModules: Module
     fetch(`/api/students/${studentId}`)
       .then(async r => {
         if (r.status === 404) return { student: null }
+        if (r.status === 403) return { precisaEntrar: true }
         if (!r.ok) throw new Error(String(r.status))
         return r.json()
       })
-      .then(data => { setStudent(data.student); setLoading(false) })
+      .then(data => {
+        if (data.precisaEntrar) setPrecisaEntrar(true)
+        else setStudent(data.student)
+        setLoading(false)
+      })
       .catch(() => { setLoadFailed(true); setLoading(false) })
 
     fetch(`/api/student/attempts?studentId=${encodeURIComponent(studentId)}`)
@@ -89,6 +98,34 @@ export function LearnView({ ptModules, enModules, musicas }: { ptModules: Module
       <div style={{ fontSize: 14, color: 'var(--ink3)' }}>{uiStrings('en-US').loading}</div>
     </div>
   )
+  // "Sem acesso" e "não carregou" não podem ter a mesma cara: um se resolve
+  // entrando, o outro só esperando. Dizer a palavra errada manda a pessoa
+  // apertar "tentar de novo" para sempre.
+  if (precisaEntrar) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)', padding: '2rem' }}>
+        <div style={{ textAlign: 'center', maxWidth: 360 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '.9rem', color: 'var(--ink3)' }}>
+            <Icon name="key" size={28} />
+          </div>
+          <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 20, fontWeight: 700, marginBottom: '.4rem' }}>
+            Entre para continuar
+          </div>
+          <div style={{ fontSize: 13.5, color: 'var(--ink2)', lineHeight: 1.6, marginBottom: '1.1rem' }}>
+            Esta conta tem senha, então o link sozinho não abre o curso — é o que
+            impede que quem receber o link leia o que é seu. Nada se perdeu.
+          </div>
+          <Link
+            href="/entrar"
+            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '.7rem 1.4rem', borderRadius: 999, background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 14.5, fontWeight: 700, textDecoration: 'none' }}
+          >
+            Entrar na minha conta
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   if (loadFailed) {
     const tf = uiStrings('en-US')
     return (

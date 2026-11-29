@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { accentTag, isKnownAccent } from '@/lib/accents'
 import { prisma, withDb } from '@/lib/db'
+import { negarSeNaoForOAluno } from '@/lib/student-guard'
 
 /**
  * Saves which accent a student wants the course spoken in.
  *
- * Takes the student id from the body rather than a session, the same way
- * progress and attempts do: a student created by the placement test has no
- * account, and their /learn/<id> link is the credential. The worst a stranger
- * with someone's link can do here is change the voice.
+ * Passa por `negarSeNaoForOAluno`, como todas as rotas que agem sobre um
+ * aluno. O argumento antigo era que o pior que um estranho com o link faria
+ * aqui é trocar a voz — verdade, e mesmo assim a régua tem de ser uma só:
+ * enquanto cada rota decidia sozinha o que era "pouco grave", uma delas
+ * acabou devolvendo o e-mail da pessoa.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -20,6 +22,9 @@ export async function POST(req: NextRequest) {
     if (!isKnownAccent(accent)) {
       return NextResponse.json({ error: 'Unknown accent' }, { status: 400 })
     }
+
+    const negado = await negarSeNaoForOAluno(req, studentId)
+    if (negado) return negado
 
     const student = await withDb(() => prisma.student.findUnique({
       where: { id: studentId },

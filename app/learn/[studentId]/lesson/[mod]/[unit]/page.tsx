@@ -1,10 +1,11 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { MODULES } from '@/lib/curriculum'
 import { EN_MODULES } from '@/lib/curriculum-en'
 import { findLesson } from '@/lib/curriculum-index'
 import { LessonPageView } from '@/components/LessonPageView'
 import { accentTag } from '@/lib/accents'
 import { prisma, withDb } from '@/lib/db'
+import { precisaEntrarNaConta } from '@/lib/student-guard'
 
 /**
  * The student's course used to be resolved by a fetch from the browser, which
@@ -17,6 +18,12 @@ export default async function LearnLessonPage({
   params: Promise<{ studentId: string; mod: string; unit: string }>
 }) {
   const { studentId, mod: modId, unit: unitParam } = await params
+
+  // Mesma régua do portal: quem tem senha e está sem sessão entra antes de
+  // ver a tela. Sem isto aqui, um link direto para esta página contornaria o
+  // desvio do portal e a pessoa estudaria com cada gravação recusada em
+  // silêncio. Ver lib/student-guard.ts.
+  if (await precisaEntrarNaConta(studentId)) redirect('/entrar')
 
   const student = await withDb(() => prisma.student.findUnique({
     where: { id: studentId },

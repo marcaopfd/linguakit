@@ -4,6 +4,7 @@ import { createElement, JSXElementConstructor, ReactElement } from 'react'
 import { mayReadCourse } from '@/lib/auth'
 import { prisma, withDb } from '@/lib/db'
 import { podeAbrir } from '@/lib/plano'
+import { negarSeNaoForOAluno } from '@/lib/student-guard'
 import { KitDeBolsoPDF } from '@/lib/pdf-kit'
 import { trilhaPorId } from '@/lib/trilhas'
 import { frasesDoKit } from '@/lib/trilhas/kit'
@@ -31,6 +32,12 @@ export async function GET(
   if (!student || !podeAbrir(student, { tipo: 'kit-de-bolso' })) {
     return NextResponse.json({ error: 'O kit faz parte do plano completo' }, { status: 402 })
   }
+
+  // O plano conferido acima é o do id que veio na URL — não o de quem está
+  // pedindo. Sem a linha abaixo, qualquer um com o link de um assinante
+  // baixava o kit pago usando a assinatura alheia como senha.
+  const negado = await negarSeNaoForOAluno(req, studentId as string)
+  if (negado) return negado
 
   const { trilha: trilhaId } = await params
   const trilha = trilhaPorId(trilhaId)

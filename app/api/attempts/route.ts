@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { firstSchedule } from '@/lib/review'
 import { requireTeacher } from '@/lib/auth'
+import { negarSeNaoForOAluno } from '@/lib/student-guard'
 
 const MAX_TEXT = 500
 
@@ -19,9 +20,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const { studentId, moduleId, unitIndex, itemKey, exerciseType, question, answer, expected, correct } = body
 
+    // O POST grava o que o aluno respondeu, e o GET é do professor. Antes
+    // só o GET era guardado: qualquer um com o link podia escrever respostas
+    // no histórico alheio — que é o que alimenta "seus erros" e a fila de
+    // revisão, ou seja, dava para envenenar o estudo de outra pessoa.
     if (!studentId || !moduleId || typeof unitIndex !== 'number' || !itemKey) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
+
+    const negado = await negarSeNaoForOAluno(req, studentId)
+    if (negado) return negado
     if (typeof correct !== 'boolean') {
       return NextResponse.json({ error: 'correct must be a boolean' }, { status: 400 })
     }

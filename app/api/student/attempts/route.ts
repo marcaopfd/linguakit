@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
+import { negarSeNaoForOAluno } from '@/lib/student-guard'
 
 /**
  * A student's own answers, for the "your mistakes" view in the portal.
@@ -9,14 +10,17 @@ import { prisma, withDb } from '@/lib/db'
  * scoped to a single studentId and returns only the fields the review screen
  * shows.
  *
- * Public by studentId for the same reason /api/progress is: the portal is
- * reached either by a student session or by the unguessable /learn/<id> link,
- * and both have to work. It exposes the student's own answers — nothing about
- * anyone else, and no credentials.
+ * Quem pode ler passa por `negarSeNaoForOAluno`: são as respostas que a
+ * pessoa escreveu, e para quem tem senha o link /learn/<id> não basta. Para
+ * quem não tem senha o link continua sendo a credencial — é o que mantém de
+ * pé quem entrou pelo teste de nível.
  */
 export async function GET(req: NextRequest) {
   const studentId = req.nextUrl.searchParams.get('studentId')
   if (!studentId) return NextResponse.json({ error: 'Missing studentId' }, { status: 400 })
+
+  const negado = await negarSeNaoForOAluno(req, studentId)
+  if (negado) return negado
 
   try {
     const attempts = await withDb(() => prisma.exerciseAttempt.findMany({

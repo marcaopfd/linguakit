@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
+import { negarSeNaoForOAluno } from '@/lib/student-guard'
 import { clampBox, nextSchedule } from '@/lib/review'
 
 /** Cap on one sitting, so a long-neglected queue is not an endless wall. */
@@ -15,6 +16,9 @@ const SESSION_LIMIT = 20
 export async function GET(req: NextRequest) {
   const studentId = req.nextUrl.searchParams.get('studentId')
   if (!studentId) return NextResponse.json({ error: 'Missing studentId' }, { status: 400 })
+
+  const negado = await negarSeNaoForOAluno(req, studentId)
+  if (negado) return negado
 
   try {
     const now = new Date()
@@ -47,6 +51,9 @@ export async function POST(req: NextRequest) {
     }
 
     const item = await withDb(() => prisma.reviewItem.findUnique({ where: { id } }))
+    const negado = await negarSeNaoForOAluno(req, studentId)
+    if (negado) return negado
+
     // Scoped by studentId too, so an id alone cannot reschedule someone else's item.
     if (!item || item.studentId !== studentId) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })

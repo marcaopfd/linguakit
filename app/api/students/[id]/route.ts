@@ -1,12 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
-import { requireTeacher } from '@/lib/auth'
+import { isTeacher, requireTeacher } from '@/lib/auth'
+import { negarSeNaoForOAluno } from '@/lib/student-guard'
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+
+  // Esta rota devolve o E-MAIL da pessoa, além do plano, da data de renovação
+  // e do histórico de aulas — e até agora não conferia nada. Quem tivesse o
+  // link de alguém lia tudo isso, inclusive de quem criou conta com senha,
+  // que é justamente o caso em que a regra diz que o link não basta.
+  //
+  // DOIS chamadores legítimos, e é por isso que o portão aqui é duplo: o
+  // portal do aluno (que pede a própria conta) e o painel do professor em
+  // /students/<id>, que precisa ler a conta de QUALQUER aluno. Guardar só
+  // pela régua do aluno trancaria o professor para fora da própria
+  // ferramenta.
+  if (!isTeacher(req)) {
+    const negado = await negarSeNaoForOAluno(req, id)
+    if (negado) return negado
+  }
+
   try {
-    // This route is public (the student portal calls it), so select fields
-    // explicitly — never spread the row, which would ship the password hash.
+    // Select fields explicitly — never spread the row, which would ship the
+    // password hash.
     const student = await withDb(() => prisma.student.findUnique({
       where: { id },
       select: {

@@ -1,10 +1,11 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { EN_MODULES } from '@/lib/curriculum-en'
 import { toCourseIndex } from '@/lib/curriculum-index'
 import { prisma, withDb } from '@/lib/db'
 import { assinaturaValendo } from '@/lib/plano'
 import { trilhaPorId } from '@/lib/trilhas'
 import { MapaDaTrilha } from './view'
+import { precisaEntrarNaConta } from '@/lib/student-guard'
 
 /**
  * O mapa de uma trilha: os módulos como um caminho de cima para baixo.
@@ -18,6 +19,12 @@ export default async function TrilhaPage({
   params: Promise<{ studentId: string; trilha: string }>
 }) {
   const { studentId, trilha: trilhaId } = await params
+
+  // Mesma régua do portal: quem tem senha e está sem sessão entra antes de
+  // ver a tela. Sem isto aqui, um link direto para esta página contornaria o
+  // desvio do portal e a pessoa estudaria com cada gravação recusada em
+  // silêncio. Ver lib/student-guard.ts.
+  if (await precisaEntrarNaConta(studentId)) redirect('/entrar')
 
   const student = await withDb(() => prisma.student.findUnique({
     where: { id: studentId },

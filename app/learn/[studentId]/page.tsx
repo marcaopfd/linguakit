@@ -1,9 +1,10 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { MODULES } from '@/lib/curriculum'
 import { EN_MODULES } from '@/lib/curriculum-en'
 import { toCourseIndex } from '@/lib/curriculum-index'
 import { prisma, withDb } from '@/lib/db'
 import { numerosDoProduto } from '@/lib/numeros'
+import { precisaEntrarNaConta } from '@/lib/student-guard'
 import { LearnView } from './view'
 
 export default async function Page({ params }: { params: Promise<{ studentId: string }> }) {
@@ -27,6 +28,15 @@ export default async function Page({ params }: { params: Promise<{ studentId: st
     // notFound() works by throwing, so it must not be swallowed here.
     if (err && typeof err === 'object' && 'digest' in err) throw err
   }
+
+  // Quem tem senha e está sem sessão vai para /entrar antes de ver a tela.
+  //
+  // As rotas do portal passaram a exigir isto, e sem este desvio o buraco
+  // mudaria de lugar em vez de fechar: a pessoa abriria o próprio link num
+  // aparelho novo, a tela carregaria pela metade e cada gravação seria
+  // recusada em silêncio. Quem não tem senha não é desviado — para essa
+  // pessoa o link é a única credencial que existe.
+  if (await precisaEntrarNaConta(studentId)) redirect('/entrar')
 
   // Contado aqui, e nao no navegador: numerosDoProduto() le as musicas e as
   // trilhas inteiras, e importar isso de um componente de cliente mandaria os

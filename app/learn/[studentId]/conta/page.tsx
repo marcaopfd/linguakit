@@ -1,7 +1,8 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { prisma, withDb } from '@/lib/db'
 import { assinaturaValendo } from '@/lib/plano'
 import { TelaDaConta } from './view'
+import { precisaEntrarNaConta } from '@/lib/student-guard'
 
 /**
  * A conta do aluno.
@@ -17,6 +18,12 @@ export default async function ContaPage({
   params: Promise<{ studentId: string }>
 }) {
   const { studentId } = await params
+
+  // Mesma régua do portal: quem tem senha e está sem sessão entra antes de
+  // ver a tela. Sem isto aqui, um link direto para esta página contornaria o
+  // desvio do portal e a pessoa estudaria com cada gravação recusada em
+  // silêncio. Ver lib/student-guard.ts.
+  if (await precisaEntrarNaConta(studentId)) redirect('/entrar')
 
   const student = await withDb(() => prisma.student.findUnique({
     where: { id: studentId },
