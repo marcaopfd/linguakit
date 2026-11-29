@@ -3,7 +3,8 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   NIVEIS, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  calculateResult, type Nivel, type Secao,
+  calculateResult, opcoesNaTela,
+  type Nivel, type Secao,
 } from '@/lib/placement-test'
 import { MODULES } from '@/lib/curriculum'
 import { EN_MODULES } from '@/lib/curriculum-en'
@@ -272,6 +273,79 @@ describe('a escada que decide o nível', () => {
         )
         expect(r.level, `${curso}/${quantas} acertos no A2`).toBe(quantas >= 3 ? 'A2' : 'A1')
       }
+    }
+  })
+})
+
+describe('onde a resposta certa aparece na tela', () => {
+  /** Em que posição da tela cai a alternativa certa de cada questão. */
+  const posicaoDaCerta = (secoes: readonly Secao[]) =>
+    secoes.flatMap((sec, si) =>
+      sec.questions.map((q, qi) =>
+        opcoesNaTela(q, si, qi).findIndex(o => o.original === q.ans)))
+
+  /** Responde o teste inteiro clicando sempre na mesma posição da tela. */
+  const chutarSempre = (secoes: readonly Secao[], posicao: number) =>
+    Object.fromEntries(secoes.map((sec, si) => [
+      sec.id,
+      sec.questions.map((q, qi) => opcoesNaTela(q, si, qi)[posicao]?.original ?? null),
+    ]))
+
+  it('devolve as mesmas alternativas, só em outra ordem', () => {
+    for (const [curso, secoes] of BANCOS) {
+      secoes.forEach((sec, si) => sec.questions.forEach((q, qi) => {
+        const tela = opcoesNaTela(q, si, qi)
+        const onde = `${curso}/${sec.id}/${qi}`
+        expect(tela.length, onde).toBe(q.opts.length)
+        expect([...tela.map(o => o.texto)].sort(), onde).toEqual([...q.opts].sort())
+        // O índice que viaja no clique tem que apontar para o texto mostrado:
+        // é com ele que calculateResult compara, e trocá-los corrigiria a
+        // questão errada sem nenhum sintoma visível na tela.
+        for (const o of tela) expect(q.opts[o.original], `${onde}/${o.texto}`).toBe(o.texto)
+        expect(new Set(tela.map(o => o.original)).size, onde).toBe(q.opts.length)
+      }))
+    }
+  })
+
+  it('não deixa ninguém passar clicando sempre na mesma posição', () => {
+    // O defeito que isto guarda: no banco, a resposta certa do teste de
+    // português era a SEGUNDA alternativa em 22 das 30 questões. Quem
+    // clicasse na segunda das trinta vezes saía classificado como C2 —
+    // proficiente — sem ler uma palavra de português. No inglês o mesmo
+    // chute dava 19 acertos.
+    for (const [curso, secoes] of BANCOS) {
+      for (let posicao = 0; posicao < 4; posicao++) {
+        const r = calculateResult(chutarSempre(secoes, posicao), secoes)
+        expect(r.level, `${curso}/sempre na posição ${posicao}`).toBe('A1')
+      }
+    }
+  })
+
+  it('espalha a certa pelas quatro posições, em vez de empilhar numa', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const hist = [0, 0, 0, 0]
+      for (const p of posicaoDaCerta(secoes)) {
+        expect(p, `${curso}: alternativa certa fora da tela`).toBeGreaterThanOrEqual(0)
+        hist[p]++
+      }
+      const total = hist.reduce((a, b) => a + b, 0)
+      for (const [posicao, n] of hist.entries()) {
+        // Com quatro posições o esperado é 25% em cada. A folga é larga de
+        // propósito — o que se guarda aqui é o viés grosseiro, não a
+        // uniformidade perfeita.
+        expect(n / total, `${curso}/posição ${posicao} concentra demais`).toBeLessThan(0.45)
+        expect(n / total, `${curso}/posição ${posicao} quase não é usada`).toBeGreaterThan(0.1)
+      }
+    }
+  })
+
+  it('gira igual nas duas visitas à mesma seção', () => {
+    // A pessoa pode voltar uma seção com "← Voltar". Se o giro mudasse, ela
+    // encontraria a própria resposta marcada em outra alternativa.
+    for (const [, secoes] of BANCOS) {
+      secoes.forEach((sec, si) => sec.questions.forEach((q, qi) => {
+        expect(opcoesNaTela(q, si, qi)).toEqual(opcoesNaTela(q, si, qi))
+      }))
     }
   })
 })

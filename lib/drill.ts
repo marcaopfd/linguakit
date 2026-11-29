@@ -1,5 +1,6 @@
 import type { Exercise, Unit } from './curriculum'
 import { generatedActivities } from './activities'
+import { girar, girosDoBloco, giroPorChave } from './girar'
 import { uiStrings } from './ui-strings'
 
 /**
@@ -94,26 +95,75 @@ function fromBlocks(
   prefix: 'c' | 'x',
   t?: ReturnType<typeof uiStrings>,
 ): DrillItem[] {
-  return blocks.flatMap((block, bi) =>
-    block.items.map((item, ii) => {
+  return blocks.flatMap((block, bi) => {
+    const giros = girosDoBloco(block.items.map((item, ii) => ({
+      chave: `${prefix}${bi}-${ii}-${item.q}`,
+      total: Array.isArray(item.opts) ? item.opts.length : 0,
+      certa: typeof item.ans === 'number' ? item.ans : 0,
+    })))
+
+    return block.items.map((item, ii) => {
       const multipleChoice = Array.isArray(item.opts) && typeof item.ans === 'number'
       const expected = multipleChoice
         ? (item.opts as string[])[item.ans as number]
         : String(item.ans)
 
+      /**
+       * As alternativas giram antes de chegar à tela.
+       *
+       * Escritas como estão no currículo, a resposta certa do curso de inglês
+       * caía na quarta alternativa em 6% dos itens, e vinte blocos inteiros
+       * tinham as cinco respostas no mesmo índice — em `a1/u1 ex[1]`, todas na
+       * primeira. `lib/girar.ts` conta o resto.
+       *
+       * `expected` continua sendo o TEXTO da resposta, então o registro de
+       * tentativas e a fila de revisão não enxergam o giro. O que muda é
+       * `answerIndex`, que passa a apontar para a posição nova.
+       */
+      const chave = `${prefix}${bi}-${ii}`
+      const tela = multipleChoice ? girar(item.opts as string[], giros[ii]) : null
+
       return {
-        key: `${prefix}${bi}-${ii}`,
+        key: chave,
         type: t ? labelFor(block.type, t) : block.type,
         instruction: block.instruction,
         question: item.q,
-        options: multipleChoice ? item.opts : undefined,
-        answerIndex: multipleChoice ? (item.ans as number) : undefined,
+        options: tela ? tela.map(o => o.item) : undefined,
+        answerIndex: tela ? tela.findIndex(o => o.original === item.ans) : undefined,
         expected,
         audio: { text: spokenAnswer(item.q, expected), afterAnswer: true },
         stage: stageFor(block.type),
       }
-    }),
-  )
+    })
+  })
+}
+
+/**
+ * Gira as alternativas de um bloco de prática já escrito.
+ *
+ * Usado onde os itens vêm prontos do conteúdo em vez de serem montados
+ * aqui — as lições de trilha, cujos 85 itens foram escritos com a resposta
+ * certa no índice 0 em 75 deles, e nunca no 2 nem no 3. O bloco gira junto
+ * (`girosDoBloco`), então a certa não se repete de posição dentro da mesma
+ * tela de prática. `expected` é texto e não muda, então o registro de
+ * tentativas e a fila de revisão não enxergam o giro. Ver lib/girar.ts.
+ */
+export function girarPratica(itens: readonly DrillItem[], licaoId: string): DrillItem[] {
+  const giros = girosDoBloco(itens.map(item => ({
+    chave: `${licaoId}-${item.key}-${item.question}`,
+    total: item.options?.length ?? 0,
+    certa: item.answerIndex ?? 0,
+  })))
+
+  return itens.map((item, i) => {
+    if (!item.options || item.answerIndex === undefined) return item
+    const naTela = girar(item.options, giros[i])
+    return {
+      ...item,
+      options: naTela.map(o => o.item),
+      answerIndex: naTela.findIndex(o => o.original === item.answerIndex),
+    }
+  })
 }
 
 /**

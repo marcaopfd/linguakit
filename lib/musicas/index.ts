@@ -1,6 +1,7 @@
 import cenas from '../trilhas/cenas.json'
 import { CONTEUDO } from './conteudo'
-import type { CenaBruta, Familia, Musica } from './tipos'
+import type { CenaBruta, Familia, Musica, PerguntaMusica } from './tipos'
+import { girar, girosDoBloco } from '../girar'
 
 export type { Familia, Musica, PerguntaMusica } from './tipos'
 
@@ -56,4 +57,27 @@ export function duracaoDoTrecho(m: Musica): number {
  */
 export function musicaLivre(m: Musica): boolean {
   return musicasDa(m.familia)[0]?.videoId === m.videoId
+}
+
+/**
+ * As alternativas das perguntas de uma música, na ordem em que a tela
+ * desenha.
+ *
+ * As oitenta perguntas das quarenta músicas foram escritas com a resposta
+ * certa na PRIMEIRA alternativa — todas as oitenta. Clicar sempre na
+ * primeira dava cem por cento numa seção paga. As duas perguntas de uma
+ * música giram juntas, então a certa nunca cai no mesmo lugar nas duas;
+ * cada alternativa volta com o índice que tinha no conteúdo, que é o que
+ * `resposta` aponta. Ver lib/girar.ts.
+ */
+export function opcoesDaMusica(
+  videoId: string,
+  perguntas: readonly PerguntaMusica[],
+): { item: string; original: number }[][] {
+  const giros = girosDoBloco(perguntas.map((p, i) => ({
+    chave: `${videoId}-${i}-${p.pergunta}`,
+    total: p.opcoes.length,
+    certa: p.resposta,
+  })))
+  return perguntas.map((p, i) => girar(p.opcoes, giros[i]))
 }

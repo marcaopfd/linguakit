@@ -9,11 +9,12 @@ import { SceneClip } from '@/components/SceneClip'
 import { Icon } from '@/components/Icon'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
 import type { DrillItem } from '@/lib/drill'
-import { isCorrect } from '@/lib/drill'
+import { girarPratica, isCorrect } from '@/lib/drill'
 import { speak } from '@/lib/speak'
 import type { Bloco, Cena, Licao, ModuloTrilha, Trilha } from '@/lib/trilhas'
 import { Simulador } from './simulador'
 import { uiStrings } from '@/lib/ui-strings'
+import { girar, giroPorChave } from '@/lib/girar'
 
 /**
  * A lição, uma tela por vez.
@@ -41,7 +42,7 @@ export function PlayerDaLicao({ studentId, trilha, modulo, licao, posicao, ultim
   const router = useRouter()
 
   // Cada bloco é uma tela, menos a prática: lá cada item é a sua.
-  const telas = useMemo(() => achatar(licao.blocos), [licao])
+  const telas = useMemo(() => achatar(licao.blocos, licao.id), [licao])
   const [at, setAt] = useState(0)
   const [acertos, setAcertos] = useState(0)
   const [erros, setErros] = useState<string[]>([])
@@ -149,13 +150,13 @@ type Tela =
   | { tipo: 'simulacao'; simulacaoId: string }
   | { tipo: 'resumo' }
 
-function achatar(blocos: Bloco[]): Tela[] {
+function achatar(blocos: Bloco[], licaoId: string): Tela[] {
   const out: Tela[] = []
   for (const b of blocos) {
     if (b.tipo === 'situacao') out.push({ tipo: 'situacao', texto: b.texto })
     else if (b.tipo === 'frases') out.push({ tipo: 'frases', frases: b.frases })
     else if (b.tipo === 'cena') out.push({ tipo: 'cena', cena: b.cena })
-    else if (b.tipo === 'pratica') for (const item of b.itens) out.push({ tipo: 'item', item })
+    else if (b.tipo === 'pratica') for (const item of girarPratica(b.itens, licaoId)) out.push({ tipo: 'item', item })
     else if (b.tipo === 'simulacao') out.push({ tipo: 'simulacao', simulacaoId: b.simulacaoId })
     else if (b.tipo === 'resumo') out.push({ tipo: 'resumo' })
   }
@@ -270,6 +271,7 @@ function CenaDaLicao({ cena, lang, audio, t, onResponder, onSeguir }: {
         <PerguntaDaCena
           key={etapa}
           pergunta={perguntas[etapa]}
+          semente={`${cena.videoId}-${etapa}`}
           indice={etapa}
           total={perguntas.length}
           onResponder={(certo, resposta) => {
@@ -294,8 +296,10 @@ function CenaDaLicao({ cena, lang, audio, t, onResponder, onSeguir }: {
   )
 }
 
-function PerguntaDaCena({ pergunta, indice, total, onResponder, onSeguir }: {
+function PerguntaDaCena({ pergunta, semente, indice, total, onResponder, onSeguir }: {
   pergunta: Cena['perguntas'][number]
+  /** Entra no giro das alternativas; ver lib/girar.ts. */
+  semente: string
   indice: number
   total: number
   onResponder: (certo: boolean, resposta: string) => void
@@ -304,6 +308,9 @@ function PerguntaDaCena({ pergunta, indice, total, onResponder, onSeguir }: {
   const [escolha, setEscolha] = useState<number | null>(null)
   const [conferido, setConferido] = useState(false)
   const certo = escolha === pergunta.resposta
+  // Nenhuma cena foi escrita ainda. O giro entra agora para que a primeira já
+  // nasça sem o vício que o resto do conteúdo tinha.
+  const naTela = girar(pergunta.opcoes, giroPorChave(semente, pergunta.opcoes.length))
 
   return (
     <div style={{ marginTop: '1.25rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
@@ -313,7 +320,7 @@ function PerguntaDaCena({ pergunta, indice, total, onResponder, onSeguir }: {
       <p style={{ fontSize: 16, fontWeight: 500, lineHeight: 1.45, marginBottom: '.75rem' }}>{pergunta.pergunta}</p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '.45rem' }}>
-        {pergunta.opcoes.map((opcao, i) => {
+        {naTela.map(({ item: opcao, original: i }) => {
           const escolhida = escolha === i
           const certa = i === pergunta.resposta
           let borda = 'var(--border)', fundo = 'var(--surface)', cor = 'var(--ink)'

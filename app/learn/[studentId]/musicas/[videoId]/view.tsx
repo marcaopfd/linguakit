@@ -6,7 +6,8 @@ import { Icon } from '@/components/Icon'
 import { SceneClip } from '@/components/SceneClip'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
 import { levelTone } from '@/lib/levels'
-import { MUSICAS, type Musica } from '@/lib/musicas'
+import { MUSICAS, opcoesDaMusica, type Musica } from '@/lib/musicas'
+
 
 /**
  * A aula de uma música, na ordem em que se aprende de verdade:
@@ -27,6 +28,9 @@ export function AulaDeMusica({ studentId, musica }: {
   const { voice, ready } = useVoice('en-US')
   const indice = MUSICAS.findIndex(m => m.videoId === musica.videoId)
   const proxima = MUSICAS[indice + 1] ?? null
+  // As alternativas giradas. Sem isso a resposta certa é a primeira nas
+  // oitenta perguntas do acervo. Ver lib/girar.ts.
+  const naTela = opcoesDaMusica(musica.videoId, musica.perguntas)
 
   // As respostas escritas vêm do banco, numa consulta por música — e não uma
   // por tarefa. Enquanto não chegam, os campos não se semeiam: aparecer vazio
@@ -145,7 +149,7 @@ export function AulaDeMusica({ studentId, musica }: {
         <Secao numero={4} titulo="Duas perguntas">
           <div style={{ display: 'grid', gap: '.75rem' }}>
             {musica.perguntas.map((p, i) => (
-              <Pergunta key={i} pergunta={p} />
+              <Pergunta key={i} pergunta={p} naTela={naTela[i]} />
             ))}
           </div>
         </Secao>
@@ -235,7 +239,14 @@ function Secao({ numero, titulo, sub, children }: {
  * a certa aparece junto com o porquê. Esconder a resposta até acertar
  * transforma a pergunta em adivinhação.
  */
-function Pergunta({ pergunta }: { pergunta: Musica['perguntas'][number] }) {
+function Pergunta(
+  /** `naTela` vem de `opcoesDaPergunta`: as alternativas giradas, cada uma
+      sabendo o índice que tem no conteúdo, que é o que `resposta` aponta. */
+  { pergunta, naTela }: {
+    pergunta: Musica['perguntas'][number]
+    naTela: { item: string; original: number }[]
+  },
+) {
   const [escolhida, setEscolhida] = useState<number | null>(null)
   const respondida = escolhida !== null
 
@@ -243,7 +254,7 @@ function Pergunta({ pergunta }: { pergunta: Musica['perguntas'][number] }) {
     <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: '.9rem' }}>
       <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink)', lineHeight: 1.45 }}>{pergunta.pergunta}</p>
       <div style={{ display: 'grid', gap: '.4rem', marginTop: '.65rem' }}>
-        {pergunta.opcoes.map((opcao, i) => {
+        {naTela.map(({ item: opcao, original: i }) => {
           const certa = i === pergunta.resposta
           const minha = i === escolhida
           const fundo = respondida && certa ? 'var(--accent-soft)' : 'var(--paper)'

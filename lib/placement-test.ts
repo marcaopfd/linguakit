@@ -1,3 +1,5 @@
+import { girar, giroPorChave } from './girar'
+
 export type Nivel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 
 /** Os seis níveis, na ordem em que a escada do resultado os sobe. */
@@ -277,3 +279,39 @@ export function calculateResult(
 
   return { level: detectedLevel, levelName: '', totalCorrect, pct: Math.round(totalCorrect / TOTAL_DE_QUESTOES * 100), sectionScores, skillPcts, strengths, weaknesses, levelPoints, levelTotal }
 }
+
+/**
+ * A posição em que cada alternativa aparece na tela.
+ *
+ * Por que isto existe: o banco foi escrito item por item, e a resposta certa
+ * acabou caindo quase sempre no mesmo lugar. No teste de português, a
+ * alternativa certa era a SEGUNDA em 22 das 30 questões — e a escada de
+ * `calculateResult`, alimentada com "clicou sempre na segunda", devolvia C2.
+ * Quem nunca viu uma palavra de português era classificado como proficiente.
+ * Na prova de inglês o mesmo chute dava 19 acertos.
+ *
+ * O conserto está em `lib/girar.ts`, junto com o do currículo, das trilhas e
+ * das músicas, que tinham o mesmo vício. Medido depois do giro: nenhum dos
+ * quatro chutes fixos passa do A1, e a resposta certa cai 7/9/6/8 vezes em
+ * cada posição no português e 8/10/9/3 no inglês.
+ */
+
+/** Uma alternativa como ela aparece, sabendo de onde veio. */
+export type OpcaoNaTela = { texto: string; original: number }
+
+/**
+ * As alternativas de uma questão na ordem em que a tela deve desenhá-las.
+ *
+ * Cada uma carrega o índice que tinha no banco, porque é esse o índice que a
+ * resposta do aluno guarda — `calculateResult` compara com `q.ans` e não
+ * precisa saber que houve giro nenhum.
+ */
+export function opcoesNaTela(
+  q: Questao,
+  secaoIndex: number,
+  questaoIndex: number,
+): OpcaoNaTela[] {
+  const giro = giroPorChave(`${secaoIndex}-${questaoIndex}-${q.text}`, q.opts.length)
+  return girar(q.opts, giro).map(({ item, original }) => ({ texto: item, original }))
+}
+

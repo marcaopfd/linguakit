@@ -8,7 +8,7 @@ import { Caramelo } from '@/components/Caramelo'
 import { CoursePicker } from '@/components/CoursePicker'
 import {
   QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  calculateResult,
+  calculateResult, opcoesNaTela,
 } from '@/lib/placement-test'
 
 // ── Level descriptions ────────────────────────────────────────────────────────
@@ -201,10 +201,15 @@ function TestPageInner() {
                   </span>
                 </div>
                 <div style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.5, marginBottom: '.85rem', whiteSpace: 'pre-line' }}>{q.text}</div>
+                {/* A ordem vem de opcoesNaTela: o banco guarda a resposta certa
+                    quase sempre na mesma posição, e sem girar aqui quem
+                    clicasse na segunda alternativa das trinta questões saía
+                    classificado como C2. O índice do banco viaja em
+                    `original`, então a correção não muda. */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
-                  {q.opts.map((opt, oi) => (
-                    <button key={oi} onClick={() => selectAnswer(qi, oi)} style={{ width: '100%', textAlign: 'left', padding: '.65rem .9rem', border: `1.5px solid ${selected === oi ? 'var(--ink)' : 'var(--border)'}`, borderRadius: 8, fontSize: 14, background: selected === oi ? 'var(--panel)' : 'var(--surface)', color: selected === oi ? 'var(--on-panel)' : 'var(--ink)', cursor: 'pointer', fontFamily: 'inherit', transition: 'all .12s', lineHeight: 1.4 }}>
-                      {opt}
+                  {opcoesNaTela(q, currentSection, qi).map(opcao => (
+                    <button key={opcao.original} onClick={() => selectAnswer(qi, opcao.original)} style={{ width: '100%', textAlign: 'left', padding: '.65rem .9rem', border: `1.5px solid ${selected === opcao.original ? 'var(--ink)' : 'var(--border)'}`, borderRadius: 8, fontSize: 14, background: selected === opcao.original ? 'var(--panel)' : 'var(--surface)', color: selected === opcao.original ? 'var(--on-panel)' : 'var(--ink)', cursor: 'pointer', fontFamily: 'inherit', transition: 'all .12s', lineHeight: 1.4 }}>
+                      {opcao.texto}
                     </button>
                   ))}
                 </div>

@@ -9,6 +9,7 @@ import { useModuleProgress } from '@/lib/use-progress'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
 import { RecordButton, recordingSupported } from '@/components/RecordButton'
 import { cancelSpeech, firstVariant, speak } from '@/lib/speak'
+import { girar, girosDoBloco } from '@/lib/girar'
 import { uiStrings, type UiStrings } from '@/lib/ui-strings'
 
 interface Props {
@@ -430,6 +431,17 @@ function ExerciseCard({
   onAnswer: RecordAttempt
   t: UiStrings
 }) {
+  /**
+   * Os mesmos giros que a tela de prática usa — `lib/drill.ts` monta este
+   * bloco com as mesmas sementes —, para que o mesmo item não apareça em
+   * duas ordens para o mesmo aluno. Ver lib/girar.ts.
+   */
+  const giros = girosDoBloco(ex.items.map((item, ii) => ({
+    chave: `${keyPrefix}-${ii}-${item.q}`,
+    total: Array.isArray(item.opts) ? item.opts.length : 0,
+    certa: typeof item.ans === 'number' ? item.ans : 0,
+  })))
+
   return (
     <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '1rem 1.1rem', marginBottom: '.6rem' }}>
       <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink3)', marginBottom: '.35rem' }}>{ex.type}</div>
@@ -447,7 +459,12 @@ function ExerciseCard({
               <div style={{ fontWeight: 400, lineHeight: 1.5, marginBottom: '.3rem' }}>{item.q}</div>
               {item.opts ? (
                 <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>
-                  {item.opts.map((opt, oi) => {
+                  {/* Giradas, pela mesma conta da tela de prática, para que o
+                      mesmo item não apareça em duas ordens. `oi` continua
+                      sendo o índice do currículo — é com ele que `item.ans` é
+                      comparado e é ele que vai para `answers`. Ver
+                      lib/girar.ts. */}
+                  {girar(item.opts, giros[ii]).map(({ item: opt, original: oi }) => {
                     let bg = 'var(--surface)', borderColor = 'var(--border)', color = 'var(--ink)'
                     if (userAns === oi) {
                       bg = isRevealed ? (oi === item.ans ? 'var(--ok-bg)' : 'var(--bad-bg)') : 'var(--panel)'
