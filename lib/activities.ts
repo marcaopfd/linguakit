@@ -108,6 +108,10 @@ function listenAndChoose(unit: Unit, ctx: Ctx, limit: number): DrillItem[] {
     const spoken = firstVariant(term.pt)
     const meaning = firstVariant(term.en)
     if (!spoken || !meaning) continue
+    // Um cognato cujo significado é a própria palavra — "nuance" = "nuance"
+    // — não é pergunta nenhuma: o aluno ouve a resposta. E na fila de
+    // revisão vira um cartão que mostra "nuance" e revela "nuance".
+    if (sameText(spoken, meaning)) continue
 
     const seen = spoken.toLowerCase()
     if (asked.has(seen)) continue
@@ -249,14 +253,23 @@ function wordOrder(unit: Unit, ctx: Ctx, limit: number): DrillItem[] {
     if (tokens.length < 3) continue
     used.add(key)
 
+    // Embaralhado UMA vez: `shuffled` consome o gerador, e sortear duas
+    // vezes aqui mudaria todos os itens gerados daí em diante — inclusive
+    // as chaves que o registro de tentativas usa para reconhecer um item.
+    const fichas = shuffled(tokens, ctx.rng)
+
     out.push({
       key: `go${out.length}`,
       type: ctx.t.actWordOrder,
       instruction: ctx.t.actWordOrderHint,
       question: '',
+      // Na tela a pergunta são as fichas. Fora dela — na fila de revisão —
+      // é preciso dizer quais são as palavras, senão o cartão aparece em
+      // branco. Ver `recall` em drill.ts.
+      recall: `${ctx.t.actWordOrder}: ${fichas.join(' · ')}`,
       audio: { text: clean, auto: true },
       kind: 'order',
-      tokens: shuffled(tokens, ctx.rng),
+      tokens: fichas,
       expected: clean,
       compare: 'loose',
       stage: 6,
@@ -273,17 +286,21 @@ function wordOrder(unit: Unit, ctx: Ctx, limit: number): DrillItem[] {
  * not the mistake being looked for.
  */
 function dictation(unit: Unit, ctx: Ctx, limit: number): DrillItem[] {
-  const sentences = [
-    ...(unit.vocabulary ?? []).map(v => v.ex),
-    ...(unit.grammar?.examples ?? []).map(g => g.pt),
-  ].filter(s => s && speakable(s, 2, 9))
+  // Os pares, e não só as frases: na tela a pergunta é o áudio, mas na
+  // revisão `question` e `expected` eram a MESMA frase — o cartão mostrava a
+  // resposta e depois a revelava. Com a tradução em mãos, o item vira um
+  // cartão de produção de verdade. Ver `recall` em drill.ts.
+  const pairs = [
+    ...(unit.vocabulary ?? []).map(v => ({ target: v.ex, own: v.exEn })),
+    ...(unit.grammar?.examples ?? []).map(g => ({ target: g.pt, own: g.en })),
+  ].filter(p => p.target && speakable(p.target, 2, 9))
 
   const out: DrillItem[] = []
   const used = new Set<string>()
 
-  for (const sentence of shuffled(sentences, ctx.rng)) {
+  for (const pair of shuffled(pairs, ctx.rng)) {
     if (out.length >= limit) break
-    const clean = normaliseForSpeech(sentence)
+    const clean = normaliseForSpeech(pair.target)
     const key = clean.toLowerCase()
     if (used.has(key)) continue
     used.add(key)
@@ -293,6 +310,7 @@ function dictation(unit: Unit, ctx: Ctx, limit: number): DrillItem[] {
       type: ctx.t.actDictation,
       instruction: ctx.t.actDictationHint,
       question: clean,
+      recall: pair.own ? `${ctx.t.actWriteIt}: ${pair.own}` : undefined,
       audio: { text: clean, auto: true, isQuestion: true },
       expected: clean,
       compare: 'loose',
@@ -337,6 +355,9 @@ function fixMistake(unit: Unit, ctx: Ctx, limit: number): DrillItem[] {
       // the wrong one and the question answers itself.
       why: slip.note?.trim() || undefined,
       question: '',
+      // Fora da tela de prática o item vira exatamente o que ele é: eis o
+      // erro, qual é a forma certa. Ver `recall` em drill.ts.
+      recall: `${ctx.t.recallFix}: ${slip.wrong}`,
       options: choice.options,
       answerIndex: choice.answerIndex,
       expected: choice.options[choice.answerIndex],

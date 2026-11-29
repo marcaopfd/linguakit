@@ -78,7 +78,13 @@ export function ReviewView({ studentId, items, lang }: { studentId: string; item
             <div style={{ fontSize: 10.5, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink3)', marginBottom: '.75rem' }}>
               {item.exerciseType}
             </div>
-            <div style={{ fontSize: 17, lineHeight: 1.5, marginBottom: '1.25rem' }}>{item.question}</div>
+            {/* As linhas gravadas antes de `recall` existir vieram com a
+                pergunta vazia, e nenhum deploy conserta o passado: sem este
+                recuo o cartão aparece em branco e o aluno não tem o que
+                responder. */}
+            <div style={{ fontSize: 17, lineHeight: 1.5, marginBottom: '1.25rem', color: item.question.trim() ? 'var(--ink)' : 'var(--ink3)' }}>
+              {item.question.trim() || t.reviewNoQuestion}
+            </div>
 
             {revealed ? (
               <>

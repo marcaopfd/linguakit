@@ -115,6 +115,10 @@ export type UiStrings = {
   actDictationHint: string
   actFixMistake: string
   actFixMistakeHint: string
+  /** Enunciado do item quando ele volta na revisão, fora da tela de prática. */
+  recallFix: string
+  /** Recuo do flashcard quando a linha antiga não guardou enunciado. */
+  reviewNoQuestion: string
   actWriteIt: string
   actWriteItHint: string
   /** The three kinds of authored exercise the units carry. */
@@ -300,6 +304,8 @@ const EN: UiStrings = {
   actDictationHint: 'Listen and write what you hear. Accents and punctuation are not counted.',
   actFixMistake: 'Which one is right',
   actFixMistakeHint: 'One of these is the mistake learners make. Choose the correct Portuguese.',
+  recallFix: 'Correct this',
+  reviewNoQuestion: 'Do you still remember this one?',
   actWriteIt: 'Write it in Portuguese',
   actWriteItHint: 'Write this sentence in Portuguese. Accents and punctuation are not counted.',
   exFill: 'Fill in the blank',
@@ -476,6 +482,8 @@ const PT: UiStrings = {
   actDictationHint: 'Ouça e escreva o que você ouviu. Acento e pontuação não contam.',
   actFixMistake: 'Qual está certo',
   actFixMistakeHint: 'Uma destas é o erro que todo aluno comete. Escolha o inglês correto.',
+  recallFix: 'Corrija',
+  reviewNoQuestion: 'Você ainda lembra desta?',
   actWriteIt: 'Escreva em inglês',
   actWriteItHint: 'Escreva esta frase em inglês. Acento e pontuação não contam.',
   exFill: 'Complete a frase',

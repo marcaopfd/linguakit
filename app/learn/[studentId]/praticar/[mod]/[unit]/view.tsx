@@ -102,7 +102,10 @@ export function PracticeView({
         unitIndex,
         itemKey: item.key,
         exerciseType: item.type,
-        question: item.question,
+        // `recall`, não `question`: alguns itens não têm enunciado escrito
+        // na tela (as fichas, as opções, o áudio) e iam para a fila de
+        // revisão como um cartão em branco. Ver drill.ts.
+        question: item.recall ?? item.question,
         answer: item.options
           ? (choice === null ? '' : item.options[choice])
           : ordering ? assembled : typed,

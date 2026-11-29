@@ -61,7 +61,7 @@ export function PlayerDaLicao({ studentId, trilha, modulo, licao, posicao, ultim
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         studentId, moduleId: modulo.id, unitIndex: posicao, itemKey: item.key,
-        exerciseType: item.type, question: item.question || item.instruction,
+        exerciseType: item.type, question: item.recall ?? (item.question || item.instruction),
         answer: resposta, expected: item.expected, correct: certo,
       }),
     }).catch(() => { /* a lição não para por causa da rede */ })

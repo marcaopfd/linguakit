@@ -52,6 +52,21 @@ export type DrillItem = {
    */
   why?: string
 
+  /**
+   * How the item has to read when it comes back OUT of context — in the
+   * review queue and in "your mistakes".
+   *
+   * On screen some items need no written question: word order shows chips,
+   * "which one is right" shows the options, dictation is the audio. But a
+   * missed item is copied into `ReviewItem`, and `/learn/<id>/revisar` is a
+   * flashcard that prints `question` and then `expected`. With an empty
+   * question the learner met a blank card followed by an answer — and those
+   * are the production items, the ones most often missed.
+   *
+   * Falls back to `question`, so authored items need nothing.
+   */
+  recall?: string
+
   /** Difficulty step, used to order the unit from recognition to production. */
   stage?: number
 }
