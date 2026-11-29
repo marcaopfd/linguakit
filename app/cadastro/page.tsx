@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { CodigoDeRecuperacao } from '@/components/CodigoDeRecuperacao'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { origemGuardada } from '@/components/GuardaAOrigem'
+import { avisarPixel } from '@/components/PixelDoMeta'
 
 const COURSES = [
   { id: 'pt' as const, flag: '🇧🇷', title: 'Português', sub: 'Para quem fala inglês', accent: 'var(--lvl-a1-ink)' },
@@ -56,6 +57,11 @@ function SignupPageInner() {
     const data = await res.json()
 
     if (res.ok) {
+      // O evento que o anúncio vai otimizar. Com R$ 30 por dia não dá para
+      // mirar em compra: a R$ 149 o anual seriam poucas vendas no mês, e o
+      // Meta precisa de dezenas de eventos por semana para sair da fase de
+      // aprendizado. Cadastro grátis é barato, frequente e acontece aqui.
+      avisarPixel('CompleteRegistration')
       setCriado(data.studentId)
       if (data.codigo) setCodigo(data.codigo)
       else router.push(depoisDaConta(data.studentId))

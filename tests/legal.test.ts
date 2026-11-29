@@ -85,23 +85,45 @@ describe('as páginas legais', () => {
 describe('o que a política de privacidade afirma', () => {
   const politica = ler('app/privacidade/page.tsx')
 
-  it('só diz "não há rastreador" enquanto for verdade', () => {
-    // Esta é a afirmação mais fácil de tornar mentira: basta alguém instalar
-    // o @vercel/analytics um dia. Aí este teste quebra, e o texto muda junto.
-    expect(politica).toContain('Não há nenhum rastreador no site')
+  it('o que a política diz sobre rastreamento bate com o que o código faz', () => {
+    // A versão anterior deste teste exigia a frase "Não há nenhum rastreador
+    // no site", que era verdade até 29/11/2026. Ele fez o trabalho dele: no
+    // dia em que o pixel do Meta entrou, quebrou.
+    //
+    // Mas cravar a resposta de hoje é o mesmo erro ao contrário — agora
+    // "tem pixel" ficaria cravado, e no dia em que alguém tirasse o pixel a
+    // política passaria a assustar à toa. Então a regra passa a ser a de
+    // verdade: o texto e o código precisam CONCORDAR, nos dois sentidos.
+    const fontes = varrer(join(raiz, 'app')).concat(varrer(join(raiz, 'components')))
+    const comRastreador = fontes.filter(arquivo => {
+      const src = readFileSync(arquivo, 'utf8')
+      return ['googletagmanager', 'gtag(', 'fbq(', 'hotjar', 'connect.facebook.net']
+        .some(marca => src.includes(marca))
+    })
 
+    if (comRastreador.length === 0) {
+      expect(politica, 'sem rastreador no código, a política deve dizer isso').toContain('Não há nenhum rastreador no site')
+      return
+    }
+
+    // Há rastreador. Então a política não pode negá-lo, precisa nomeá-lo,
+    // precisa dizer que ele depende do "sim" e precisa ensinar a dizer não —
+    // consentimento que não se pode revogar não é consentimento (LGPD, 8º §5º).
+    expect(politica, `rastreador em ${comRastreador.join(', ')}`).not.toContain('Não há nenhum rastreador no site')
+    expect(politica).toContain('pixel do Facebook')
+    expect(politica).toContain('só carrega se você aceitar')
+    expect(politica).toMatch(/Para mudar de ideia/)
+
+    // E o que carrega tem de estar atrás do consentimento de verdade.
+    const pixel = ler('components/PixelDoMeta.tsx')
+    expect(pixel).toMatch(/podeRastrear\(estado\)\s*&&/)
+
+    // Nenhum pacote de analytics entrou de carona: o consentimento foi pedido
+    // para UM rastreador, e é só esse que pode existir.
     const pacote = JSON.parse(ler('package.json'))
     const deps = { ...pacote.dependencies, ...pacote.devDependencies }
     for (const proibida of ['@vercel/analytics', '@vercel/speed-insights', 'posthog-js', 'react-ga', 'mixpanel-browser']) {
       expect(deps[proibida], proibida).toBeUndefined()
-    }
-
-    const fontes = varrer(join(raiz, 'app')).concat(varrer(join(raiz, 'components')))
-    for (const arquivo of fontes) {
-      const src = readFileSync(arquivo, 'utf8')
-      for (const marca of ['googletagmanager', 'gtag(', 'fbq(', 'hotjar']) {
-        expect(src.includes(marca), `${arquivo} usa ${marca}`).toBe(false)
-      }
     }
   })
 

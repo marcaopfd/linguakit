@@ -11,12 +11,22 @@ export const metadata: Metadata = {
 /**
  * A política de privacidade.
  *
- * Cada afirmação aqui foi conferida no código antes de ser escrita. "Não há
- * rastreador" só está escrito porque não há mesmo; "a gravação não sai do
- * aparelho" só está escrito porque o componente de gravação guarda o áudio
- * num blob do navegador e não envia para lugar nenhum. Política de
- * privacidade que descreve um site imaginário é pior do que não ter, porque
- * vira promessa quebrada.
+ * Cada afirmação aqui foi conferida no código antes de ser escrita. "A
+ * gravação não sai do aparelho" só está escrito porque o componente de
+ * gravação guarda o áudio num blob do navegador e não envia para lugar
+ * nenhum. Política de privacidade que descreve um site imaginário é pior do
+ * que não ter, porque vira promessa quebrada.
+ *
+ * ATÉ 29/11/2026 esta página dizia, em negrito, que não havia rastreador
+ * nenhum no site — e era verdade. Deixou de ser quando o pixel do Meta
+ * entrou, para medir quais anúncios trazem alunos. O texto foi reescrito no
+ * mesmo dia, e não depois: uma política que descreve a versão anterior do
+ * site é exatamente o tipo de promessa quebrada que o parágrafo acima
+ * existe para evitar.
+ *
+ * O pixel só carrega depois do "sim" no banner — ver components/PixelDoMeta.
+ * Quem recusa não baixa script nenhum do facebook.net, e é por isso que
+ * esta página pode dizer "se você recusou, nada é enviado" sem ressalva.
  */
 export default function PrivacidadePage() {
   return (
@@ -28,10 +38,12 @@ export default function PrivacidadePage() {
       <p>
         O {LEGAL.produto} guarda o que precisa para o curso funcionar: o seu
         nome, o seu e-mail, a sua senha em forma embaralhada e o que você
-        estudou. <strong>Não há nenhum rastreador no site</strong> — nem Google
-        Analytics, nem pixel do Facebook, nem gerenciador de tags. A sua voz,
-        quando você grava para comparar a pronúncia, <strong>não sai do seu
-        aparelho</strong>. E você pode pedir para apagar tudo.
+        estudou. Existe <strong>um</strong> rastreador, o pixel do Facebook, e
+        ele <strong>só carrega se você aceitar</strong> no aviso que aparece na
+        primeira visita — serve para sabermos quais anúncios trazem alunos. Não
+        há Google Analytics nem gerenciador de tags. A sua voz, quando você
+        grava para comparar a pronúncia, <strong>não sai do seu aparelho</strong>.
+        E você pode pedir para apagar tudo.
       </p>
 
       <h2>Quem é o responsável</h2>
@@ -94,17 +106,67 @@ export default function PrivacidadePage() {
           <strong>O seu cartão.</strong> Nunca chega aqui. Veja acima.
         </li>
         <li>
-          <strong>A sua navegação.</strong> Não há analytics, pixel de anúncio
-          ou mapa de calor. Ninguém está contando os seus cliques.
+          <strong>A sua navegação, se você recusou o pixel.</strong> Não há
+          Google Analytics nem mapa de calor em nenhuma hipótese. Se você
+          aceitou, o pixel do Facebook registra as páginas que você abre aqui,
+          o cadastro e o clique no botão de pagar — veja abaixo.
         </li>
       </ul>
 
-      <h2>Cookies e o que fica no seu navegador</h2>
+      <h2>O pixel do Facebook, e como dizer não</h2>
       <p>
-        Não usamos cookie de publicidade nem de rastreamento, e por isso não há
-        banner de cookies aqui. O que existe:
+        Na primeira visita aparece um aviso com dois botões do mesmo tamanho:
+        <strong>Recusar</strong> e <strong>Aceitar</strong>. Enquanto você não
+        responde, <strong>nada é carregado</strong> — continuar navegando não
+        conta como sim.
       </p>
       <ul>
+        <li>
+          <strong>Se você recusar</strong>, o seu navegador não baixa arquivo
+          nenhum do Facebook e nada sobre você é enviado para lá. O curso
+          funciona exatamente igual: o pixel não abre nem fecha nada aqui
+          dentro.
+        </li>
+        <li>
+          <strong>Se você aceitar</strong>, o pixel registra as páginas que
+          você abre no {LEGAL.produto}, o momento em que você cria a conta e o
+          clique no botão de pagar. A compra em si acontece no site da Kiwify
+          e o pixel não a enxerga. O Facebook recebe esses eventos junto com o
+          seu endereço IP e o identificador do seu navegador, e os usa também
+          para os fins dele — por isso pedimos antes.
+        </li>
+        <li>
+          <strong>Para mudar de ideia</strong>, apague os dados deste site no
+          seu navegador (nas configurações, em "dados de sites" ou "cookies e
+          dados"). O aviso volta a aparecer na visita seguinte e você responde
+          de novo. Se um dia entrar outra ferramenta de medição, perguntamos
+          tudo outra vez: o seu "sim" vale para o que estava escrito quando
+          você o deu.
+        </li>
+      </ul>
+      <p>
+        A base legal aqui é o seu consentimento (LGPD, art. 7º, I), que é por
+        isso que ele pode ser recusado e revogado sem perder nada do curso.
+      </p>
+
+      <h2>Cookies e o que fica no seu navegador</h2>
+      <p>O que existe:</p>
+      <ul>
+        <li>
+          <code>lk_consentimento</code> — a sua resposta ao aviso acima, com a
+          data. Guardado no seu navegador para não perguntarmos de novo a cada
+          visita.
+        </li>
+        <li>
+          <code>lk_origem</code> — de qual link você chegou (por exemplo, de
+          qual anúncio), guardado <em>só</em> enquanto a aba estiver aberta e
+          anexado à sua conta se você se cadastrar. É como sabemos o que
+          funciona sem depender do Facebook, e não depende do aviso acima
+          porque não identifica você nem acompanha você por outros sites.
+        </li>
+        <li>
+          <code>_fbp</code> — do Facebook, criado apenas se você aceitar.
+        </li>
         <li>
           <code>lk_student</code> — o cookie que mantém você logado. É assinado,
           dura 90 dias e não pode ser lido por JavaScript.
@@ -127,10 +189,18 @@ export default function PrivacidadePage() {
 
       <h2>Com quem a gente divide</h2>
       <p>
-        Com ninguém, para fins de marketing. Os dados passam por quem é preciso
-        para o site existir:
+        Não vendemos nem trocamos os seus dados com ninguém. Eles passam por
+        quem é preciso para o site existir — e, <em>se você aceitou o aviso</em>,
+        pelo Facebook:
       </p>
       <ul>
+        <li>
+          <strong>Meta (Facebook)</strong> — <strong>só se você aceitou</strong>.
+          Recebe os eventos descritos acima com o seu IP e o identificador do
+          seu navegador, e os usa também para os fins dele. Não mandamos o seu
+          nome, o seu e-mail nem o que você estudou. Se você recusou, o
+          Facebook não recebe nada.
+        </li>
         <li>
           <strong>Vercel</strong> — hospeda o site e guarda registros técnicos
           de acesso, como qualquer servidor.

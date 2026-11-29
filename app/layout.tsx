@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Inter } from 'next/font/google'
 import './globals.css'
 import { SITE_URL } from '@/lib/site'
 import { GuardaAOrigem } from '@/components/GuardaAOrigem'
+import { PixelDoMeta } from '@/components/PixelDoMeta'
 
 /*
  * Duas fontes, cada uma com um trabalho.
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR" className={`${display.variable} ${ui.variable}`}>
       <body style={{ fontFamily: 'var(--font-ui), Inter, system-ui, sans-serif' }}>
         <GuardaAOrigem />
+        <PixelDoMeta />
         {children}
       </body>
     </html>

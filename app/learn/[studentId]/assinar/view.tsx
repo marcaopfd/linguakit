@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { linkDoCheckout } from '@/lib/kiwify'
+import { avisarPixel } from '@/components/PixelDoMeta'
 import { PRECOS, descontoDoAnual, emReais, mensalidadeDoAnual } from '@/lib/precos'
 import { Icon } from '@/components/Icon'
 import { Rabisco } from '@/components/Rabisco'
@@ -126,7 +127,17 @@ export function TelaDePlanos({ studentId, nome, email, plano, estado, valendo, r
             </p>
           </>
         ) : link ? (
-          <a href={link} target="_blank" rel="noopener noreferrer" style={botao('var(--accent)', 'var(--on-accent)')}>
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            // O último evento que o pixel consegue ver. A compra acontece no
+            // domínio da Kiwify, fora daqui, então o Meta nunca verá
+            // `Purchase` — quem sabe das vendas é o webhook, e é por isso que
+            // a tabela "De onde vieram" existe mesmo com o pixel instalado.
+            onClick={() => avisarPixel('InitiateCheckout')}
+            style={botao('var(--accent)', 'var(--on-accent)')}
+          >
             Assinar o plano {escolhido === 'annual' ? 'anual' : 'mensal'} →
           </a>
         ) : (
