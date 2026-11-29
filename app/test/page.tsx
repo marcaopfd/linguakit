@@ -8,7 +8,7 @@ import { Caramelo } from '@/components/Caramelo'
 import { CoursePicker } from '@/components/CoursePicker'
 import {
   QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  calculateResult, opcoesNaTela,
+  calculateResult, opcoesNaTela, revisar, type ItemRevisado,
 } from '@/lib/placement-test'
 
 // ── Level descriptions ────────────────────────────────────────────────────────
@@ -314,6 +314,8 @@ function TestPageInner() {
             </div>
           </div>
 
+          <RevisaoDoTeste itens={revisar(answers, SECTIONS)} isEN={isEN} />
+
           <div style={{ marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink3)', marginBottom: '.6rem' }}><Icon name="target" size={14} /> {isEN ? 'Ponto de partida recomendado' : 'Recommended starting point'}</div>
             <div style={{ background: 'var(--gold-light)', border: '1px solid #e8d48a', borderRadius: 12, padding: '1rem 1.1rem' }}>
@@ -378,6 +380,94 @@ export default function TestPage() {
     <Suspense>
       <TestGate />
     </Suspense>
+  )
+}
+
+
+/**
+ * O gabarito, questão por questão.
+ *
+ * Um resultado que diz só "B1, 18 de 30" não ensina nada — a pessoa fecha a
+ * aba sem saber o que errou, e o teste que ela acabou de fazer não deixa
+ * nada atrás. Aqui cada erro volta com a resposta certa, com o que ela
+ * marcou e com o nome da unidade que ensina aquilo: é o que transforma um
+ * ponto perdido num endereço dentro do curso.
+ *
+ * Os erros vêm abertos e os acertos ficam atrás de um botão. Abrir trinta
+ * questões de uma vez é a maneira mais rápida de ninguém ler nenhuma, e o
+ * que interessa agora são as que ela não sabia.
+ */
+function RevisaoDoTeste({ itens, isEN }: { itens: ItemRevisado[]; isEN: boolean }) {
+  const [tudo, setTudo] = useState(false)
+  const errados = itens.filter(i => !i.acertou)
+  const lista = tudo ? itens : errados
+
+  return (
+    <div style={{ marginBottom: '1.25rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink3)', marginBottom: '.6rem' }}>
+        <Icon name="pencil" size={14} /> {isEN ? 'Questão por questão' : 'Question by question'}
+      </div>
+
+      {errados.length === 0 ? (
+        <div style={{ background: 'var(--green-light)', border: '1px solid #b7e4c7', borderRadius: 12, padding: '.85rem 1rem', fontSize: 13, lineHeight: 1.55, color: 'var(--ok-ink)' }}>
+          {isEN
+            ? `Você não errou nenhuma das ${itens.length}. Não há nada para revisar aqui.`
+            : `You got all ${itens.length} right. There is nothing to review here.`}
+        </div>
+      ) : (
+        <div style={{ fontSize: 13, color: 'var(--ink3)', lineHeight: 1.55, marginBottom: '.6rem' }}>
+          {isEN
+            ? `Você errou ${errados.length} de ${itens.length}. Cada uma abaixo diz a resposta certa e a unidade do curso que ensina aquilo.`
+            : `You missed ${errados.length} of ${itens.length}. Each one below gives the right answer and the unit that teaches it.`}
+        </div>
+      )}
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '.5rem' }}>
+        {lista.map(item => (
+          <div key={item.numero} style={{ background: 'var(--surface)', border: `1px solid ${item.acertou ? 'var(--ok-border)' : 'var(--border)'}`, borderLeft: `3px solid ${item.acertou ? 'var(--green)' : 'var(--red)'}`, borderRadius: 10, padding: '.8rem .9rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', marginBottom: '.35rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 11, color: 'var(--ink3)', fontWeight: 600 }}>
+                {isEN ? 'Questão' : 'Question'} {item.numero}
+              </span>
+              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '.04em', padding: '.1rem .35rem', borderRadius: 4, background: `var(--lvl-${item.level.toLowerCase()}-bg)`, color: `var(--lvl-${item.level.toLowerCase()}-ink)` }}>
+                {item.level}
+              </span>
+              <span style={{ fontSize: 11, color: 'var(--ink3)' }}>· {item.secaoNome}</span>
+            </div>
+
+            <div style={{ fontSize: 14, lineHeight: 1.45, marginBottom: '.5rem', whiteSpace: 'pre-line' }}>{item.pergunta}</div>
+
+            {/* A certa primeiro, sempre. É o que a pessoa veio ler. */}
+            <div style={{ fontSize: 13, color: 'var(--ok-ink)', fontWeight: 600, lineHeight: 1.45 }}>
+              ✓ {item.certa}
+            </div>
+
+            {!item.acertou && (
+              <div style={{ fontSize: 13, color: 'var(--red)', lineHeight: 1.45, marginTop: '.2rem' }}>
+                {item.marcada === null
+                  ? (isEN ? '— você deixou em branco' : '— you left this blank')
+                  : `✗ ${isEN ? 'você marcou' : 'you answered'}: ${item.marcada}`}
+              </div>
+            )}
+
+            <div style={{ fontSize: 12, color: 'var(--ink3)', marginTop: '.45rem' }}>
+              {isEN ? 'O curso ensina isto em' : 'The course teaches this in'}: <strong style={{ color: 'var(--ink2)' }}>{item.ensina}</strong>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {errados.length < itens.length && (
+        <button
+          onClick={() => setTudo(t => !t)}
+          style={{ marginTop: '.6rem', width: '100%', minHeight: 44, padding: '.7rem', borderRadius: 10, border: '1.5px solid var(--border)', background: 'var(--paper)', color: 'var(--ink)', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}
+        >
+          {tudo
+            ? (isEN ? 'Mostrar só o que eu errei' : 'Show only what I missed')
+            : (isEN ? `Ver todas as ${itens.length} questões` : `See all ${itens.length} questions`)}
+        </button>
+      )}
+    </div>
   )
 }
 

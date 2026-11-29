@@ -315,3 +315,56 @@ export function opcoesNaTela(
   return girar(q.opts, giro).map(({ item, original }) => ({ texto: item, original }))
 }
 
+/** Uma questão depois de corrigida, do jeito que o aluno precisa ler. */
+export type ItemRevisado = {
+  /** 1 a 30, a mesma numeração que a tela do teste mostrou. */
+  numero: number
+  secaoId: string
+  secaoNome: string
+  level: Nivel
+  pergunta: string
+  /** O texto da alternativa certa. */
+  certa: string
+  /** O texto do que ele marcou, ou null se deixou em branco. */
+  marcada: string | null
+  acertou: boolean
+  /** A unidade do curso que ensina isto. */
+  ensina: string
+}
+
+/**
+ * O teste inteiro corrigido, questão por questão.
+ *
+ * Um resultado que diz só "B1, 18 de 30" não ensina nada: a pessoa fecha a
+ * tela sem saber o que errou. Aqui cada questão volta com a resposta certa,
+ * o que ela marcou e — o que mais importa — o nome da unidade que ensina
+ * aquilo, que o banco já guarda em `ensina`. O erro deixa de ser um ponto
+ * perdido e passa a ser um endereço dentro do curso.
+ *
+ * Em branco conta como erro, como sempre contou na nota, mas volta
+ * identificado para a tela poder dizer "você deixou em branco" em vez de
+ * fingir que houve uma escolha errada.
+ */
+export function revisar(
+  answers: Record<string, (number | null)[]>,
+  sections: readonly Secao[],
+): ItemRevisado[] {
+  const out: ItemRevisado[] = []
+  sections.forEach((sec, si) => {
+    sec.questions.forEach((q, qi) => {
+      const marcou = answers[sec.id]?.[qi] ?? null
+      out.push({
+        numero: si * sec.questions.length + qi + 1,
+        secaoId: sec.id,
+        secaoNome: sec.name,
+        level: q.level,
+        pergunta: q.text,
+        certa: q.opts[q.ans],
+        marcada: marcou === null ? null : (q.opts[marcou] ?? null),
+        acertou: marcou === q.ans,
+        ensina: q.ensina,
+      })
+    })
+  })
+  return out
+}

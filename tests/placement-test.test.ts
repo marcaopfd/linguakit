@@ -3,7 +3,7 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   NIVEIS, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  calculateResult, opcoesNaTela,
+  calculateResult, opcoesNaTela, revisar,
   type Nivel, type Secao,
 } from '@/lib/placement-test'
 import { MODULES } from '@/lib/curriculum'
@@ -346,6 +346,55 @@ describe('onde a resposta certa aparece na tela', () => {
       secoes.forEach((sec, si) => sec.questions.forEach((q, qi) => {
         expect(opcoesNaTela(q, si, qi)).toEqual(opcoesNaTela(q, si, qi))
       }))
+    }
+  })
+})
+
+describe('o gabarito que o aluno lê no fim', () => {
+  const marcar = (secoes: readonly Secao[], escolha: (q: Secao['questions'][number]) => number | null) =>
+    Object.fromEntries(secoes.map(sec => [sec.id, sec.questions.map(escolha)]))
+
+  it('devolve as trinta questões, na ordem em que foram mostradas', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const itens = revisar(marcar(secoes, q => q.ans), secoes)
+      expect(itens.length, curso).toBe(TOTAL_DE_QUESTOES)
+      expect(itens.map(i => i.numero), curso).toEqual(
+        Array.from({ length: TOTAL_DE_QUESTOES }, (_, i) => i + 1))
+      expect(itens.every(i => i.acertou), curso).toBe(true)
+    }
+  })
+
+  it('diz o que era certo e o que a pessoa marcou', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const itens = revisar(marcar(secoes, q => (q.ans + 1) % q.opts.length), secoes)
+      for (const i of itens) {
+        expect(i.acertou, `${curso}/${i.numero}`).toBe(false)
+        expect(i.certa, `${curso}/${i.numero}`).toBeTruthy()
+        expect(i.marcada, `${curso}/${i.numero}`).not.toBe(i.certa)
+      }
+    }
+  })
+
+  it('separa "deixou em branco" de "marcou a errada"', () => {
+    // Em branco sempre contou como erro na nota, e a tela dizia a mesma
+    // coisa dos dois casos. São coisas diferentes para quem está lendo.
+    for (const [curso, secoes] of BANCOS) {
+      const itens = revisar(marcar(secoes, () => null), secoes)
+      expect(itens.every(i => i.marcada === null), curso).toBe(true)
+      expect(itens.every(i => !i.acertou), curso).toBe(true)
+    }
+  })
+
+  it('aponta para dentro do curso, nomeando a unidade de cada questão', () => {
+    // É o que faz o erro virar endereço: "você errou isto, e isto está na
+    // unidade tal". O nome vem de `ensina`, que outro teste aqui confere
+    // contra o currículo.
+    for (const [curso, secoes] of BANCOS) {
+      for (const i of revisar(marcar(secoes, () => null), secoes)) {
+        expect(i.ensina, `${curso}/${i.numero}`).toBeTruthy()
+        expect(i.secaoNome, `${curso}/${i.numero}`).toBeTruthy()
+        expect(NIVEIS, `${curso}/${i.numero}`).toContain(i.level)
+      }
     }
   })
 })
