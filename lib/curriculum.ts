@@ -12624,7 +12624,7 @@ export const MODULES: Module[] = [
         "grammar": {
           "title": "Nominalization — making text more sophisticated",
           "explain": "Nominalisation turns verbs and adjectives into nouns, making writing more formal and dense: \"desenvolver\" → \"o desenvolvimento\", \"crescer\" → \"o crescimento\". Essential for B2+ academic writing.",
-          "structure": "verb + -mento/-ção/-ção or adj + -dade/-eza",
+          "structure": "verb + -mento/-ção/-agem or adj + -dade/-eza",
           "examples": [
             {
               "pt": "O desenvolvimento econômico acelerou.",

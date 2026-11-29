@@ -53,7 +53,24 @@ describe('o que vai para a fila de revisão', () => {
   it('não deixa enunciado que não diz nada', () => {
     // "Which is correct?" é legível na tela, onde as opções estão embaixo.
     // Sozinho num flashcard, não dá para responder.
-    const vagos = /^(which is correct\??|choose the correct (sentence|option)[:.]?|qual (está|é) correta?\??)$/i
+    //
+    // A primeira versão desta rede listava as redações uma a uma, e por isso
+    // deixou passar nove itens que diziam "Which SENTENCE is correct?" — a
+    // irmã da frase que ela pegava. Agora a forma é descrita: qualquer
+    // pergunta que só diga "qual (coisa) está certa/correta", com ou sem
+    // substantivo no meio, sem dizer QUAL coisa. É o formato que não dá para
+    // responder fora de contexto, e não uma lista de frases conhecidas.
+    const vagos = new RegExp(
+      '^(' +
+        'which (one |sentence |option |answer |word |form |phrase )?is correct' +
+        '|choose the correct( sentence| option| answer| word| form| phrase)?' +
+        '|select the correct( sentence| option| answer| word| form| phrase)?' +
+        '|what is correct' +
+        '|qual (frase |opção |resposta |palavra |forma )?(está|é) corret[ao]' +
+        '|escolha a (frase|opção|resposta|palavra|forma) corret[ao]' +
+      ')[?:.]*$',
+      'i',
+    )
     const achados: string[] = []
     for (const [curso, mods, lang] of CURSOS)
       for (const m of mods) for (const [ui, u] of m.units.entries())

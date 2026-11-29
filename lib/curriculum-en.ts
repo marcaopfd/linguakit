@@ -614,7 +614,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "Which sentence is correct?",
+                "q": "How do you say 'eu tenho dez anos' in English?",
                 "opts": [
                   "I am ten years old.",
                   "I have ten years old.",
@@ -1853,7 +1853,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "Which sentence is correct?",
+                "q": "How do you say 'eu queria um suco, por favor' in English?",
                 "opts": [
                   "I'd like a juice, please.",
                   "I like would a juice.",
@@ -2629,7 +2629,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "Which sentence is correct?",
+                "q": "How do you say 'tem uma cozinha' in English?",
                 "opts": [
                   "There are a kitchen.",
                   "There is a kitchen.",
@@ -5878,7 +5878,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 2
               },
               {
-                "q": "Which sentence is correct?",
+                "q": "How do you say 'eu odeio acordar cedo' in English?",
                 "opts": [
                   "I hate to waking early.",
                   "I hate wake early.",
@@ -6674,7 +6674,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "Which sentence is correct?",
+                "q": "How do you say 'eles estão morando numa casa' in English?",
                 "opts": [
                   "They are living in a house.",
                   "They is living in a house.",
@@ -7107,7 +7107,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 3
               },
               {
-                "q": "Which sentence is correct?",
+                "q": "How do you say 'ela sabe falar inglês bem' in English?",
                 "opts": [
                   "She can to speak English well.",
                   "She can speaks English well.",
@@ -7500,7 +7500,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "___  do you read books? Every day or once a week?",
+                "q": "___ do you read books? Every day or once a week?",
                 "opts": [
                   "How much",
                   "How many",
@@ -8276,7 +8276,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Escolha a opção correta.",
             "items": [
               {
-                "q": "Which sentence is correct?",
+                "q": "How do you say 'eu já fui a Paris' in English?",
                 "opts": [
                   "I've been to Paris last year.",
                   "I've been to Paris.",
@@ -8699,7 +8699,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 2
               },
               {
-                "q": "Which sentence is correct?",
+                "q": "How do you say 'ele parece feliz' in English?",
                 "opts": [
                   "He seems happily.",
                   "He seems happy.",
@@ -12741,7 +12741,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 2
               },
               {
-                "q": "Which sentence is correct?",
+                "q": "How do you say 'ele estava dirigindo para casa quando viu o cachorro' in English?",
                 "opts": [
                   "He was drive home when he saw the dog.",
                   "He was driving home when he saw the dog.",
@@ -19882,7 +19882,7 @@ export const EN_MODULES: Module[] = [
         ],
         "grammar": {
           "title": "Revisão total: do nível A1 ao C2 — consolidação final",
-          "explain": "O inglês é construído em camadas: começamos com o verbo 'to be' e o presente simples no A1, avançamos para tempos perfeitos, condicionais e voz passiva nos níveis intermediários, e chegamos ao C2 com inversões estilísticas, subjuntivo, estruturas de ênfase (cleft sentences) e modais com nuances de probabilidade e critica. Neste nível, não basta estar correto — é preciso escolher a estrutura que melhor expressa o tom, a ênfase e a intenção. A maestria está em reconhecer qual ferramenta gramatical usar em cada contexto com precisão e elegância.",
+          "explain": "O inglês é construído em camadas: começamos com o verbo 'to be' e o presente simples no A1, avançamos para tempos perfeitos, condicionais e voz passiva nos níveis intermediários, e chegamos ao C2 com inversões estilísticas, subjuntivo, estruturas de ênfase (cleft sentences) e modais com nuances de probabilidade e crítica. Neste nível, não basta estar correto — é preciso escolher a estrutura que melhor expressa o tom, a ênfase e a intenção. A maestria está em reconhecer qual ferramenta gramatical usar em cada contexto com precisão e elegância.",
           "structure": "[A1] Subject + be/verb → [B1] Present Perfect / Conditionals → [C1] Inversion / Passive → [C2] Cleft sentences / Subjunctive / Nuanced modals",
           "examples": [
             {

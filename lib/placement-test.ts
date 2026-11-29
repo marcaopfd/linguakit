@@ -327,7 +327,13 @@ export function calculateResult(
   const strengths = secIds.filter(id => skillPcts[id] >= 60)
   const weaknesses = secIds.filter(id => skillPcts[id] < 50)
 
-  return { level: detectedLevel, levelName: '', totalCorrect, pct: Math.round(totalCorrect / TOTAL_DE_QUESTOES * 100), sectionScores, skillPcts, strengths, weaknesses, levelPoints, levelTotal }
+  // Sem `levelName` de propósito. Ele saía daqui como string vazia e era
+  // sempre reescrito por quem chamou — a tela a partir de LEVELS, a API a
+  // partir de NOME_DO_NIVEL. Um campo que o tipo promete e a função nunca
+  // entrega é uma armadilha esperando o próximo a chamar isto e confiar no
+  // que leu. Esta função não sabe o curso, e sem o curso não há nome de
+  // nível; então ela não finge saber.
+  return { level: detectedLevel, totalCorrect, pct: Math.round(totalCorrect / TOTAL_DE_QUESTOES * 100), sectionScores, skillPcts, strengths, weaknesses, levelPoints, levelTotal }
 }
 
 /**
