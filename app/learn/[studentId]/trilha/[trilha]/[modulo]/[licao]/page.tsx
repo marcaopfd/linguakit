@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { accentTag } from '@/lib/accents'
 import { prisma, withDb } from '@/lib/db'
 import { Paywall } from '@/components/Paywall'
-import { motivoDoBloqueio } from '@/lib/plano'
+import { motivoDoBloqueio, podeAbrir } from '@/lib/plano'
 import { trilhaPorId } from '@/lib/trilhas'
 import { PlayerDaLicao } from './view'
 
@@ -36,12 +36,27 @@ export default async function LicaoPage({
   const bloqueio = motivoDoBloqueio(student, { tipo: 'modulo-de-trilha', numero: modulo.numero })
   if (bloqueio) return <Paywall studentId={studentId} oQue={modulo.nome} motivo={bloqueio} />
 
+  // A simulação tem portão PRÓPRIO, e até agora ninguém o consultava.
+  //
+  // `{ tipo: 'simulacao' }` existe em lib/plano.ts desde o começo e nenhuma
+  // tela perguntava por ele: as seis simulações escritas estão em módulos 2, 4
+  // e 6, e o módulo já cobrava. Ou seja, elas eram pagas por acidente de
+  // posição, não por regra — e no dia em que alguém escrevesse uma simulação
+  // para o módulo 1, que é a amostra grátis, ela abriria de graça sem ninguém
+  // perceber, porque a regra que diz que simulação é paga nunca rodava.
+  //
+  // Tirar o bloco é melhor que barrar a lição inteira: o módulo 1 é a amostra
+  // de propósito, e a pessoa deve continuar vendo o resto da aula.
+  const licaoServida = podeAbrir(student, { tipo: 'simulacao' })
+    ? licao
+    : { ...licao, blocos: licao.blocos.filter(b => b.tipo !== 'simulacao') }
+
   return (
     <PlayerDaLicao
       studentId={studentId}
       trilha={trilha}
       modulo={modulo}
-      licao={licao}
+      licao={licaoServida}
       posicao={posicao}
       ultima={posicao >= modulo.licoes.length - 1}
       lang={accentTag(curso, student.accent)}

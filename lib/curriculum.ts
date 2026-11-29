@@ -2232,7 +2232,7 @@ export const MODULES: Module[] = [
         ],
         "culture": {
           "title": "Transport in Brazil 🚌",
-          "text": "São Paulo has one of the largest metro systems in South America, but buses (ônibus) are the backbone of Brazilian urban transport. In Rio, the famous yellow VW Kombis were iconic for decades. Uber and 99 (Brazilian Uber rival) are extremely popular and safe. Brazilians often say \"pegar um Uber\" even when using other apps. In smaller cities, motos-taxis (motorcycle taxis) are common and cheap."
+          "text": "São Paulo has one of the largest metro systems in South America, but buses (ônibus) are the backbone of Brazilian urban transport. In Rio, VW Kombi vans ran informal shared routes for decades, until minibuses replaced them and Kombi production ended in 2013. Uber and 99 (Brazilian Uber rival) are extremely popular and safe. Brazilians often say \"pegar um Uber\" even when using other apps. In smaller cities, motos-taxis (motorcycle taxis) are common and cheap."
         },
         "extraVocab": [
           {
@@ -5065,7 +5065,7 @@ export const MODULES: Module[] = [
         ],
         "culture": {
           "title": "Brazilian beauty standards and appearance 💄",
-          "text": "Brazilians are generally very open about discussing appearance — commenting on someone's weight loss (\"emagreceu!\") or tan is considered a compliment, not rude. Brazil has a complex relationship with beauty: it's the world's second-largest market for beauty products and cosmetic surgery. The phrase \"corpo brasileiro\" reflects the cultural obsession with appearance, especially at the beach."
+          "text": "Brazilians are generally very open about discussing appearance — commenting on someone's weight loss (\"emagreceu!\") or tan is considered a compliment, not rude. Brazil has a complex relationship with beauty: it is one of the world's largest markets for beauty products, and performs more cosmetic surgery than any other country. The phrase \"corpo brasileiro\" reflects the cultural obsession with appearance, especially at the beach."
         },
         "extraVocab": [
           {
@@ -12709,7 +12709,7 @@ export const MODULES: Module[] = [
         ],
         "culture": {
           "title": "Brazilian media landscape 📡",
-          "text": "Brazil has one of the world's largest media ecosystems. Rede Globo is the world's fourth-largest commercial TV network and has immense cultural and political influence — its telenovelas (soap operas) reach 100 million viewers nightly and have historically shaped public opinion. Folha de S.Paulo and O Globo are leading newspapers. Brazilian journalism has faced enormous political pressure and polarisation in recent years. Independent digital journalism — Agência Pública, The Intercept Brasil, Piauí magazine — has become increasingly important."
+          "text": "Brazil has one of the world's largest media ecosystems. Rede Globo is Latin America's largest commercial TV network and the world's biggest producer of telenovelas (soap operas), with immense cultural and political influence — its biggest hits have drawn audiences in the tens of millions and have historically shaped public opinion. Folha de S.Paulo and O Globo are leading newspapers. Brazilian journalism has faced enormous political pressure and polarisation in recent years. Independent digital journalism — Agência Pública, The Intercept Brasil, Piauí magazine — has become increasingly important."
         },
         "extraVocab": [
           {
@@ -15131,7 +15131,7 @@ export const MODULES: Module[] = [
         ],
         "culture": {
           "title": "260 million voices — the Lusophone world 🌍",
-          "text": "Portuguese is the 6th most spoken language in the world, with 260+ million native speakers. Beyond Brazil and Portugal, it's official in Mozambique, Angola, Cape Verde, Guinea-Bissau, São Tomé e Príncipe, Equatorial Guinea, and Timor-Leste. Each has its own distinct variety. Brazilian Portuguese is the most widely spoken and most globally influential variety. The CPLP (Community of Portuguese Language Countries) works to promote Portuguese globally. By learning Brazilian Portuguese, you've gained access to one of humanity's richest cultural universes."
+          "text": "Portuguese is one of the ten most spoken languages in the world, with around 260 million speakers. Beyond Brazil and Portugal, it's official in Mozambique, Angola, Cape Verde, Guinea-Bissau, São Tomé e Príncipe, Equatorial Guinea, and Timor-Leste. Each has its own distinct variety. Brazilian Portuguese is the most widely spoken and most globally influential variety. The CPLP (Community of Portuguese Language Countries) works to promote Portuguese globally. By learning Brazilian Portuguese, you've gained access to one of humanity's richest cultural universes."
         },
         "extraVocab": [
           {

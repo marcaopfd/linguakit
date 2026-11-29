@@ -136,8 +136,17 @@ describe('spokenAnswer', () => {
     expect(spokenAnswer('I am a doctor.', 'Eu sou médico.')).toBe('Eu sou médico.')
   })
 
-  it('fills every gap in a sentence that has more than one', () => {
-    expect(spokenAnswer('___ e ___', 'oi')).toBe('oi e oi')
+  it('reads the answer alone when the sentence has more than one gap', () => {
+    // This used to fill every gap, so "Se eu ___ rico, ___ o mundo." came out
+    // as "Se eu fosse rico, fosse o mundo." — a sentence nobody wrote, spoken
+    // to someone copying the voice. With one `expected` string there is no way
+    // to know which answer goes where, so the sentence is not attempted.
+    expect(spokenAnswer('___ e ___', 'oi')).toBe('oi')
+    expect(spokenAnswer('Se eu ___ rico, ___ o mundo.', 'fosse')).toBe('fosse')
+  })
+
+  it('still builds the sentence when there is exactly one gap', () => {
+    expect(spokenAnswer('Eu ___ médico.', 'sou')).toBe('Eu sou médico.')
   })
 })
 

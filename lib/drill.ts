@@ -81,9 +81,21 @@ export type DrillItem = {
  * always safe to read out. Better still, an exercise with a gap becomes a whole
  * sentence once the answer is dropped in — "Eu ___ Sarah." read as "Eu sou
  * Sarah." — which is worth far more to the ear than the bare word.
+ *
+ * ONE gap, though. This used to be a global replace, so "Se eu ___ rico, ___ o
+ * mundo." with the answer "fosse" was read aloud as "Se eu fosse rico, fosse o
+ * mundo." — a sentence the course never wrote, in the voice the learner is
+ * copying. Filling only the first gap is no better: it leaves a hole mid-
+ * sentence that the voice reads as silence or as the underscores themselves.
+ *
+ * With two gaps there is no way to know which answer belongs where, because
+ * `expected` is one string. So the audio reads the answer alone. Less useful
+ * than a whole sentence, and true, which is the trade to make when the
+ * alternative is pronouncing something wrong at someone learning to speak.
  */
 export function spokenAnswer(question: string, expected: string): string {
-  return /_{2,}/.test(question) ? question.replace(/_{2,}/g, expected) : expected
+  const lacunas = question.match(/_{2,}/g)
+  return lacunas?.length === 1 ? question.replace(/_{2,}/, expected) : expected
 }
 
 /** Recognition first, then production: where each authored type belongs. */
