@@ -244,6 +244,127 @@ a:active > .lk-cartao, .lk-cartao:active { transform: scale(.985); }
 .lk-escada > *:nth-child(7) { animation-delay: 330ms; }
 .lk-escada > *:nth-child(n+8) { animation-delay: 385ms; }
 
+/* ─── O painel do portal ──────────────────────────────────────────────────
+   A dashboard era uma coluna de dez cartões do mesmo tamanho, e por isso
+   nenhum deles era a resposta. Agora há uma hierarquia de três degraus:
+   um cartão largo para retomar, a grade de quadrados, e o resto embaixo.
+
+   E havia buracos: Músicas, Conversa e Praticar não tinham porta nenhuma
+   aqui. A grade é o conserto dos dois problemas de uma vez.               */
+
+.lk-retomar { display: block; text-decoration: none; }
+.lk-retomar-caixa {
+  display: flex; align-items: center; gap: 1rem;
+  background: var(--panel); color: var(--on-panel);
+  border-radius: 18px;
+  padding: clamp(1.1rem, 3.5vw, 1.6rem) clamp(1.25rem, 4vw, 1.75rem);
+  transition: transform 180ms var(--saida), box-shadow 220ms var(--saida);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lk-retomar:hover .lk-retomar-caixa {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(0,0,0,.16);
+  }
+}
+.lk-retomar:active .lk-retomar-caixa { transform: scale(.985); }
+.lk-retomar-etiqueta {
+  font-size: 11.5px; font-weight: 600; letter-spacing: .07em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--on-panel) 58%, transparent);
+  margin-bottom: .35rem;
+}
+.lk-retomar-titulo {
+  font-family: var(--font-display), 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(19px, 4.6vw, 24px); font-weight: 700;
+  letter-spacing: -0.02em; line-height: 1.2;
+}
+.lk-retomar-onde {
+  font-size: 13px; margin-top: .3rem;
+  color: color-mix(in srgb, var(--on-panel) 62%, transparent);
+}
+.lk-retomar-botao {
+  flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: .6rem 1.15rem;
+  border-radius: 999px;
+  background: var(--accent); color: var(--on-accent);
+  font-size: 14px; font-weight: 700; white-space: nowrap;
+}
+
+.lk-painel-cabeca { margin-bottom: .9rem; }
+.lk-painel-titulo {
+  font-family: var(--font-display), 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(17px, 4vw, 20px); font-weight: 700;
+  letter-spacing: -0.02em; margin: 0;
+}
+.lk-painel-sub { font-size: 13px; color: var(--ink3); margin: .15rem 0 0; }
+
+/* Dois quadrados no celular, tres no tablet, quatro no computador. Colunas
+   explicitas, e nao auto-fit: com auto-fit uma tela larga chegava a seis
+   colunas e os oito atalhos quebravam em 6+2, que le como um erro.        */
+.lk-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem;
+}
+@media (min-width: 560px) { .lk-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .lk-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; } }
+
+.lk-quadrado {
+  /* Quadrado de verdade. Ele e o alvo do dedo, entao o tamanho e o ponto. */
+  aspect-ratio: 1;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: clamp(.8rem, 2.6vw, 1.05rem);
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 180ms var(--saida), box-shadow 220ms var(--saida),
+              border-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lk-quadrado:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(0,0,0,.10);
+    border-color: var(--accent-dim);
+  }
+}
+.lk-quadrado:active { transform: scale(.97); }
+.lk-quadrado-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 12px;
+  background: var(--paper); color: var(--ink2);
+  flex-shrink: 0;
+}
+.lk-quadrado-fundo { display: block; }
+.lk-quadrado-titulo {
+  display: block;
+  font-family: var(--font-display), 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(14.5px, 3.6vw, 16px); font-weight: 700;
+  letter-spacing: -0.015em; line-height: 1.2;
+}
+.lk-quadrado-sub {
+  display: block; margin-top: .2rem;
+  font-size: 11.5px; line-height: 1.35; color: var(--ink3);
+}
+
+/* O unico que pode acender: o que tem trabalho esperando hoje. Um so, senao
+   acender nao quer dizer nada. --on-accent sobre --accent da 14,3:1, e o
+   subtitulo misturado a 72% ainda da 6,5:1.                               */
+.lk-quadrado-aceso {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.lk-quadrado-aceso .lk-quadrado-chip {
+  background: color-mix(in srgb, var(--on-accent) 14%, transparent);
+  color: var(--on-accent);
+}
+.lk-quadrado-aceso .lk-quadrado-sub {
+  color: color-mix(in srgb, var(--on-accent) 72%, transparent);
+}
+
 /* O caminho das unidades acende de cima para baixo, na ordem em que se
    anda nele. SÓ OPACIDADE: cada nó já carrega um transform próprio para se
    centrar sobre a linha, e animar transform aqui o arrancaria do lugar. */

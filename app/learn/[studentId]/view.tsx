@@ -9,6 +9,8 @@ import Link from 'next/link'
 import { AccentPicker } from '@/components/AccentPicker'
 import { NavInferior } from '@/components/NavInferior'
 import { TrilhasHome } from '@/components/TrilhasHome'
+import { CartaoRetomar, GradeDeAtalhos } from '@/components/PainelAtalhos'
+import { atalhosDoAluno, chaveDaUnidade, proximaUnidade } from '@/lib/atalhos'
 import type { ModuleSummary } from '@/lib/curriculum-index'
 import { uiStrings, type UiStrings } from '@/lib/ui-strings'
 
@@ -43,7 +45,7 @@ type Attempt = {
 }
 
 
-export function LearnView({ ptModules, enModules }: { ptModules: ModuleSummary[]; enModules: ModuleSummary[] }) {
+export function LearnView({ ptModules, enModules, musicas }: { ptModules: ModuleSummary[]; enModules: ModuleSummary[]; musicas: number }) {
   const { studentId } = useParams<{ studentId: string }>()
   const [student, setStudent] = useState<StudentData | null>(null)
   const [attempts, setAttempts] = useState<Attempt[]>([])
@@ -115,68 +117,101 @@ export function LearnView({ ptModules, enModules }: { ptModules: ModuleSummary[]
   const modules = isEN ? enModules : ptModules
   // The chrome follows the learner's own language: the opposite of the course.
   const t = uiStrings(isEN ? 'en-US' : 'pt-BR')
-  const completedSet = new Set(student.lessons.map(l => `${l.moduleId}-${l.unitIndex}`))
+  const completedSet = new Set(student.lessons.map(l => chaveDaUnidade(l.moduleId, l.unitIndex)))
   const lvlColor = student.testResult ? (levelTone(student.testResult.level).ink) : 'var(--ink)'
 
   const totalUnits = modules.reduce((s, m) => s + m.units.length, 0)
   const totalDone = student.lessons.length
   const overallPct = totalUnits > 0 ? Math.round((totalDone / totalUnits) * 100) : 0
 
+  // Para onde o painel aponta. A lista vem de lib/atalhos para que um teste
+  // consiga olhar para ela sem montar a tela inteira.
+  const proxima = proximaUnidade(modules, completedSet)
+  const tudoFeito = totalUnits > 0 && totalDone >= totalUnits
+  const atalhos = atalhosDoAluno({
+    studentId,
+    modules,
+    feitas: completedSet,
+    temTrilhas: isEN,
+    trilhaAtiva,
+    paraRevisar: dueCount,
+    musicas,
+    t,
+  })
+
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
-      {/* Header */}
-      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '2rem 1.5rem 1.75rem' }}>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.4)', marginBottom: '.35rem', textTransform: 'uppercase', letterSpacing: '.07em' }}>
-          {isEN ? '🇺🇸' : '🇧🇷'} {t.courseLabel} · LinguaKit
-        </div>
-        {/* Os botões desceram para uma linha só deles. Com "Dúvidas" ao lado
-            de "Minha conta", os dois espremiam a saudação e "Olá, Marcos"
-            quebrava em duas linhas no celular. */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '.6rem' }}>
-          <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 26, fontWeight: 700, marginBottom: '.5rem' }}>
-            {t.hello}, {student.name} 👋
-          </h1>
-          {/* Um botão só, e não dois: sair mora dentro da Conta, que é onde
-              também se cria a conta, se vê o plano e se recupera um pagamento
-              que não caiu. Quem chegou por link compartilhado vê o mesmo
-              botão — para essa pessoa, ele é o convite para ter uma conta. */}
-          <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap' }}>
-            {/* Perguntar tem que estar à mão no momento em que a dúvida
-                aparece, que é estudando — não escondido num menu. */}
-            <Link
-              href={`/learn/${studentId}/duvidas`}
-              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '.35rem .75rem', borderRadius: 8, border: '1px solid rgba(255,255,255,.25)', color: 'rgba(255,255,255,.7)', fontSize: 12.5, fontWeight: 600, textDecoration: 'none' }}
-            >
-              Dúvidas
-            </Link>
+      {/* ───────────── Cabeçalho ─────────────
+          Maior, e alinhado com o corpo. Antes ele era uma faixa de 1,5rem
+          com a saudação, dois botõezinhos e um fio de progresso de 5px, e
+          num computador a coluna de 620px deixava metade da tela vazia ao
+          lado. O número do progresso agora é um número, do tamanho de um
+          número — é o que a pessoa vem conferir. */}
+      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'clamp(1.75rem, 5vw, 2.75rem) 1.5rem clamp(1.5rem, 4vw, 2rem)' }}>
+        <div style={{ maxWidth: 780, margin: '0 auto' }}>
+          <div style={{ fontSize: 12, color: 'color-mix(in srgb, var(--on-panel) 45%, transparent)', marginBottom: '.5rem', textTransform: 'uppercase', letterSpacing: '.07em' }}>
+            {isEN ? '🇺🇸' : '🇧🇷'} {t.courseLabel} · LinguaKit
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+            <div style={{ minWidth: 0 }}>
+              <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 'clamp(26px, 6.5vw, 38px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1, margin: 0 }}>
+                {t.hello}, {student.name} 👋
+              </h1>
+              {student.testResult && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginTop: '.7rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 18, fontWeight: 700, color: lvlColor, background: 'color-mix(in srgb, var(--on-panel) 12%, transparent)', borderRadius: 8, padding: '.15rem .65rem' }}>
+                    {student.testResult.level}
+                  </span>
+                  <span style={{ fontSize: 13, color: 'color-mix(in srgb, var(--on-panel) 58%, transparent)' }}>
+                    {student.testResult.levelName} · {student.testResult.totalScore}/30 ({student.testResult.pct}%)
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Sair mora dentro da Conta, que é onde também se cria a conta,
+                se vê o plano e se recupera um pagamento que não caiu. Dúvidas
+                desceu para a grade: lá ela é um quadrado do tamanho do dedo,
+                e não um botãozinho de 12px espremido na saudação. */}
             <Link
               href={`/learn/${studentId}/conta`}
-              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '.35rem .75rem', borderRadius: 8, border: '1px solid rgba(255,255,255,.25)', color: 'rgba(255,255,255,.7)', fontSize: 12.5, fontWeight: 600, textDecoration: 'none' }}
+              style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '.5rem 1rem', borderRadius: 999, border: '1px solid color-mix(in srgb, var(--on-panel) 28%, transparent)', color: 'var(--on-panel)', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}
             >
               {t.myAccount}
             </Link>
           </div>
-        </div>
-        {student.testResult && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-            <span style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 18, fontWeight: 700, color: lvlColor, background: 'rgba(255,255,255,.12)', borderRadius: 8, padding: '.15rem .65rem' }}>
-              {student.testResult.level}
-            </span>
-            <span style={{ fontSize: 13, color: 'rgba(255,255,255,.55)' }}>
-              {student.testResult.levelName} · {student.testResult.totalScore}/30 ({student.testResult.pct}%)
-            </span>
-          </div>
-        )}
-        {/* Overall progress */}
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,.4)', marginBottom: '.3rem' }}>
-            <span>{t.overallProgress}</span>
-            <span>{totalDone}/{totalUnits} units · {overallPct}%</span>
-          </div>
-          <div style={{ height: 5, background: 'rgba(255,255,255,.15)', borderRadius: 3 }}>
-            <div style={{ height: 5, borderRadius: 3, background: 'rgba(255,255,255,.7)', width: `${overallPct}%`, transition: 'width .6s' }} />
+
+          {/* O progresso geral, com o número em tamanho de número. */}
+          <div style={{ marginTop: 'clamp(1.25rem, 4vw, 1.75rem)', display: 'flex', alignItems: 'flex-end', gap: '1rem' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 12.5, color: 'color-mix(in srgb, var(--on-panel) 52%, transparent)', marginBottom: '.45rem' }}>
+                <span>{t.overallProgress}</span>
+                <span>{t.unitsCompleted(totalDone, totalUnits)}</span>
+              </div>
+              <div style={{ height: 8, background: 'color-mix(in srgb, var(--on-panel) 16%, transparent)', borderRadius: 999, overflow: 'hidden' }}>
+                <div style={{ height: 8, borderRadius: 999, background: 'var(--accent)', width: `${overallPct}%`, transition: 'width .6s var(--saida)' }} />
+              </div>
+            </div>
+            <div style={{ flexShrink: 0, fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 'clamp(28px, 7vw, 40px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>
+              {overallPct}<span style={{ fontSize: '.5em', opacity: .6 }}>%</span>
+            </div>
           </div>
         </div>
+      </div>
+
+      {/* ───────────── O painel ─────────────
+          Um cartão largo para retomar, e a grade de quadrados. É aqui que a
+          tela deixou de ser uma pilha de avisos e virou um lugar de onde se
+          sai para algum lado. */}
+      <div className="lk-escada" style={{ padding: 'clamp(1.25rem, 4vw, 1.75rem) 1.5rem 0', maxWidth: 780, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'clamp(1.25rem, 4vw, 1.75rem)' }}>
+        <CartaoRetomar
+          unidade={proxima}
+          href={proxima ? `/learn/${studentId}/lesson/${proxima.moduloId}/${proxima.unidadeIndice}` : '#'}
+          tudoFeito={tudoFeito}
+          t={t}
+        />
+        <GradeDeAtalhos atalhos={atalhos} t={t} />
       </div>
 
       {/* As trilhas, só no curso de inglês: é lá que elas existem. */}
@@ -190,7 +225,7 @@ export function LearnView({ ptModules, enModules }: { ptModules: ModuleSummary[]
           cadeado — ou seja, quem estava gostando do curso nunca via a porta.
           Quem já assinou recebe uma linha discreta no lugar do anúncio. */}
       {isEN && student && (
-        <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 620, margin: '0 auto' }}>
+        <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 780, margin: '0 auto' }}>
           <ConviteAssinatura
             studentId={studentId}
             aluno={{ plan: student.plan, planStatus: student.planStatus, renewsAt: student.renewsAt }}
@@ -202,65 +237,20 @@ export function LearnView({ ptModules, enModules }: { ptModules: ModuleSummary[]
           saída de emergência enquanto ela não existe. */}
       {student && !student.email && <SaveLinkNote studentId={studentId} t={t} />}
 
-      {/* Review queue */}
-      {dueCount !== null && (
-        <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 620, margin: '0 auto' }}>
-          {dueCount > 0 ? (
-            <Link href={`/learn/${studentId}/revisar`} style={{ textDecoration: 'none', color: 'inherit' }}>
-              <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', borderRadius: 14, padding: '1.1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ flexShrink: 0, color: 'var(--ink2)' }}><Icon name="repeat" size={26} /></div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 17, fontWeight: 700 }}>{t.review}</div>
-                  <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.6)', marginTop: 1 }}>{t.reviewDue(dueCount)}</div>
-                </div>
-                <span style={{ flexShrink: 0, background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.25)', borderRadius: 9, padding: '.5rem .9rem', fontSize: 13, fontWeight: 600 }}>
-                  {t.reviewStart} →
-                </span>
-              </div>
-            </Link>
-          ) : (
-            <div style={{ background: 'var(--surface)', border: '1px dashed var(--border)', borderRadius: 14, padding: '1rem 1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 13.5, fontWeight: 600, marginBottom: '.2rem' }}><Icon name="repeat" size={15} /> {t.reviewNothingDue}</div>
-              <div style={{ fontSize: 12.5, color: 'var(--ink3)', lineHeight: 1.5 }}>{t.reviewNothingDueHint}</div>
-            </div>
-          )}
-        </div>
-      )}
+      {/* A fila de revisão saiu daqui: virou o quadrado que acende na
+          grade, com a mesma contagem. Dois lugares dizendo o mesmo número é
+          como o número passa a estar errado num deles. */}
 
       {/* Your mistakes */}
-      <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 620, margin: '0 auto' }}>
+      <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 780, margin: '0 auto' }}>
         <MyMistakes attempts={attempts} modules={modules} t={t} />
       </div>
 
-      {/* Word of the day */}
-      <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 620, margin: '0 auto' }}>
-        <Link
-          href={`/learn/${studentId}/palavra`}
-          style={{ display: 'flex', alignItems: 'center', gap: '.85rem', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: '1rem 1.25rem', textDecoration: 'none', color: 'inherit' }}
-        >
-          <div style={{ display: 'flex', gap: 3, flexShrink: 0 }} aria-hidden>
-            {['ok', 'note', 'plain'].map((kind, i) => (
-              <span
-                key={i}
-                style={{
-                  width: 16, height: 20, borderRadius: 3,
-                  background: kind === 'ok' ? 'var(--ok-bg)' : kind === 'note' ? 'var(--note-bg)' : 'var(--paper)',
-                  border: `1px solid ${kind === 'ok' ? 'var(--ok-border)' : kind === 'note' ? 'var(--note-border)' : 'var(--border)'}`,
-                }}
-              />
-            ))}
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14.5, fontWeight: 700 }}>{t.wordTitle}</div>
-            <div style={{ fontSize: 12, color: 'var(--ink3)', lineHeight: 1.4 }}>{t.wordSub}</div>
-          </div>
-          <div style={{ fontSize: 20, color: 'var(--ink3)', flexShrink: 0 }}>›</div>
-        </Link>
-      </div>
+      {/* A palavra do dia também é um quadrado agora. */}
 
       {/* Course accent */}
       {student && (
-        <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 620, margin: '0 auto' }}>
+        <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 780, margin: '0 auto' }}>
           <AccentPicker
             studentId={studentId}
             course={student.course ?? student.testResult?.course}
@@ -271,7 +261,7 @@ export function LearnView({ ptModules, enModules }: { ptModules: ModuleSummary[]
       )}
 
       {/* Module list */}
-      <div className="lk-escada" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '.75rem', maxWidth: 620, margin: '0 auto' }}>
+      <div className="lk-escada" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '.75rem', maxWidth: 780, margin: '0 auto' }}>
         <div style={{ fontSize: 12, color: 'var(--ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.07em' }}>
           {t.modules}
         </div>
@@ -422,7 +412,7 @@ function SaveLinkNote({ studentId, t }: { studentId: string; t: UiStrings }) {
   }
 
   return (
-    <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 620, margin: '0 auto' }}>
+    <div style={{ padding: '1.5rem 1.5rem 0', maxWidth: 780, margin: '0 auto' }}>
       <div style={{ background: 'var(--gold-light)', border: '1px solid #e8d48a', borderRadius: 12, padding: '.95rem 1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 13.5, fontWeight: 700, color: 'var(--note-ink)', marginBottom: '.2rem' }}>
           <Icon name="key" size={14} /> {t.createAccount}

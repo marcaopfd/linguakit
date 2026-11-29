@@ -1,4 +1,5 @@
 import type { Module, Unit } from './curriculum'
+import { temConversa } from './roleplay'
 
 /**
  * Trimmed shapes for the screens that only navigate the course.
@@ -19,6 +20,12 @@ export type UnitSummary = {
   sub: string
   emoji: string
   duration: string
+  /**
+   * Se a unidade tem conversa. Vem calculado do servidor porque quem sabe
+   * responder é o diálogo da unidade, e o diálogo mora no currículo inteiro,
+   * que é justamente o que estas formas existem para não mandar ao navegador.
+   */
+  temConversa: boolean
 }
 
 /** A module without any of its lesson content. */
@@ -57,6 +64,7 @@ export function toModuleSummary(mod: Module): ModuleSummary {
       sub: u.sub,
       emoji: u.emoji,
       duration: u.duration,
+      temConversa: temConversa(u),
     })),
   }
 }

@@ -3,6 +3,7 @@ import { MODULES } from '@/lib/curriculum'
 import { EN_MODULES } from '@/lib/curriculum-en'
 import { toCourseIndex } from '@/lib/curriculum-index'
 import { prisma, withDb } from '@/lib/db'
+import { numerosDoProduto } from '@/lib/numeros'
 import { LearnView } from './view'
 
 export default async function Page({ params }: { params: Promise<{ studentId: string }> }) {
@@ -27,5 +28,16 @@ export default async function Page({ params }: { params: Promise<{ studentId: st
     if (err && typeof err === 'object' && 'digest' in err) throw err
   }
 
-  return <LearnView ptModules={toCourseIndex(MODULES)} enModules={toCourseIndex(EN_MODULES)} />
+  // Contado aqui, e nao no navegador: numerosDoProduto() le as musicas e as
+  // trilhas inteiras, e importar isso de um componente de cliente mandaria os
+  // arquivos grandes junto — o mesmo motivo de toCourseIndex existir.
+  const { musicas } = numerosDoProduto()
+
+  return (
+    <LearnView
+      ptModules={toCourseIndex(MODULES)}
+      enModules={toCourseIndex(EN_MODULES)}
+      musicas={musicas}
+    />
+  )
 }

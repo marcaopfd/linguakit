@@ -147,6 +147,35 @@ export type UiStrings = {
   navTrilha: string
   navRevisao: string
   navPalavra: string
+
+  // O painel de atalhos do portal.
+  painelTitulo: string
+  painelSub: string
+  retomarEtiqueta: string
+  retomarTitulo: string
+  retomarOnde: (modulo: string, unidade: string) => string
+  retomarPrimeira: string
+  retomarTudoFeito: string
+  retomarBotao: string
+  atalhoTrilha: string
+  atalhoTrilhaSub: string
+  atalhoModulos: string
+  atalhoModulosSub: (n: number) => string
+  atalhoPraticar: string
+  atalhoPraticarSub: string
+  atalhoConversa: string
+  atalhoConversaSub: string
+  atalhoMusicas: string
+  atalhoMusicasSub: (n: number) => string
+  atalhoRevisar: string
+  atalhoRevisarSub: (n: number) => string
+  atalhoRevisarZero: string
+  atalhoPalavra: string
+  atalhoPalavraSub: string
+  atalhoDuvidas: string
+  atalhoDuvidasSub: string
+  atalhoConta: string
+  atalhoContaSub: string
   kitTitulo: string
   kitSub: (n: number) => string
   playAudio: string
@@ -332,6 +361,34 @@ const EN: UiStrings = {
   navTrilha: 'Track',
   navRevisao: 'Review',
   navPalavra: 'Word',
+
+  painelTitulo: 'Where to go',
+  painelSub: 'Every part of the course, one tap away.',
+  retomarEtiqueta: 'Pick up where you left off',
+  retomarTitulo: 'Keep going',
+  retomarOnde: (modulo, unidade) => `${modulo} · ${unidade}`,
+  retomarPrimeira: 'Start the first unit',
+  retomarTudoFeito: 'You finished every unit. Revise, or go deeper in a track.',
+  retomarBotao: 'Open',
+  atalhoTrilha: 'My track',
+  atalhoTrilhaSub: 'Organised by your reason',
+  atalhoModulos: 'Modules',
+  atalhoModulosSub: n => `${n} levels, A1 to C2`,
+  atalhoPraticar: 'Practice',
+  atalhoPraticarSub: 'Drills for this unit',
+  atalhoConversa: 'Conversation',
+  atalhoConversaSub: 'Hold your side of it',
+  atalhoMusicas: 'Songs',
+  atalhoMusicasSub: n => `${n} to listen and understand`,
+  atalhoRevisar: 'Review',
+  atalhoRevisarSub: n => `${n} waiting for you`,
+  atalhoRevisarZero: 'Nothing due today',
+  atalhoPalavra: 'Word of the day',
+  atalhoPalavraSub: 'One word, every day',
+  atalhoDuvidas: 'Questions',
+  atalhoDuvidasSub: 'Ask, and read the answers',
+  atalhoConta: 'My account',
+  atalhoContaSub: 'Name, plan and access',
   kitTitulo: 'Pocket kit (PDF)',
   kitSub: n => `${n} phrases to keep on your phone, offline.`,
   playAudio: 'Play',
@@ -511,6 +568,34 @@ const PT: UiStrings = {
   navTrilha: 'Trilha',
   navRevisao: 'Revisão',
   navPalavra: 'Palavra',
+
+  painelTitulo: 'Para onde ir',
+  painelSub: 'Cada parte do curso a um toque.',
+  retomarEtiqueta: 'Continue de onde parou',
+  retomarTitulo: 'Seguir estudando',
+  retomarOnde: (modulo, unidade) => `${modulo} · ${unidade}`,
+  retomarPrimeira: 'Começar a primeira unidade',
+  retomarTudoFeito: 'Você terminou todas as unidades. Revise, ou vá fundo numa trilha.',
+  retomarBotao: 'Abrir',
+  atalhoTrilha: 'Minha trilha',
+  atalhoTrilhaSub: 'Organizada pelo seu motivo',
+  atalhoModulos: 'Módulos',
+  atalhoModulosSub: n => `${n} níveis, do A1 ao C2`,
+  atalhoPraticar: 'Praticar',
+  atalhoPraticarSub: 'Exercícios desta unidade',
+  atalhoConversa: 'Conversa',
+  atalhoConversaSub: 'Segure a sua parte dela',
+  atalhoMusicas: 'Músicas',
+  atalhoMusicasSub: n => `${n} para ouvir e entender`,
+  atalhoRevisar: 'Revisar',
+  atalhoRevisarSub: n => `${n} esperando por você`,
+  atalhoRevisarZero: 'Nada para hoje',
+  atalhoPalavra: 'Palavra do dia',
+  atalhoPalavraSub: 'Uma palavra, todo dia',
+  atalhoDuvidas: 'Dúvidas',
+  atalhoDuvidasSub: 'Pergunte, e leia as respostas',
+  atalhoConta: 'Minha conta',
+  atalhoContaSub: 'Nome, plano e acesso',
   kitTitulo: 'Kit de bolso (PDF)',
   kitSub: n => `${n} frases para levar no celular, sem internet.`,
   playAudio: 'Ouvir',

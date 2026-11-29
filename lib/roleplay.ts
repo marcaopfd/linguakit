@@ -69,9 +69,22 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
  * `teaches` is the language being taught. Gender traps are only built for
  * Portuguese; English has no agreement to get wrong.
  */
+/**
+ * Se esta unidade tem conversa.
+ *
+ * Existe para que a régua seja UMA. O portal agora põe um botão grande para
+ * a conversa da unidade atual, e um botão grande que cai em 404 é pior do que
+ * botão nenhum. Se esta função e buildRoleplay discordassem, o jeito de
+ * descobrir seria um aluno batendo na parede — então buildRoleplay pergunta
+ * aqui em vez de repetir a conta.
+ */
+export function temConversa(unit: Pick<Unit, 'dialogue'>): boolean {
+  return (unit.dialogue?.lines?.length ?? 0) >= 3
+}
+
 export function buildRoleplay(unit: Unit, teaches: string, seed: string): Roleplay | null {
   const lines = unit.dialogue?.lines ?? []
-  if (lines.length < 3) return null
+  if (!temConversa(unit)) return null
 
   const rng = mulberry32(seedFrom(seed))
   const portuguese = !teaches.startsWith('en')
