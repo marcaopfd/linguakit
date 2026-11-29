@@ -33,6 +33,15 @@ export interface ExerciseItem {
   q: string;
   opts?: string[];
   ans: string | number;
+  /**
+   * Outras respostas igualmente certas, para os itens de digitar.
+   *
+   * A comparação é por texto, então o gabarito tinha de escolher UMA forma e
+   * reprovar as outras: "Eu sou a Maria" contra "Eu sou Maria", "nós
+   * falamos" contra "a gente fala". Acento não entra aqui — disso cuida
+   * `conferirTexto`, que aceita a resposta sem acento e mostra a grafia.
+   */
+  tambemAceita?: string[];
 }
 
 export interface Exercise {
@@ -405,11 +414,17 @@ export const MODULES: Module[] = [
             "items": [
               {
                 "q": "I am a doctor.",
-                "ans": "Eu sou médico."
+                "ans": "Eu sou médico.",
+                "tambemAceita": [
+                  "Eu sou médica."
+                ]
               },
               {
                 "q": "I am Brazilian.",
-                "ans": "Eu sou brasileiro."
+                "ans": "Eu sou brasileiro.",
+                "tambemAceita": [
+                  "Eu sou brasileira."
+                ]
               },
               {
                 "q": "I am a student.",
@@ -417,11 +432,17 @@ export const MODULES: Module[] = [
               },
               {
                 "q": "I am Maria.",
-                "ans": "Eu sou a Maria."
+                "ans": "Eu sou a Maria.",
+                "tambemAceita": [
+                  "Eu sou Maria."
+                ]
               },
               {
                 "q": "I am American.",
-                "ans": "Eu sou americano."
+                "ans": "Eu sou americano.",
+                "tambemAceita": [
+                  "Eu sou americana."
+                ]
               }
             ]
           }
@@ -6104,7 +6125,10 @@ export const MODULES: Module[] = [
               },
               {
                 "q": "They rarely watch television during the week.",
-                "ans": "Eles raramente assistem televisão durante a semana."
+                "ans": "Eles raramente assistem televisão durante a semana.",
+                "tambemAceita": [
+                  "Eles raramente assistem à televisão durante a semana."
+                ]
               }
             ]
           }
@@ -7661,7 +7685,11 @@ export const MODULES: Module[] = [
               },
               {
                 "q": "It is important that we speak Portuguese every day.",
-                "ans": "É importante que a gente fale português todo dia."
+                "ans": "É importante que a gente fale português todo dia.",
+                "tambemAceita": [
+                  "É importante que nós falemos português todo dia.",
+                  "É importante que falemos português todo dia."
+                ]
               },
               {
                 "q": "She wants her son to be a doctor.",
@@ -9189,7 +9217,10 @@ export const MODULES: Module[] = [
               },
               {
                 "q": "Maybe we will have time to visit the museum.",
-                "ans": "Talvez a gente tenha tempo para visitar o museu."
+                "ans": "Talvez a gente tenha tempo para visitar o museu.",
+                "tambemAceita": [
+                  "Talvez nós tenhamos tempo para visitar o museu."
+                ]
               },
               {
                 "q": "Maybe they don't know the answer.",

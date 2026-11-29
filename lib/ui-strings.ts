@@ -119,6 +119,8 @@ export type UiStrings = {
   recallFix: string
   /** Recuo do flashcard quando a linha antiga não guardou enunciado. */
   reviewNoQuestion: string
+  /** Mostrado quando a resposta foi aceita sem acento: 'escreve-se: você'. */
+  spellingIs: (certa: string) => string
   actWriteIt: string
   actWriteItHint: string
   /** The three kinds of authored exercise the units carry. */
@@ -306,6 +308,7 @@ const EN: UiStrings = {
   actFixMistakeHint: 'One of these is the mistake learners make. Choose the correct Portuguese.',
   recallFix: 'Correct this',
   reviewNoQuestion: 'Do you still remember this one?',
+  spellingIs: (certa: string) => `the spelling is: ${certa}`,
   actWriteIt: 'Write it in Portuguese',
   actWriteItHint: 'Write this sentence in Portuguese. Accents and punctuation are not counted.',
   exFill: 'Fill in the blank',
@@ -484,6 +487,7 @@ const PT: UiStrings = {
   actFixMistakeHint: 'Uma destas é o erro que todo aluno comete. Escolha o inglês correto.',
   recallFix: 'Corrija',
   reviewNoQuestion: 'Você ainda lembra desta?',
+  spellingIs: (certa: string) => `escreve-se: ${certa}`,
   actWriteIt: 'Escreva em inglês',
   actWriteItHint: 'Escreva esta frase em inglês. Acento e pontuação não contam.',
   exFill: 'Complete a frase',

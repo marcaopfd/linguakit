@@ -46,6 +46,9 @@ export type DrillItem = {
   /** Loose judging ignores accents and punctuation. Default is exact. */
   compare?: 'exact' | 'loose'
 
+  /** Outras respostas igualmente certas. Ver `conferirTexto`. */
+  tambemAceita?: readonly string[]
+
   /**
    * The reason, shown only once the answer is in. An explanation printed above
    * the question can name the wrong option and answer it for the learner.
@@ -146,6 +149,7 @@ function fromBlocks(
         options: tela ? tela.map(o => o.item) : undefined,
         answerIndex: tela ? tela.findIndex(o => o.original === item.ans) : undefined,
         expected,
+        tambemAceita: item.tambemAceita,
         audio: { text: spokenAnswer(item.q, expected), afterAnswer: true },
         stage: stageFor(block.type),
       }
@@ -243,20 +247,52 @@ function dealIntoRounds(items: DrillItem[]): DrillItem[] {
 }
 
 /**
- * Drops accents and punctuation. Used where the point is the ear, not the
- * spelling: dictation and word order.
+ * Drops punctuation and case. What is never the point of the exercise: the
+ * full stop at the end of a translation, the quotes, the double space.
  */
-function loosen(text: string): string {
+function aparar(text: string): string {
   return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
 
-/** Typed answers forgive case and surrounding space, as the lesson does. */
+/** Drops the accents too. Used where the point is the ear, not the spelling. */
+function loosen(text: string): string {
+  return aparar(text.normalize('NFD').replace(/[̀-ͯ]/g, ''))
+}
+
+/**
+ * O resultado de conferir uma resposta digitada.
+ *
+ * `sem-acento` existe porque perdoar acento em silêncio ensinaria errado:
+ * em português "esta" e "está" são palavras diferentes, como "avo", "avó" e
+ * "avô". Mas reprovar quem digita num teclado sem acento também não ensina
+ * nada — e são 232 das 583 respostas digitadas do curso. Então vale, e a
+ * tela mostra a grafia certa.
+ */
+export type Conferencia = 'exato' | 'sem-acento' | 'errado'
+
+/**
+ * Confere uma resposta digitada contra a esperada e as variantes aceitas.
+ *
+ * `tambemAceita` é para as respostas que têm mais de uma forma boa — "Eu sou
+ * a Maria" e "Eu sou Maria", "nós falamos" e "a gente fala". Sem ela o
+ * gabarito tinha de escolher uma e reprovar a outra.
+ */
+export function conferirTexto(
+  given: string,
+  expected: string,
+  tambemAceita?: readonly string[],
+): Conferencia {
+  const candidatos = [expected, ...(tambemAceita ?? [])]
+  if (candidatos.some(c => aparar(given) === aparar(c))) return 'exato'
+  if (candidatos.some(c => loosen(given) === loosen(c))) return 'sem-acento'
+  return 'errado'
+}
+
+/** Typed answers forgive case, surrounding space and punctuation. */
 export function isCorrect(item: DrillItem, given: string | number | null): boolean {
   if (given === null || given === undefined) return false
 
@@ -264,9 +300,7 @@ export function isCorrect(item: DrillItem, given: string | number | null): boole
 
   if (typeof given !== 'string') return false
 
-  return item.compare === 'loose'
-    ? loosen(given) === loosen(item.expected)
-    : given.trim().toLowerCase() === item.expected.trim().toLowerCase()
+  return conferirTexto(given, item.expected, item.tambemAceita) !== 'errado'
 }
 
 /**

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { Caramelo } from '@/components/Caramelo'
 import { AutoAudioToggle, useAutoSpeak } from '@/components/AutoAudio'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
-import { isCorrect, roundBounds, roundCount, roundOf, type DrillItem } from '@/lib/drill'
+import { conferirTexto, isCorrect, roundBounds, roundCount, roundOf, type DrillItem } from '@/lib/drill'
 import { speak } from '@/lib/speak'
 import { uiStrings } from '@/lib/ui-strings'
 
@@ -368,6 +368,14 @@ export function PracticeView({
             {right ? <CorrectMark /> : <WrongMark />}
             <div style={{ fontSize: 14, fontWeight: 700, color: right ? 'var(--ok-ink)' : 'var(--red)', flex: 1 }}>
               {right ? t.correctFeedback : `${t.wrongFeedback} ${item.expected}`}
+              {/* Aceitar a resposta sem acento e não dizer nada ensinaria a
+                  escrever sem acento. A resposta vale; a grafia aparece. */}
+              {right && !item.options && typeof typed === 'string' && typed.trim() &&
+                conferirTexto(typed, item.expected, item.tambemAceita) === 'sem-acento' && (
+                <span style={{ display: 'block', fontWeight: 400, fontSize: 13, color: 'var(--ink3)', marginTop: '.2rem' }}>
+                  {t.spellingIs(item.expected)}
+                </span>
+              )}
             </div>
             {item.audio && (
               <SpeakButton text={item.audio.text} lang={lang} voice={audio.voice} ready={audio.ready} listen={t.hearAnswer} />

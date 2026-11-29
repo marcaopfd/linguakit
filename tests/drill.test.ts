@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ROUND_SIZE, buildDrill, isCorrect, nextUnitIndex, roundBounds, roundCount, roundOf, spokenAnswer,
+  ROUND_SIZE, buildDrill, conferirTexto, isCorrect, nextUnitIndex, roundBounds, roundCount,
+  roundOf, spokenAnswer,
 } from '@/lib/drill'
 import type { Unit } from '@/lib/curriculum'
 
@@ -83,8 +84,27 @@ describe('isCorrect', () => {
     expect(isCorrect(fill, 0)).toBe(false)
   })
 
-  it('still holds typed answers to the letter by default', () => {
-    expect(isCorrect(translation, 'I am a doctor')).toBe(false)   // missing stop
+  it('does not fail an answer over the full stop', () => {
+    // O ponto final de uma tradução nunca é o que o exercício está medindo,
+    // e reprovar por causa dele ensina a copiar pontuação, não a língua.
+    expect(isCorrect(translation, 'I am a doctor')).toBe(true)
+  })
+
+  it('aceita a resposta sem acento, que é metade do currículo de português', () => {
+    // 232 das 583 respostas digitadas do curso têm acento, e quem estuda num
+    // teclado americano não as digita. A tela mostra a grafia certa; ver
+    // `conferirTexto`.
+    const acentuada = { ...fill, expected: 'você está' }
+    expect(isCorrect(acentuada, 'voce esta')).toBe(true)
+    expect(conferirTexto('voce esta', 'você está')).toBe('sem-acento')
+    expect(conferirTexto('você está', 'você está')).toBe('exato')
+  })
+
+  it('aceita as outras formas certas da mesma frase', () => {
+    const comVariantes = { ...translation, tambemAceita: ['Eu sou médico.'] }
+    expect(isCorrect(comVariantes, 'Eu sou médico')).toBe(true)
+    expect(isCorrect(comVariantes, 'Eu sou medico')).toBe(true)
+    expect(isCorrect(comVariantes, 'Eu sou dentista')).toBe(false)
   })
 
   describe('when the item is judged loosely', () => {

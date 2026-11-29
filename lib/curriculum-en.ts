@@ -4840,7 +4840,10 @@ export const EN_MODULES: Module[] = [
               },
               {
                 "q": "Eu tenho dois irmãos.",
-                "ans": "I have got two brothers."
+                "ans": "I have got two brothers.",
+                "tambemAceita": [
+                  "I have two brothers."
+                ]
               },
               {
                 "q": "Desculpe, eu não entendo.",

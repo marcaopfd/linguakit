@@ -10,6 +10,7 @@ import { SpeakButton, useVoice } from '@/components/SpeakButton'
 import { RecordButton, recordingSupported } from '@/components/RecordButton'
 import { cancelSpeech, firstVariant, speak } from '@/lib/speak'
 import { girar, girosDoBloco } from '@/lib/girar'
+import { conferirTexto } from '@/lib/drill'
 import { uiStrings, type UiStrings } from '@/lib/ui-strings'
 
 interface Props {
@@ -451,9 +452,18 @@ function ExerciseCard({
           const key = `${keyPrefix}-${ii}`
           const userAns = answers[key]
           const isRevealed = revealed[key]
+          /**
+           * `conferirTexto` em vez de comparar as duas strings: aceita a
+           * resposta sem acento e sem o ponto final, que nunca são o que o
+           * exercício mede, e devolve QUAL dos dois foi para a tela poder
+           * mostrar a grafia certa em vez de deixar passar calado.
+           */
+          const conferencia = typeof item.ans === 'string'
+            ? conferirTexto((userAns as string) ?? '', item.ans, item.tambemAceita)
+            : null
           const correct = typeof item.ans === 'number'
             ? userAns === item.ans
-            : (userAns as string)?.toLowerCase().trim() === (item.ans as string).toLowerCase().trim()
+            : conferencia !== 'errado'
           return (
             <div key={ii} style={{ fontSize: 14, color: 'var(--ink)' }}>
               <div style={{ fontWeight: 400, lineHeight: 1.5, marginBottom: '.3rem' }}>{item.q}</div>
@@ -514,6 +524,9 @@ function ExerciseCard({
                     style={{ padding: '.4rem .8rem', border: '1.5px solid var(--border)', borderRadius: 6, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', background: 'var(--paper)' }}
                   >{t.check}</button>
                   {isRevealed && !correct && <span style={{ fontSize: 12, color: 'var(--ok-ink)' }}>&rarr; {item.ans}</span>}
+                  {isRevealed && correct && conferencia === 'sem-acento' && (
+                    <span style={{ fontSize: 12, color: 'var(--ink3)' }}>{t.spellingIs(String(item.ans))}</span>
+                  )}
                 </div>
               )}
             </div>
