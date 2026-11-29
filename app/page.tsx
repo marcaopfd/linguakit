@@ -129,16 +129,28 @@ export default function HomePage() {
     <div className="hm" style={{ background: 'var(--cream)', minHeight: '100vh' }}>
       <EstilosDaHome />
 
-      {/* ───────────── A barra que chega quando o herói sai ─────────────
-          Enquanto o herói está na tela, o botão dele está na tela: uma
-          segunda cópia aqui em cima seria repetição. Depois, é o que mantém
-          assinar ao alcance do polegar — antes disto, a página inteira
-          passava sem nenhuma forma de assinar à mão. */}
+      {/* ───────────── A barra do topo ─────────────
+          Ela está aqui desde o primeiro pixel, mas chega em duas partes.
+
+          ENTRAR não espera rolagem. Quem já é aluno não chega nesta página
+          para ser convencido: chega para entrar. Antes disto a única porta
+          estava no rodapé, depois de uma página inteira de argumento de
+          venda — o aluno tinha de rolar o discurso até o fim para fazer a
+          única coisa que queria. Erro de ordem, não de estilo.
+
+          ASSINAR e o vidro da barra continuam chegando com a rolagem, pelo
+          motivo de sempre: enquanto o herói está na tela, o botão dele está
+          na tela, e uma segunda cópia aqui em cima seria repetição. O Entrar
+          não é cópia de nada, e é por isso que ele pode vir desde o começo.
+
+          Vai para /entrar (aluno: e-mail e senha), não para /login, que é a
+          senha única do professor e está em inglês. */}
       <header className="hm-topo">
         <Link href="/" className="hm-topo-marca">LinguaKit</Link>
         <div className="hm-topo-grupo">
-          <Link href="#plano" className="hm-topo-link">O que o plano abre</Link>
-          <Link href="/cadastro?next=assinar" className="hm-cta-pequeno">
+          <Link href="#plano" className="hm-topo-link hm-topo-tarde">O que o plano abre</Link>
+          <Link href="/entrar" className="hm-topo-entrar">Entrar</Link>
+          <Link href="/cadastro?next=assinar" className="hm-cta-pequeno hm-topo-tarde">
             Assinar · {emReais(PRECOS.monthly.centavos)}/mês
           </Link>
         </div>

@@ -268,6 +268,33 @@ export function EstilosDaHome() {
         transition: transform 160ms var(--saida);
       }
       .hm-cta-pequeno:active { transform: scale(.97); }
+      /* Entrar: fantasma, e nao botao cheio. As duas acoes com o mesmo peso
+         competiriam, e a que a pagina vende e assinar. Mas o contorno e
+         visivel desde o topo, porque quem ja e aluno nao deve ter de rolar
+         uma pagina de venda para achar a porta.
+
+         A cor e --on-panel sobre --panel nos dois estados: enquanto o fundo
+         da barra e transparente, quem esta atras e o heroi, que tambem e
+         --panel. O par nao muda, entao nao ha razao nova de contraste a
+         calcular aqui. */
+      .hm-topo-entrar {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-height: 40px; padding: .45rem .9rem;
+        border-radius: 999px;
+        border: 1px solid color-mix(in srgb, var(--on-panel) 32%, transparent);
+        background: transparent;
+        color: var(--on-panel);
+        font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;
+        text-decoration: none; white-space: nowrap;
+        transition: background 180ms ease, border-color 180ms ease, transform 160ms var(--saida);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .hm-topo-entrar:hover {
+          background: color-mix(in srgb, var(--on-panel) 12%, transparent);
+          border-color: color-mix(in srgb, var(--on-panel) 52%, transparent);
+        }
+      }
+      .hm-topo-entrar:active { transform: scale(.97); }
       /* Quanto falta. Numa página desta altura, é a pergunta que faz a pessoa
          desistir no meio. */
       .hm-progresso {
@@ -463,13 +490,46 @@ export function EstilosDaHome() {
              segunda cópia ali em cima seria repetição. Quando o herói sai, a
              barra materializa e assinar volta ao alcance do polegar. */
           .hm-heroi { view-timeline-name: --heroi; view-timeline-axis: block; }
+          /* A barra nao chega mais inteira. Ela ja esta la, carregando a
+             marca e o Entrar; o que chega e o VIDRO embaixo dela.
+
+             Sobre o heroi o fundo e transparente, e o que se ve e marca e
+             Entrar flutuando sobre o escuro. A janela inteira acontece
+             durante o 'exit' do heroi, isto e, com o heroi ainda atras da
+             barra — de proposito: assim o texto --on-panel nunca se vê
+             trocando de fundo no meio do caminho, que e o jeito de isto
+             virar um problema de contraste. */
           .hm-topo {
+            animation: hm-topo-materializa linear both;
+            animation-timeline: --heroi;
+            animation-range: exit 10% exit 60%;
+          }
+          /* So o 'from'. O 'to' e o valor da regra base, que e o vidro — nao
+             repetido aqui para nao haver duas verdades sobre a mesma barra. */
+          @keyframes hm-topo-materializa {
+            from {
+              background-color: transparent;
+              backdrop-filter: blur(0px) saturate(100%);
+              -webkit-backdrop-filter: blur(0px) saturate(100%);
+              box-shadow: none;
+            }
+          }
+          /* Quem pediu menos translucidez nao recebe desfoque animado: a
+             barra so ganha cor. Animar para 'none' nem interpola — salta. */
+          @media (prefers-reduced-transparency: reduce) {
+            .hm-topo { animation-name: hm-topo-materializa-opaco; }
+          }
+          @keyframes hm-topo-materializa-opaco {
+            from { background-color: transparent; box-shadow: none; }
+          }
+          /* O que seria repeticao enquanto o heroi esta na tela. */
+          .hm-topo-tarde {
             animation: hm-topo-chega linear both;
             animation-timeline: --heroi;
             animation-range: exit 25% exit 85%;
           }
           @keyframes hm-topo-chega {
-            from { opacity: 0; transform: translateY(-100%); }
+            from { opacity: 0; transform: translateY(-6px); }
             to   { opacity: 1; transform: none; }
           }
 
@@ -548,6 +608,7 @@ export function EstilosDaHome() {
           transform: none !important;
         }
         .hm-topo { opacity: 1; transform: none; }
+        .hm-topo-tarde { animation: none !important; opacity: 1 !important; transform: none !important; }
         .hm-progresso { display: none; }
       }
     `}</style>
