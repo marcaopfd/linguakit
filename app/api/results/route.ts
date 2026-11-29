@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { callerKey, noteAccountCreated, tooManyAccounts } from '@/lib/rate-limit'
 import { requireTeacher } from '@/lib/auth'
+import { normalizar } from '@/lib/origem'
 import {
   NOME_DO_NIVEL, SECTIONS_EN, SECTIONS_PT, calculateResult, lerRespostas,
 } from '@/lib/placement-test'
@@ -108,6 +109,10 @@ export async function POST(req: NextRequest) {
         // Also on the Student, not only on the TestResult: it is what the course
         // screens read first, and leaving it null made every reader fall back.
         course,
+        // De onde veio quem acabou de fazer o teste. Aqui importa mais que no
+        // cadastro: o teste de nível é a porta por onde o anúncio deve
+        // entrar, porque converte barato e não pede cartão.
+        ...normalizar(body?.origem),
         testResult: {
           create: {
             level,

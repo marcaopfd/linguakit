@@ -9,19 +9,19 @@ datasource db {
 }
 
 model Student {
-  id        String   @id @default(cuid())
-  name      String
+  id             String    @id @default(cuid())
+  name           String
   /// Null for students created by the placement test before self-signup existed.
-  email     String?  @unique
+  email          String?   @unique
   /// scrypt hash; null means this student has no account and reaches the course
   /// only through their /learn/<id> link.
-  password  String?
+  password       String?
   /// Chosen at signup. Students created by the test carry it on testResult
   /// instead, so read it with `student.course ?? student.testResult?.course`.
-  course    String?
+  course         String?
   /// Which accent the course is spoken in, as a BCP-47 tag — "en-IE" for
   /// someone moving to Ireland. Null means the course default.
-  accent    String?
+  accent         String?
   /// O código de recuperação, guardado só como hash scrypt — igual à senha.
   /// É o que devolve o acesso a quem esqueceu a senha enquanto não existe
   /// envio de e-mail. Nulo nas contas criadas antes de ele existir, e em
@@ -35,6 +35,15 @@ model Student {
   newsletter   Boolean   @default(false)
   newsletterAt DateTime?
 
+  /// De onde esta pessoa veio: utm_source, utm_campaign e utm_content da
+  /// primeira página da visita em que ela se cadastrou. Atribuição de
+  /// primeira parte — o dado é nosso e responde "esta venda veio de qual
+  /// anúncio" sem depender do painel de ninguém. Nulo em quem chegou antes
+  /// de haver campanha, e em quem veio direto. Ver lib/origem.ts.
+  origem   String?
+  campanha String?
+  conteudo String?
+
   /// O plano: "free", "monthly" ou "annual". Quem nunca pagou fica em free,
   /// que é o padrão — nenhum aluno existente muda de comportamento.
   plan       String    @default("free")
@@ -46,7 +55,7 @@ model Student {
   /// O identificador da assinatura no provedor de pagamento, para o webhook
   /// achar o aluno quando o aviso chegar sem o e-mail.
   billingRef String?   @unique
-  createdAt DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   testResult TestResult?
   lessons    StudentLesson[]
@@ -234,19 +243,19 @@ model Question {
   student   Student @relation(fields: [studentId], references: [id])
 
   /// O que a pessoa escreveu, como ela escreveu.
-  text      String
+  text    String
   /// Onde ela estava quando perguntou — "trilha viagem, módulo 3", por
   /// exemplo. Ajuda o professor a responder no contexto certo.
-  context   String?
+  context String?
 
   /// A versão limpa que vai ao ar. Nula = publicar o texto original.
   publishedText String?
   /// A resposta. Nula enquanto não foi respondida.
-  answer    String?
-  answeredAt DateTime?
+  answer        String?
+  answeredAt    DateTime?
   /// Só o professor liga. Enquanto for falso, a dúvida existe só para quem
   /// perguntou e para o painel.
-  published Boolean @default(false)
+  published     Boolean   @default(false)
 
   createdAt DateTime @default(now())
 

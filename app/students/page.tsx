@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import type { LinhaDeOrigem } from '@/lib/atribuicao'
 import { levelTone } from '@/lib/levels'
 import Link from 'next/link'
 import { activityColor, lastActive } from '@/lib/last-active'
@@ -55,6 +56,7 @@ export default function StudentsPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [copied, setCopied] = useState(false)
   const [orfaos, setOrfaos] = useState<PagamentoOrfao[]>([])
+  const [origens, setOrigens] = useState<LinhaDeOrigem[]>([])
 
   const subscribers = students.filter(s => s.newsletter && s.email)
 
@@ -94,6 +96,15 @@ export default function StudentsPage() {
   // Pagamentos que chegaram e não acharam ninguém. É o pior caso do produto
   // — alguém paga com outro e-mail, não recebe nada e não reclama —, e sem
   // esta lista ele seria invisível.
+  // De onde vieram, e quantos pagaram. É a única leitura que decide onde pôr
+  // o próximo real de anúncio.
+  useEffect(() => {
+    fetch('/api/origens')
+      .then(r => r.ok ? r.json() : { linhas: [] })
+      .then(d => setOrigens(d.linhas ?? []))
+      .catch(() => {})
+  }, [])
+
   useEffect(() => {
     fetch('/api/pagamentos')
       .then(r => (r.ok ? r.json() : { avisos: [] }))
@@ -189,6 +200,51 @@ export default function StudentsPage() {
                 </span>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* De onde vieram.
+
+          Assinantes vem ANTES de cadastros de propósito: cadastro grátis é
+          barato e engana — uma campanha traz trezentas pessoas que nunca
+          abrem o curso e outra traz trinta das quais cinco assinam. E a
+          porcentagem anda sempre ao lado do número bruto, porque 1 de 1 é
+          100% e não quer dizer nada. */}
+      {origens.length > 0 && (
+        <div style={{ maxWidth: 720, margin: '0 auto', padding: '1.5rem 1.5rem 0' }}>
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
+            <div style={{ padding: '.9rem 1.1rem', borderBottom: '1px solid var(--border)' }}>
+              <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 16, fontWeight: 700 }}>
+                De onde vieram
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--ink3)', marginTop: 1 }}>
+                Contado no nosso banco, não no painel de anúncio — bloqueador de
+                anúncio não derruba isto.
+              </div>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <thead>
+                  <tr style={{ color: 'var(--ink3)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '.06em' }}>
+                    <th style={{ textAlign: 'left', padding: '.5rem 1.1rem' }}>Origem</th>
+                    <th style={{ textAlign: 'right', padding: '.5rem .6rem', whiteSpace: 'nowrap' }}>Assinantes</th>
+                    <th style={{ textAlign: 'right', padding: '.5rem .6rem' }}>Cadastros</th>
+                    <th style={{ textAlign: 'right', padding: '.5rem 1.1rem' }}>%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {origens.map(l => (
+                    <tr key={`${l.origem}-${l.campanha}-${l.conteudo}`} style={{ borderTop: '1px solid var(--border)' }}>
+                      <td style={{ padding: '.55rem 1.1rem', color: l.origem ? 'var(--ink)' : 'var(--ink3)' }}>{l.rotulo}</td>
+                      <td style={{ padding: '.55rem .6rem', textAlign: 'right', fontWeight: 700, color: l.assinantes > 0 ? 'var(--ok-ink)' : 'var(--ink3)' }}>{l.assinantes}</td>
+                      <td style={{ padding: '.55rem .6rem', textAlign: 'right', color: 'var(--ink2)' }}>{l.cadastros}</td>
+                      <td style={{ padding: '.55rem 1.1rem', textAlign: 'right', color: 'var(--ink3)' }}>{l.conversao}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

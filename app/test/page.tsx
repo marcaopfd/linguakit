@@ -6,6 +6,7 @@ import { Icon, type IconName } from '@/components/Icon'
 import { useSearchParams } from 'next/navigation'
 import { Caramelo } from '@/components/Caramelo'
 import { CoursePicker } from '@/components/CoursePicker'
+import { origemGuardada } from '@/components/GuardaAOrigem'
 import {
   NOME_DO_NIVEL, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
   calculateResult, opcoesNaTela, revisar, type ItemRevisado,
@@ -89,7 +90,7 @@ function TestPageInner() {
       const res = await fetch('/api/results', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, course: lang, answers }),
+        body: JSON.stringify({ name, course: lang, answers, origem: origemGuardada() }),
       })
       if (res.ok) {
         const data = await res.json()

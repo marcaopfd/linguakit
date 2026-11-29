@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Inter } from 'next/font/google'
 import './globals.css'
 import { SITE_URL } from '@/lib/site'
+import { GuardaAOrigem } from '@/components/GuardaAOrigem'
 
 /*
  * Duas fontes, cada uma com um trabalho.
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={`${display.variable} ${ui.variable}`}>
       <body style={{ fontFamily: 'var(--font-ui), Inter, system-ui, sans-serif' }}>
+        <GuardaAOrigem />
         {children}
       </body>
     </html>

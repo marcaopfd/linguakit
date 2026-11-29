@@ -4,11 +4,12 @@ import { prisma, withDb } from '@/lib/db'
 import { aplicarPagamentoPendente } from '@/lib/pagamento'
 import { callerKey, noteAccountCreated, tooManyAccounts } from '@/lib/rate-limit'
 import { gerarCodigo, hashDoCodigo } from '@/lib/recovery'
+import { normalizar } from '@/lib/origem'
 import { hashPassword, isValidEmail, normaliseEmail, setStudentCookie } from '@/lib/student-auth'
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, password, course, newsletter } = await req.json()
+    const { name, email, password, course, newsletter, origem } = await req.json()
 
     if (!name?.trim()) return NextResponse.json({ error: 'Informe o seu nome.' }, { status: 400 })
 
@@ -46,6 +47,10 @@ export async function POST(req: NextRequest) {
         newsletterAt: optedIn ? new Date() : null,
         recoveryCode: hashDoCodigo(codigo),
         recoveryCodeAt: new Date(),
+        // De onde esta pessoa veio. Vem do navegador, então passa por
+        // `normalizar` antes do banco: é texto de URL, e texto de URL é de
+        // quem clicou, não de quem escreveu o anúncio.
+        ...normalizar(origem),
       },
     }))
 

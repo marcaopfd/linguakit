@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { CodigoDeRecuperacao } from '@/components/CodigoDeRecuperacao'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { origemGuardada } from '@/components/GuardaAOrigem'
 
 const COURSES = [
   { id: 'pt' as const, flag: '🇧🇷', title: 'Português', sub: 'Para quem fala inglês', accent: 'var(--lvl-a1-ink)' },
@@ -50,7 +51,7 @@ function SignupPageInner() {
     const res = await fetch('/api/student/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password, course, newsletter }),
+      body: JSON.stringify({ name, email, password, course, newsletter, origem: origemGuardada() }),
     })
     const data = await res.json()
 
