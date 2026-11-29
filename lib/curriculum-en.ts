@@ -201,7 +201,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Escolha a opção correta para completar cada frase.",
             "items": [
               {
-                "q": "Good ___ ! How are you? (said in the morning)",
+                "q": "Good ___ ! How are you? (said at 8 a.m.)",
                 "opts": [
                   "morning",
                   "evening",
@@ -624,12 +624,12 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "What does 'birthday' mean in Portuguese?",
+                "q": "Which word means 'aniversário'?",
                 "opts": [
-                  "aniversário",
-                  "número",
-                  "idade",
-                  "ano"
+                  "birthday",
+                  "number",
+                  "age",
+                  "year"
                 ],
                 "ans": 0
               },
@@ -822,7 +822,7 @@ export const EN_MODULES: Module[] = [
         "teacherTip": "Treine números altos em voz alta: brasileiros confundem 'thirteen/thirty', 'fourteen/forty', 'fifteen/fifty'. A diferença está na sílaba tônica, não na escrita."
       },
       {
-        "title": "Colors & Descriptions",
+        "title": "Colours & Descriptions",
         "sub": "Cores e descrições básicas",
         "emoji": "🎨",
         "duration": "~45 min",
@@ -1027,7 +1027,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "Which word is a color?",
+                "q": "Which word is a colour?",
                 "opts": [
                   "big",
                   "small",
@@ -1037,7 +1037,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 3
               },
               {
-                "q": "Choose the correct sentence:",
+                "q": "How do you say 'ela tem uma bolsa azul'?",
                 "opts": [
                   "She has bag blue.",
                   "She has blue a bag.",
@@ -1047,12 +1047,12 @@ export const EN_MODULES: Module[] = [
                 "ans": 3
               },
               {
-                "q": "What is the correct translation of 'The green tree is tall'?",
+                "q": "What is the correct translation of 'A árvore verde é alta'?",
                 "opts": [
-                  "A árvore verde é alta.",
-                  "A alta árvore é verde.",
-                  "Verde a árvore é alta.",
-                  "A árvore é verde alta."
+                  "The green tree is tall.",
+                  "The tall tree is green.",
+                  "The tree green is tall.",
+                  "The tree is green tall."
                 ],
                 "ans": 0
               }
@@ -1144,7 +1144,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Escolha a ordem correta das palavras.",
             "items": [
               {
-                "q": "Which is correct?",
+                "q": "Put in order: house / a / big",
                 "opts": [
                   "a house big",
                   "a big house",
@@ -1154,7 +1154,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "Which is correct?",
+                "q": "Put in order: shoes / the / black",
                 "opts": [
                   "the shoes black",
                   "black the shoes",
@@ -1174,7 +1174,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "Which is correct?",
+                "q": "Put in order: cars / two / red",
                 "opts": [
                   "two cars reds",
                   "two red cars",
@@ -1250,7 +1250,7 @@ export const EN_MODULES: Module[] = [
           {
             "pt": "brother",
             "en": "irmão",
-            "ex": "My brother plays soccer.",
+            "ex": "My brother plays football.",
             "exEn": "Meu irmão joga futebol."
           },
           {
@@ -1464,7 +1464,7 @@ export const EN_MODULES: Module[] = [
         ],
         "culture": {
           "title": "Como as famílias falam sobre si mesmas em países de língua inglesa",
-          "text": "Nos países de língua inglesa, como os Estados Unidos e o Reino Unido, é muito comum apresentar os membros da família usando pronomes possessivos em conversas do dia a dia, como 'my mom' ou 'my dad'. O termo 'mom' é mais usado nos EUA, enquanto 'mum' é preferido no Reino Unido. Em muitas famílias anglófonas, é natural chamar avós por apelidos carinhosos como 'Grandma' e 'Grandpa'. Falar sobre a família é considerado um ótimo jeito de criar conexão em conversas informais em inglês."
+          "text": "Nos países de língua inglesa, como os Estados Unidos e o Reino Unido, é muito comum apresentar os membros da família usando pronomes possessivos em conversas do dia a dia, como 'my mum' ou 'my dad'. O termo 'mom' é mais usado nos EUA, enquanto 'mum' é preferido no Reino Unido. Em muitas famílias anglófonas, é natural chamar avós por apelidos carinhosos como 'Grandma' e 'Grandpa'. Falar sobre a família é considerado um ótimo jeito de criar conexão em conversas informais em inglês."
         },
         "extraVocab": [
           {
@@ -1488,7 +1488,7 @@ export const EN_MODULES: Module[] = [
           {
             "pt": "wife",
             "en": "esposa",
-            "ex": "His wife works downtown.",
+            "ex": "His wife works in the city centre.",
             "exEn": "A esposa dele trabalha no centro."
           },
           {
@@ -1990,7 +1990,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "Water with gas is ___ water.",
+                "q": "Water with bubbles in it is ___ water.",
                 "opts": [
                   "still",
                   "sparkling",
@@ -2256,12 +2256,12 @@ export const EN_MODULES: Module[] = [
                 "ans": 3
               },
               {
-                "q": "What does 'It's half past ten' mean?",
+                "q": "'It's half past ten' is the same as ___",
                 "opts": [
-                  "São dez horas em ponto.",
-                  "São dez e quinze.",
-                  "São dez e meia.",
-                  "São onze horas."
+                  "It's 10 o'clock.",
+                  "It's a quarter past ten.",
+                  "It's 10:30.",
+                  "It's 11 o'clock."
                 ],
                 "ans": 2
               }
@@ -2515,7 +2515,7 @@ export const EN_MODULES: Module[] = [
               "en": "Há duas luminárias na prateleira."
             },
             {
-              "pt": "There is a big kitchen in my apartment.",
+              "pt": "There is a big kitchen in my flat.",
               "en": "Há uma cozinha grande no meu apartamento."
             }
           ],
@@ -2547,7 +2547,7 @@ export const EN_MODULES: Module[] = [
           "lines": [
             {
               "sp": "a",
-              "pt": "Welcome to my new apartment, Tom!",
+              "pt": "Welcome to my new flat, Tom!",
               "en": "Bem-vindo ao meu novo apartamento, Tom!"
             },
             {
@@ -2582,7 +2582,7 @@ export const EN_MODULES: Module[] = [
             },
             {
               "sp": "b",
-              "pt": "No problem. It is a great apartment!",
+              "pt": "No problem. It is a great flat!",
               "en": "Sem problema. É um apartamento ótimo!"
             }
           ]
@@ -3411,7 +3411,7 @@ export const EN_MODULES: Module[] = [
                 "ans": "pay"
               },
               {
-                "q": "This shoes are very ___. They are only ten dollars.",
+                "q": "These shoes are very ___. They are only ten dollars.",
                 "ans": "cheap"
               },
               {
@@ -3698,7 +3698,7 @@ export const EN_MODULES: Module[] = [
           {
             "pt": "season",
             "en": "estação do ano",
-            "ex": "My favorite season is spring.",
+            "ex": "My favourite season is spring.",
             "exEn": "Minha estação favorita é a primavera."
           }
         ],
@@ -5049,7 +5049,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Escolha a opção correta para completar cada frase.",
             "items": [
               {
-                "q": "My friends ___ soccer in the park last Saturday.",
+                "q": "My friends ___ football in the park last Saturday.",
                 "opts": [
                   "plays",
                   "play",
@@ -5079,7 +5079,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "They ___ to London for their vacation.",
+                "q": "They ___ to London for their holiday.",
                 "opts": [
                   "go",
                   "goes",
@@ -5385,7 +5385,7 @@ export const EN_MODULES: Module[] = [
             },
             {
               "sp": "b",
-              "pt": "Yes! I am going to visit my sister on Saturday. She lives in the city center.",
+              "pt": "Yes! I am going to visit my sister on Saturday. She lives in the city centre.",
               "en": "Sim! Eu vou visitar minha irmã no sábado. Ela mora no centro da cidade."
             },
             {
@@ -5410,7 +5410,7 @@ export const EN_MODULES: Module[] = [
             },
             {
               "sp": "a",
-              "pt": "Perfect! Maybe we can go to the new coffee shop downtown. I will look for the address now!",
+              "pt": "Perfect! Maybe we can go to the new coffee shop in the city centre. I will look for the address now!",
               "en": "Perfeito! Talvez a gente possa ir à nova cafeteria no centro. Eu vou procurar o endereço agora!"
             },
             {
@@ -5713,7 +5713,7 @@ export const EN_MODULES: Module[] = [
           {
             "pt": "cooking",
             "en": "cozinhar",
-            "ex": "My mom loves cooking new recipes.",
+            "ex": "My mum loves cooking new recipes.",
             "exEn": "Minha mãe adora cozinhar receitas novas."
           },
           {
@@ -5751,7 +5751,7 @@ export const EN_MODULES: Module[] = [
               "en": "Eu acho que pizza é deliciosa."
             },
             {
-              "pt": "He thinks that traveling is amazing.",
+              "pt": "He thinks that travelling is amazing.",
               "en": "Ele acha que viajar é incrível."
             }
           ],
@@ -6116,7 +6116,7 @@ export const EN_MODULES: Module[] = [
           {
             "pt": "quiet",
             "en": "tranquilo(a) / silencioso(a)",
-            "ex": "I prefer a quiet neighborhood.",
+            "ex": "I prefer a quiet neighbourhood.",
             "exEn": "Eu prefiro um bairro tranquilo."
           },
           {
@@ -6154,7 +6154,7 @@ export const EN_MODULES: Module[] = [
               "en": "Este é o prédio mais antigo da cidade."
             },
             {
-              "pt": "My neighborhood is quieter than the city center.",
+              "pt": "My neighbourhood is quieter than the city centre.",
               "en": "Meu bairro é mais tranquilo do que o centro da cidade."
             }
           ],
@@ -6240,7 +6240,7 @@ export const EN_MODULES: Module[] = [
                 "ans": "the coldest"
               },
               {
-                "q": "My new apartment is ___ than my old one. (modern)",
+                "q": "My new flat is ___ than my old one. (modern)",
                 "ans": "more modern"
               },
               {
@@ -6278,7 +6278,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "This hotel is ___ than the one downtown.",
+                "q": "This hotel is ___ than the one in the city centre.",
                 "opts": [
                   "more friendly",
                   "friendlier",
@@ -6487,15 +6487,15 @@ export const EN_MODULES: Module[] = [
         ],
         "vocabulary": [
           {
-            "pt": "neighborhood",
+            "pt": "neighbourhood",
             "en": "vizinhança / bairro",
-            "ex": "I love my neighborhood. It is very quiet.",
+            "ex": "I love my neighbourhood. It is very quiet.",
             "exEn": "Eu adoro meu bairro. É muito tranquilo."
           },
           {
-            "pt": "apartment",
+            "pt": "flat",
             "en": "apartamento",
-            "ex": "She is living in a small apartment downtown.",
+            "ex": "She is living in a small flat in the city centre.",
             "exEn": "Ela está morando em um pequeno apartamento no centro."
           },
           {
@@ -6517,9 +6517,9 @@ export const EN_MODULES: Module[] = [
             "exEn": "Eles estão comprando móveis novos para a sala."
           },
           {
-            "pt": "neighbor",
+            "pt": "neighbour",
             "en": "vizinho / vizinha",
-            "ex": "My neighbor is always very friendly.",
+            "ex": "My neighbour is always very friendly.",
             "exEn": "Meu vizinho é sempre muito simpático."
           },
           {
@@ -6541,7 +6541,7 @@ export const EN_MODULES: Module[] = [
           "structure": "Subject + am/is/are + verb(-ing)",
           "examples": [
             {
-              "pt": "I am living in a new apartment.",
+              "pt": "I am living in a new flat.",
               "en": "Eu estou morando em um apartamento novo."
             },
             {
@@ -6553,7 +6553,7 @@ export const EN_MODULES: Module[] = [
               "en": "Nós estamos procurando uma casa maior."
             },
             {
-              "pt": "They are moving to a different neighborhood.",
+              "pt": "They are moving to a different neighbourhood.",
               "en": "Eles estão se mudando para um bairro diferente."
             },
             {
@@ -6589,7 +6589,7 @@ export const EN_MODULES: Module[] = [
           "lines": [
             {
               "sp": "a",
-              "pt": "Hey Mia! I am moving into my new apartment this week!",
+              "pt": "Hey Mia! I am moving into my new flat this week!",
               "en": "Oi Mia! Eu estou me mudando para meu apartamento novo esta semana!"
             },
             {
@@ -6599,7 +6599,7 @@ export const EN_MODULES: Module[] = [
             },
             {
               "sp": "a",
-              "pt": "Yes! It is on Green Street, just two blocks away. I am really enjoying the neighborhood.",
+              "pt": "Yes! It is on Green Street, just two blocks away. I am really enjoying the neighbourhood.",
               "en": "Sim! É na Rua Green, a apenas dois quarteirões daqui. Estou adorando o bairro."
             },
             {
@@ -6609,12 +6609,12 @@ export const EN_MODULES: Module[] = [
             },
             {
               "sp": "a",
-              "pt": "I am sharing the apartment with a roommate. Her name is Sofia.",
-              "en": "Estou dividindo o apartamento com uma colega de quarto. O nome dela é Sofia."
+              "pt": "I am sharing the flat with a flatmate. Her name is Sofia.",
+              "en": "Estou dividindo o apartamento com uma colega de apartamento. O nome dela é Sofia."
             },
             {
               "sp": "b",
-              "pt": "Oh, nice! Are you buying new furniture for the apartment?",
+              "pt": "Oh, nice! Are you buying new furniture for the flat?",
               "en": "Ah, que legal! Vocês estão comprando móveis novos para o apartamento?"
             },
             {
@@ -6635,7 +6635,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Complete a frase com a palavra correta do vocabulário ou com a forma correta do verbo no Present Continuous.",
             "items": [
               {
-                "q": "She ___ (live) in a big apartment near the park.",
+                "q": "She ___ (live) in a big flat near the park.",
                 "ans": "is living"
               },
               {
@@ -6644,10 +6644,10 @@ export const EN_MODULES: Module[] = [
               },
               {
                 "q": "My ___ always says hello when I see him in the hallway.",
-                "ans": "neighbor"
+                "ans": "neighbour"
               },
               {
-                "q": "We ___ (look) for a house in a quiet neighborhood.",
+                "q": "We ___ (look) for a house in a quiet neighbourhood.",
                 "ans": "are looking"
               },
               {
@@ -6661,7 +6661,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Escolha a opção correta para completar cada frase.",
             "items": [
               {
-                "q": "Maria ___ her new apartment this weekend.",
+                "q": "Maria ___ her new flat this weekend.",
                 "opts": [
                   "is moving into",
                   "are moving into",
@@ -6683,7 +6683,7 @@ export const EN_MODULES: Module[] = [
               {
                 "q": "I love my ___. It is very safe and clean.",
                 "opts": [
-                  "neighborhood",
+                  "neighbourhood",
                   "furniture",
                   "balcony",
                   "rent"
@@ -6701,10 +6701,10 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "We are paying ___ every month for our apartment.",
+                "q": "We are paying ___ every month for our flat.",
                 "opts": [
                   "rent",
-                  "neighbor",
+                  "neighbour",
                   "balcony",
                   "landlord"
                 ],
@@ -6808,7 +6808,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "Which is correct?",
+                "q": "How do you say 'eu o conheço'?",
                 "opts": [
                   "I am knowing him",
                   "I know him",
@@ -7079,7 +7079,7 @@ export const EN_MODULES: Module[] = [
                   "can",
                   "can't",
                   "have to",
-                  "cannot"
+                  "has to"
                 ],
                 "ans": 2
               },
@@ -7562,9 +7562,9 @@ export const EN_MODULES: Module[] = [
             "note": "Advérbios de frequência vêm ANTES do verbo principal, não depois."
           },
           {
-            "wrong": "She is always late. / She always is late.",
+            "wrong": "She always is late.",
             "correct": "She is always late.",
-            "note": "Exceção importante: com o verbo 'to be', o advérbio vem DEPOIS. Antes de verbo comum, depois de 'to be'."
+            "note": "Exceção importante: com o verbo 'to be', o advérbio vem DEPOIS — 'she is always late'. Antes de verbo comum, antes do verbo — 'she always arrives late'."
           },
           {
             "wrong": "I don't never go there.",
@@ -7604,7 +7604,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Escolha a opção correta.",
             "items": [
               {
-                "q": "Which is correct?",
+                "q": "How do you say 'eu sempre vou lá'?",
                 "opts": [
                   "I go always there",
                   "I always go there",
@@ -7614,7 +7614,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "Which is correct?",
+                "q": "How do you say 'ela está sempre cansada'?",
                 "opts": [
                   "She always is tired",
                   "She is always tired",
@@ -8037,7 +8037,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 0
               },
               {
-                "q": "Water without gas is ___ water.",
+                "q": "Water with no bubbles is ___ water.",
                 "opts": [
                   "sparkling",
                   "still",
@@ -8295,10 +8295,10 @@ export const EN_MODULES: Module[] = [
               {
                 "q": "What is a 'boarding pass'?",
                 "opts": [
-                  "Um passaporte",
-                  "Uma mala de viagem",
-                  "Um cartão de embarque",
-                  "Uma passagem de trem"
+                  "The document that proves who you are",
+                  "The bag you check in at the desk",
+                  "The card that lets you get on the plane",
+                  "The ticket for a train journey"
                 ],
                 "ans": 2
               },
@@ -8823,7 +8823,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "Which is correct?",
+                "q": "How do you say 'eu me sinto triste'?",
                 "opts": [
                   "I feel me sad",
                   "I feel sad",
@@ -8949,7 +8949,7 @@ export const EN_MODULES: Module[] = [
           {
             "pt": "travel",
             "en": "viajar / viagem",
-            "ex": "They traveled to Canada two years ago.",
+            "ex": "They travelled to Canada two years ago.",
             "exEn": "Eles viajaram para o Canadá há dois anos."
           }
         ],
@@ -9364,7 +9364,7 @@ export const EN_MODULES: Module[] = [
           {
             "pt": "experience",
             "en": "experiência",
-            "ex": "Traveling is a great experience.",
+            "ex": "Travelling is a great experience.",
             "exEn": "Viajar é uma ótima experiência."
           }
         ],
@@ -10054,7 +10054,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "Which is correct?",
+                "q": "How do you start 'se eu tivesse tempo...' in English?",
                 "opts": [
                   "If I would have time...",
                   "If I will have time...",
@@ -10437,7 +10437,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Escolha a opção correta.",
             "items": [
               {
-                "q": "Which is correct?",
+                "q": "How do you say 'eu concordo'?",
                 "opts": [
                   "I am agree",
                   "I agree",
@@ -10990,7 +10990,7 @@ export const EN_MODULES: Module[] = [
               "en": "Você deveria beber mais água todos os dias."
             },
             {
-              "pt": "He ought to apologize for his behavior.",
+              "pt": "He ought to apologise for his behavior.",
               "en": "Ele deveria se desculpar pelo seu comportamento."
             },
             {
@@ -11077,7 +11077,7 @@ export const EN_MODULES: Module[] = [
         "exercises": [
           {
             "type": "Fill in the blank",
-            "instruction": "Complete a frase com o verbo modal correto: should, ought to, must, have to ou shouldn't.",
+            "instruction": "Complete a frase com o verbo modal correto: should, ought, must not, have to ou shouldn't.",
             "items": [
               {
                 "q": "You ___ smoke inside the building. It is forbidden by law.",
@@ -12049,7 +12049,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Escolha a opção correta.",
             "items": [
               {
-                "q": "Which is correct?",
+                "q": "How do you say 'embora tenha chovido, nós fomos'?",
                 "opts": [
                   "Although it rained, but we went",
                   "Although it rained, we went",
@@ -12161,7 +12161,7 @@ export const EN_MODULES: Module[] = [
           {
             "pt": "inconvenience",
             "en": "inconveniência / transtorno",
-            "ex": "We apologize for any inconvenience caused.",
+            "ex": "We apologise for any inconvenience caused.",
             "exEn": "Pedimos desculpas por qualquer transtorno causado."
           },
           {
@@ -12258,7 +12258,7 @@ export const EN_MODULES: Module[] = [
             },
             {
               "sp": "b",
-              "pt": "I'm afraid our technician is not available until this afternoon. I apologize for the inconvenience.",
+              "pt": "I'm afraid our technician is not available until this afternoon. I apologise for the inconvenience.",
               "en": "Infelizmente, nosso técnico não estará disponível até esta tarde. Peço desculpas pelo transtorno."
             },
             {
@@ -12562,9 +12562,9 @@ export const EN_MODULES: Module[] = [
             "exEn": "A ligação interrompeu nosso jantar."
           },
           {
-            "pt": "realize",
+            "pt": "realise",
             "en": "perceber / notar",
-            "ex": "He realized he had left his keys at home.",
+            "ex": "He realised he had left his keys at home.",
             "exEn": "Ele percebeu que tinha deixado as chaves em casa."
           },
           {
@@ -12651,7 +12651,7 @@ export const EN_MODULES: Module[] = [
             },
             {
               "sp": "b",
-              "pt": "Oh, you won't believe it! I was walking to the subway when I bumped into an old friend.",
+              "pt": "Oh, you won't believe it! I was walking to the underground when I bumped into an old friend.",
               "en": "Ah, você não vai acreditar! Eu estava caminhando para o metrô quando esbarrei em um velho amigo."
             },
             {
@@ -15126,7 +15126,7 @@ export const EN_MODULES: Module[] = [
               },
               {
                 "q": "Seldom ___ the old lighthouse keeper left his post during a storm.",
-                "ans": "did"
+                "ans": "had"
               },
               {
                 "q": "Hardly had the bell ___ when the students rushed out of the classroom.",
@@ -15280,7 +15280,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Escolha a opção correta.",
             "items": [
               {
-                "q": "Which is correct?",
+                "q": "How do you say 'nunca vi isso', with the emphatic inversion?",
                 "opts": [
                   "Never I have seen it",
                   "Never have I seen it",
@@ -16315,7 +16315,7 @@ export const EN_MODULES: Module[] = [
             },
             {
               "sp": "b",
-              "pt": "Definitely. Let's organize our notes and highlight the key contributions of the article before tomorrow.",
+              "pt": "Definitely. Let's organise our notes and highlight the key contributions of the article before tomorrow.",
               "en": "Com certeza. Vamos organizar nossas anotações e destacar as principais contribuições do artigo antes de amanhã."
             }
           ]
@@ -16726,11 +16726,11 @@ export const EN_MODULES: Module[] = [
         "exercises": [
           {
             "type": "Fill in the blank",
-            "instruction": "Complete a frase com a palavra ou expressão correta do banco: (had known / were / provided that / emphasized / what).",
+            "instruction": "Complete a frase com a palavra ou expressão correta do banco: (had / were / provided that / emphasized / what).",
             "items": [
               {
-                "q": "___ I received the email, I would have replied immediately.",
-                "ans": "Had I known"
+                "q": "___ I known about the email, I would have replied immediately.",
+                "ans": "Had"
               },
               {
                 "q": "___ she more experienced, she would be leading the project now.",
@@ -17016,7 +17016,7 @@ export const EN_MODULES: Module[] = [
           {
             "pt": "bite the bullet",
             "en": "aguentar firme / enfrentar algo difícil com coragem",
-            "ex": "I didn't want to apologize, but I bit the bullet and did it anyway.",
+            "ex": "I didn't want to apologise, but I bit the bullet and did it anyway.",
             "exEn": "Eu não queria me desculpar, mas aguentei firme e fiz isso mesmo assim."
           },
           {
@@ -17141,7 +17141,7 @@ export const EN_MODULES: Module[] = [
         "exercises": [
           {
             "type": "Fill in the blank",
-            "instruction": "Complete a frase com o idiom correto do banco de palavras: (spill the beans / under the weather / bite the bullet / once in a blue moon / beat around the bush)",
+            "instruction": "Complete a frase com o idiom correto do banco de palavras, na forma que a frase pedir: (spill the beans / under the weather / bite the bullet / once in a blue moon / beating around the bush)",
             "items": [
               {
                 "q": "He rarely eats fast food — only ___.",
@@ -19640,14 +19640,14 @@ export const EN_MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "Which spelling is correct in British English?",
+                "q": "Which spelling is NOT used in British English?",
                 "opts": [
-                  "analyze",
-                  "realize",
+                  "colour",
+                  "analyse",
                   "recognise",
-                  "customize"
+                  "center"
                 ],
-                "ans": 2
+                "ans": 3
               }
             ]
           }
