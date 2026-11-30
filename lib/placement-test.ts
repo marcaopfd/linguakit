@@ -5,6 +5,40 @@ export type Nivel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 /** Os seis níveis, na ordem em que a escada do resultado os sobe. */
 export const NIVEIS: readonly Nivel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 
+/**
+ * Quantos acertos cada nível exige, dos cinco da sua faixa.
+ *
+ * Era 60% para todos — três de cinco, do A1 ao C2. Com isso, 18 de 30
+ * devolviam "domínio quase nativo", e um aluno de verdade com 23 de 30 saiu
+ * C2. O mesmo 60% estava servindo para duas afirmações de peso muito
+ * diferente: "você é iniciante" e "você é quase nativo".
+ *
+ * A barra agora sobe com o nível, por uma assimetria que não é simétrica:
+ *
+ *   COLOCAR ALGUÉM ALTO DEMAIS é o erro caro. A pessoa abre uma lição que
+ *   não entende, conclui que o curso não presta e vai embora.
+ *
+ *   COLOCAR BAIXO DEMAIS custa pouco. Ela faz três unidades fáceis, percebe
+ *   que é fácil e avança rápido — chateia, mas não perde ninguém.
+ *
+ * Então quanto mais alta a afirmação, mais prova se pede. O C2 pede os
+ * cinco: é o teto da escala, não há nível acima para absorver um engano, e
+ * quem erra uma das cinco mais difíceis cai em C1 — que já é um resultado
+ * excelente e cujo conteúdo não é fácil.
+ *
+ * Isto NÃO é sobre chute: medido em 20.000 simulações, quem responde tudo
+ * ao acaso sai A1 em 98,8% das vezes, porque a escada para no primeiro
+ * nível reprovado. É sobre conhecimento parcial subindo a escada inteira.
+ */
+export const ACERTOS_PARA_O_NIVEL: Record<Nivel, number> = {
+  A1: 3,
+  A2: 3,
+  B1: 4,
+  B2: 4,
+  C1: 4,
+  C2: 5,
+}
+
 export type Questao = {
   level: Nivel
   text: string
@@ -313,10 +347,18 @@ export function calculateResult(
     totalCorrect += correct
   })
 
+  /*
+   * A escada. Sobe enquanto a faixa for vencida, e para na primeira que não
+   * for — e é esse `break` que faz o chute não ir a lugar nenhum: não basta
+   * acertar o C2, é preciso ter passado por todas as faixas antes dele.
+   *
+   * A exigência de cada degrau está em ACERTOS_PARA_O_NIVEL, e sobe com o
+   * nível. Ver lá o porquê.
+   */
   let detectedLevel: Nivel = 'A1'
   for (const lv of NIVEIS) {
-    const pct = levelTotal[lv] ? levelPoints[lv] / levelTotal[lv] : 0
-    if (pct >= 0.6) detectedLevel = lv
+    const precisa = Math.min(ACERTOS_PARA_O_NIVEL[lv], levelTotal[lv])
+    if (levelTotal[lv] > 0 && levelPoints[lv] >= precisa) detectedLevel = lv
     else break
   }
 

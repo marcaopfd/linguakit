@@ -9,7 +9,7 @@ import { CoursePicker } from '@/components/CoursePicker'
 import { origemGuardada } from '@/components/GuardaAOrigem'
 import {
   NOME_DO_NIVEL, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  calculateResult, opcoesNaTela, revisar, type ItemRevisado,
+  ACERTOS_PARA_O_NIVEL, NIVEIS, calculateResult, opcoesNaTela, revisar, type ItemRevisado,
 } from '@/lib/placement-test'
 
 // ── Level descriptions ────────────────────────────────────────────────────────
@@ -269,6 +269,50 @@ function TestPageInner() {
         </div>
 
         <div style={{ maxWidth: 560, margin: '0 auto', padding: '1.5rem 1.5rem 3rem' }}>
+          {/* Por que deu este nível, e não outro.
+              
+              Entrou junto com a régua nova. Antes a escada pedia 60% em
+              todas as faixas, e 23 de 30 devolviam C2 — ninguém perguntava
+              nada. Agora a exigência sobe com o nível, e a mesma pessoa sai
+              B2: sem esta tabela, ela só veria "77%" e "B2" lado a lado e
+              concluiria que a conta está errada.
+              
+              Mostra as seis faixas, quantas a pessoa acertou em cada uma e
+              quantas precisava. A escada para na primeira que não fecha, e
+              isso fica à vista em vez de ser regra escondida. */}
+          <div style={{ marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink3)', marginBottom: '.6rem' }}>
+              <Icon name="target" size={14} /> {isEN ? 'Por que este nível' : 'Why this level'}
+            </div>
+            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
+              {NIVEIS.map(lv => {
+                const feitos = result.levelPoints[lv] ?? 0
+                const precisa = ACERTOS_PARA_O_NIVEL[lv]
+                const total = result.levelTotal[lv] ?? 0
+                const passou = feitos >= precisa
+                const alcancado = NIVEIS.indexOf(lv) <= NIVEIS.indexOf(result.level)
+                return (
+                  <div key={lv} style={{ display: 'flex', alignItems: 'center', gap: '.7rem', padding: '.55rem .9rem', borderTop: lv === 'A1' ? 'none' : '1px solid var(--border)', opacity: alcancado ? 1 : .55 }}>
+                    <span style={{ flexShrink: 0, width: 28, fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 13.5, fontWeight: 700, color: alcancado ? 'var(--ink)' : 'var(--ink3)' }}>{lv}</span>
+                    <span style={{ flex: 1, minWidth: 0, display: 'flex', gap: 3 }} aria-hidden>
+                      {Array.from({ length: total }).map((_, i) => (
+                        <span key={i} style={{ width: 9, height: 9, borderRadius: '50%', background: i < feitos ? (passou ? 'var(--green)' : 'var(--note-ink)') : 'var(--border)' }} />
+                      ))}
+                    </span>
+                    <span style={{ flexShrink: 0, fontSize: 12, color: 'var(--ink3)', fontVariantNumeric: 'tabular-nums' }}>
+                      {feitos}/{total} · {isEN ? 'precisa' : 'needs'} {precisa}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+            <p style={{ fontSize: 12, color: 'var(--ink3)', lineHeight: 1.5, margin: '.5rem 0 0' }}>
+              {isEN
+                ? 'O nível sobe enquanto cada faixa é vencida, e para na primeira que não é. Quanto mais alto o nível, mais acertos ele pede — porque colocar alguém acima do que ele entende é pior do que colocar abaixo.'
+                : 'Your level climbs while each band is cleared and stops at the first one that is not. Higher levels ask for more — placing someone above what they understand is worse than placing them below.'}
+            </p>
+          </div>
+
           <div style={{ marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink3)', marginBottom: '.6rem' }}><Icon name="chart" size={14} /> {isEN ? 'Detalhamento por área' : 'Skills breakdown'}</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.5rem' }}>

@@ -3,7 +3,7 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   NIVEIS, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  NOME_DO_NIVEL, calculateResult, lerRespostas, opcoesNaTela, revisar,
+  ACERTOS_PARA_O_NIVEL, NOME_DO_NIVEL, calculateResult, lerRespostas, opcoesNaTela, revisar,
   type Nivel, type Secao,
 } from '@/lib/placement-test'
 import { MODULES } from '@/lib/curriculum'
@@ -502,5 +502,109 @@ describe('a tela do teste', () => {
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
     expect(corpo).toContain('TOTAL_DE_QUESTOES')
     expect(corpo).not.toMatch(/\/ 30\b/)
+  })
+})
+
+describe('a escada exige mais quanto mais alto o nível', () => {
+  /**
+   * O defeito que isto guarda foi encontrado por um aluno de verdade: ele
+   * acertou 23 de 30 e saiu C2.
+   *
+   * A régua pedia 60% em todas as faixas, do A1 ao C2 — ou seja, três de
+   * cinco bastavam tanto para dizer "você é iniciante" quanto "você tem
+   * domínio quase nativo". 18 de 30 devolviam C2.
+   *
+   * Nenhum teste pegava isso porque todos checavam a DIREÇÃO da escada
+   * (quem acerta até o B1 sai B1), e nenhum checava o quanto ela exige.
+   */
+
+  /** Acerta exatamente `quantos` na faixa de cada nível, pelo perfil dado. */
+  const porPerfil = (secoes: readonly Secao[], perfil: Record<Nivel, number>) => {
+    const usados: Record<string, number> = {}
+    return Object.fromEntries(secoes.map(sec => [
+      sec.id,
+      sec.questions.map(q => {
+        usados[q.level] = (usados[q.level] ?? 0) + 1
+        return usados[q.level] <= perfil[q.level] ? q.ans : (q.ans + 1) % q.opts.length
+      }),
+    ]))
+  }
+
+  /**
+   * Quantas questões cada NÍVEL tem — contado do banco, não cravado.
+   *
+   * Não confundir com QUESTOES_POR_SECAO, que é outro eixo: as mesmas 30
+   * questões se dividem em 5 seções de 6 (as habilidades) e em 6 níveis de
+   * 5 (A1 a C2). Escrevi este teste usando a constante errada e ele acusou.
+   */
+  const porNivel = (secoes: readonly Secao[]): number => {
+    const conta: Record<string, number> = {}
+    for (const sec of secoes) for (const q of sec.questions) conta[q.level] = (conta[q.level] ?? 0) + 1
+    const valores = [...new Set(Object.values(conta))]
+    expect(valores, 'os níveis têm quantidades diferentes de questões').toHaveLength(1)
+    return valores[0]
+  }
+
+  it('a barra sobe, nunca desce', () => {
+    let anterior = 0
+    for (const lv of NIVEIS) {
+      expect(ACERTOS_PARA_O_NIVEL[lv], lv).toBeGreaterThanOrEqual(anterior)
+      anterior = ACERTOS_PARA_O_NIVEL[lv]
+    }
+    // E no topo não dá para errar nenhuma: é o teto da escala, e não há
+    // nível acima para absorver um engano.
+    for (const [curso, secoes] of BANCOS) {
+      expect(ACERTOS_PARA_O_NIVEL.C2, curso).toBe(porNivel(secoes))
+    }
+  })
+
+  it('23 de 30 espalhados NÃO é C2 — o caso que começou isto', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const casos: [Record<Nivel, number>, Nivel][] = [
+        [{ A1: 4, A2: 4, B1: 4, B2: 4, C1: 4, C2: 3 }, 'C1'],
+        [{ A1: 5, A2: 5, B1: 4, B2: 4, C1: 3, C2: 2 }, 'B2'],
+        [{ A1: 5, A2: 5, B1: 5, B2: 4, C1: 3, C2: 1 }, 'B2'],
+      ]
+      for (const [perfil, esperado] of casos) {
+        const r = calculateResult(porPerfil(secoes, perfil), secoes)
+        expect(r.totalCorrect, `${curso}`).toBe(23)
+        expect(r.level, `${curso} / ${JSON.stringify(perfil)}`).toBe(esperado)
+      }
+    }
+  })
+
+  it('três de cinco não bastam mais do B1 para cima', () => {
+    // Era exatamente isto que deixava a escada inteira subir com
+    // conhecimento parcial.
+    for (const [curso, secoes] of BANCOS) {
+      const r = calculateResult(porPerfil(secoes, { A1: 5, A2: 5, B1: 3, B2: 5, C1: 5, C2: 5 }), secoes)
+      expect(r.level, curso).toBe('A2')
+    }
+  })
+
+  it('quatro de cinco no C2 dá C1, não C2', () => {
+    for (const [curso, secoes] of BANCOS) {
+      const r = calculateResult(porPerfil(secoes, { A1: 5, A2: 5, B1: 5, B2: 5, C1: 5, C2: 4 }), secoes)
+      expect(r.level, curso).toBe('C1')
+    }
+  })
+
+  it('mas quem sabe de verdade continua chegando ao C2', () => {
+    // A régua não pode punir quem merece: uma única falha numa faixa
+    // intermediária não derruba o resultado, desde que a faixa seja vencida.
+    for (const [curso, secoes] of BANCOS) {
+      const r = calculateResult(porPerfil(secoes, { A1: 5, A2: 5, B1: 4, B2: 5, C1: 4, C2: 5 }), secoes)
+      expect(r.level, curso).toBe('C2')
+    }
+  })
+
+  it('nenhum nível é alcançável com menos de 60% da faixa', () => {
+    // O piso antigo continua sendo piso: a régua só ficou mais exigente.
+    for (const [curso, secoes] of BANCOS) {
+      const total = porNivel(secoes)
+      for (const lv of NIVEIS) {
+        expect(ACERTOS_PARA_O_NIVEL[lv] / total, `${curso}/${lv}`).toBeGreaterThanOrEqual(0.6)
+      }
+    }
   })
 })
