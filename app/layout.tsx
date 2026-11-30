@@ -39,8 +39,22 @@ export const metadata: Metadata = {
    * og:image de uma vez.
    */
   metadataBase: new URL(SITE_URL),
-  title: 'LinguaKit — Brazilian Portuguese',
-  description: 'Professional Brazilian Portuguese teaching platform by Marcos',
+  /**
+   * O título e a descrição que QUALQUER página herda se não escrever os seus.
+   *
+   * Durante meses isto foi 'LinguaKit — Brazilian Portuguese' e 'Professional
+   * Brazilian Portuguese teaching platform by Marcos'. Em inglês, e
+   * descrevendo só o curso de português — que é o lado pequeno do produto.
+   *
+   * Quem pagava a conta era /test, /cadastro, /entrar e /obrigado, que não
+   * têm metadata própria: colar o link do teste no WhatsApp mostrava, a um
+   * brasileiro que quer aprender INGLÊS, uma "Brazilian Portuguese teaching
+   * platform" em inglês. É justamente o link que vai no comentário fixado do
+   * YouTube e no anúncio.
+   */
+  title: 'LinguaKit — inglês e português, do zero ao avançado',
+  description:
+    'Curso de inglês para brasileiros e de português para quem fala inglês. Teste de nível, 50 unidades do A1 ao C2 e áudio em todas. Gratuito para começar.',
   icons: {
     icon: [{ url: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
     // iOS uses this one for the home-screen tile.

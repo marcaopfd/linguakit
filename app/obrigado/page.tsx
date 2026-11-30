@@ -1,9 +1,26 @@
+import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { prisma, withDb } from '@/lib/db'
 import { aplicarPagamentoPendente } from '@/lib/pagamento'
 import { assinaturaValendo } from '@/lib/plano'
 import { readStudentIdFromToken, STUDENT_COOKIE } from '@/lib/student-auth'
 import { DeVolta } from './view'
+
+/**
+ * Esta página herdava o título padrão do layout raiz, que até 30/11/2026
+ * dizia "LinguaKit — Brazilian Portuguese" em inglês. É a primeira tela que
+ * alguém vê DEPOIS DE PAGAR, e a aba do navegador dizia o nome errado do
+ * produto no momento mais sensível que existe.
+ *
+ * `noindex` porque ela não é para ser encontrada no Google: só faz sentido
+ * para quem acabou de voltar do checkout. Em robots.ts só /learn, /painel,
+ * /students, /login e /api estão fora do índice — esta faltava.
+ */
+export const metadata: Metadata = {
+  title: 'Compra recebida — LinguaKit',
+  description: 'O seu plano está sendo liberado.',
+  robots: { index: false, follow: false },
+}
 
 /**
  * A volta da Kiwify.

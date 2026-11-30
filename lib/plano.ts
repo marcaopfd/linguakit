@@ -84,8 +84,41 @@ export function podeAbrir(aluno: AlunoComPlano, recurso: Recurso, agora: Date = 
   }
 }
 
-/** Para a tela dizer por que algo está fechado, sem inventar outra regra. */
-export function motivoDoBloqueio(aluno: AlunoComPlano, recurso: Recurso): 'pausado' | 'pago' | null {
-  if (podeAbrir(aluno, recurso)) return null
-  return (aluno.planStatus ?? 'active') === 'paused' ? 'pausado' : 'pago'
+/**
+ * Para a tela dizer por que algo está fechado, sem inventar outra regra.
+ *
+ * Três motivos, e não dois. "vencido" entrou porque quem assinou seis meses
+ * e deixou acabar via exatamente a mesma tela de quem nunca pagou: "isto faz
+ * parte do plano completo". Ele SABE que faz — ele pagou. O que ele precisa
+ * saber é quando terminou e como voltar.
+ *
+ * Não é só delicadeza: reconquistar quem já pagou uma vez é a venda mais
+ * barata que existe, e tratá-lo como estranho joga isso fora.
+ */
+export function motivoDoBloqueio(
+  aluno: AlunoComPlano,
+  recurso: Recurso,
+  agora: Date = new Date(),
+): 'pausado' | 'vencido' | 'pago' | null {
+  if (podeAbrir(aluno, recurso, agora)) return null
+  if ((aluno.planStatus ?? 'active') === 'paused') return 'pausado'
+  return jaVenceu(aluno, agora) ? 'vencido' : 'pago'
+}
+
+/**
+ * Se esta pessoa JÁ TEVE plano e ele acabou.
+ *
+ * Plano diferente de free mais uma data de renovação que já passou. Quem
+ * nunca pagou não tem data nenhuma, então nunca cai aqui.
+ */
+export function jaVenceu(aluno: AlunoComPlano, agora: Date = new Date()): boolean {
+  const plano = (aluno.plan ?? 'free') as Plano
+  if (plano === 'free') return false
+  if (!aluno.renewsAt) return false
+  return new Date(aluno.renewsAt).getTime() <= agora.getTime()
+}
+
+/** A data em que o acesso acabou, para a tela poder dizê-la. */
+export function venceuEm(aluno: AlunoComPlano): Date | null {
+  return jaVenceu(aluno) && aluno.renewsAt ? new Date(aluno.renewsAt) : null
 }

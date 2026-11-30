@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { Paywall } from '@/components/Paywall'
 import { prisma, withDb } from '@/lib/db'
 import { musica, musicaLivre } from '@/lib/musicas'
-import { motivoDoBloqueio } from '@/lib/plano'
+import { motivoDoBloqueio, venceuEm } from '@/lib/plano'
 import { AulaDeMusica } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
 
@@ -36,7 +36,7 @@ export default async function MusicaPage({
 
   const bloqueio = motivoDoBloqueio(student, { tipo: 'musica', livre: musicaLivre(m) })
   if (bloqueio) {
-    return <Paywall studentId={studentId} oQue={`${m.artista} — ${m.nome}`} motivo={bloqueio} />
+    return <Paywall studentId={studentId} oQue={`${m.artista} — ${m.nome}`} motivo={bloqueio} venceuEm={venceuEm(student)} />
   }
 
   return <AulaDeMusica studentId={studentId} musica={m} />

@@ -14,13 +14,19 @@ import { Rabisco } from './Rabisco'
  * O botão leva para fora: o pagamento acontece na Kiwify, e o app nunca vê
  * dado de cartão.
  */
-export function Paywall({ studentId, oQue, motivo }: {
+export function Paywall({ studentId, oQue, motivo, venceuEm }: {
   studentId: string
   /** O nome do que ele tentou abrir, para a tela não falar em abstrato. */
   oQue: string
-  motivo: 'pago' | 'pausado'
+  motivo: 'pago' | 'pausado' | 'vencido'
+  /** Quando o acesso acabou. Só chega com motivo 'vencido'. */
+  venceuEm?: Date | string | null
 }) {
   const pausado = motivo === 'pausado'
+  // Quem já pagou e deixou acabar não pode ver a tela de quem nunca pagou:
+  // ele sabe o que o plano abre, porque já usou. Ver lib/plano.ts.
+  const vencido = motivo === 'vencido'
+  const ate = venceuEm ? new Date(venceuEm).toLocaleDateString('pt-BR') : null
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
@@ -33,15 +39,21 @@ export function Paywall({ studentId, oQue, motivo }: {
         </div>
         <div style={{ position: 'relative', maxWidth: 560, margin: '0 auto' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 999, padding: '.3rem .75rem', fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', marginTop: '.6rem' }}>
-            {pausado ? 'Assinatura pausada' : 'Plano completo'}
+            {pausado ? 'Assinatura pausada' : vencido ? 'Plano encerrado' : 'Plano completo'}
           </div>
           <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 26, fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.02em', marginTop: '.6rem' }}>
-            {pausado ? 'Sua assinatura está pausada' : `${oQue} faz parte do plano completo`}
+            {pausado
+              ? 'Sua assinatura está pausada'
+              : vencido
+                ? 'Seu plano terminou'
+                : `${oQue} faz parte do plano completo`}
           </h1>
           <p style={{ fontSize: 14.5, color: 'rgba(242,244,233,.7)', lineHeight: 1.55, marginTop: '.5rem' }}>
             {pausado
               ? 'Retome quando quiser — o seu progresso, as frases salvas e o seu nível continuam exatamente onde estavam.'
-              : 'O curso completo do A1 ao C2, a palavra do dia e a revisão continuam abertos de graça. O que o plano abre é o inglês da viagem e da mudança.'}
+              : vencido
+                ? `${ate ? `O seu acesso valeu até ${ate}. ` : ''}Nada do que você estudou se perdeu: o progresso, as frases salvas e o seu nível continuam aqui, e voltam a abrir no dia em que você assinar de novo.`
+                : 'O curso completo do A1 ao C2, a palavra do dia e a revisão continuam abertos de graça. O que o plano abre é o inglês da viagem e da mudança.'}
           </p>
         </div>
       </header>
@@ -74,7 +86,7 @@ export function Paywall({ studentId, oQue, motivo }: {
             fontSize: 15.5, fontWeight: 700, textDecoration: 'none',
           }}
         >
-          {pausado ? 'Retomar assinatura' : 'Ver os planos'}
+          {pausado ? 'Retomar assinatura' : vencido ? 'Voltar para o plano' : 'Ver os planos'}
         </Link>
 
         <p style={{ fontSize: 12.5, color: 'var(--ink3)', textAlign: 'center', marginTop: '.8rem', lineHeight: 1.5 }}>

@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { accentTag } from '@/lib/accents'
 import { prisma, withDb } from '@/lib/db'
 import { Paywall } from '@/components/Paywall'
-import { motivoDoBloqueio, podeAbrir } from '@/lib/plano'
+import { motivoDoBloqueio, podeAbrir, venceuEm } from '@/lib/plano'
 import { trilhaPorId } from '@/lib/trilhas'
 import { PlayerDaLicao } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
@@ -41,7 +41,7 @@ export default async function LicaoPage({
   // Do segundo módulo em diante é plano pago. O primeiro fica aberto para a
   // pessoa saber o que está comprando antes de comprar.
   const bloqueio = motivoDoBloqueio(student, { tipo: 'modulo-de-trilha', numero: modulo.numero })
-  if (bloqueio) return <Paywall studentId={studentId} oQue={modulo.nome} motivo={bloqueio} />
+  if (bloqueio) return <Paywall studentId={studentId} oQue={modulo.nome} motivo={bloqueio} venceuEm={venceuEm(student)} />
 
   // A simulação tem portão PRÓPRIO, e até agora ninguém o consultava.
   //

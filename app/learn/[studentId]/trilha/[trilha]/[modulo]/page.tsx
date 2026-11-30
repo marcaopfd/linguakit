@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { accentTag } from '@/lib/accents'
 import { prisma, withDb } from '@/lib/db'
 import { Paywall } from '@/components/Paywall'
-import { motivoDoBloqueio } from '@/lib/plano'
+import { motivoDoBloqueio, venceuEm } from '@/lib/plano'
 import { trilhaPorId } from '@/lib/trilhas'
 import { LicoesDoModulo } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
@@ -38,7 +38,7 @@ export default async function ModuloDaTrilhaPage({
   if (curso !== 'en' || !trilha || !modulo || !modulo.licoes.length) notFound()
 
   const bloqueio = motivoDoBloqueio(student, { tipo: 'modulo-de-trilha', numero: modulo.numero })
-  if (bloqueio) return <Paywall studentId={studentId} oQue={modulo.nome} motivo={bloqueio} />
+  if (bloqueio) return <Paywall studentId={studentId} oQue={modulo.nome} motivo={bloqueio} venceuEm={venceuEm(student)} />
 
   return (
     <LicoesDoModulo

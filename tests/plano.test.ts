@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { assinaturaValendo, motivoDoBloqueio, podeAbrir } from '@/lib/plano'
+import { assinaturaValendo, jaVenceu, motivoDoBloqueio, podeAbrir, venceuEm } from '@/lib/plano'
 
 const livre = { plan: 'free', planStatus: 'active', renewsAt: null }
 const emDia = { plan: 'annual', planStatus: 'active', renewsAt: new Date('2099-01-01') }
@@ -102,4 +102,64 @@ describe('acesso depois de cancelar', () => {
     // Mas o curso grátis continua aberto: cancelar não tira o que nunca foi pago.
     expect(podeAbrir(vencido, { tipo: 'curso-geral' })).toBe(true)
   })
+})
+
+describe('quem já pagou e deixou acabar', () => {
+  const nuncaPagou = { plan: 'free', planStatus: 'active', renewsAt: null }
+  const acabou = { plan: 'monthly', planStatus: 'active', renewsAt: new Date('2020-01-01') }
+  const cancelouEAcabou = { plan: 'annual', planStatus: 'canceled', renewsAt: new Date('2020-01-01') }
+  const pausado = { plan: 'annual', planStatus: 'paused', renewsAt: new Date('2099-01-01') }
+  const recurso = { tipo: 'modulo-de-trilha', numero: 3 } as const
+
+  it('não vê a mesma tela de quem nunca pagou', () => {
+    // Era o defeito: os dois recebiam "isto faz parte do plano completo".
+    // Quem pagou SABE que faz parte — ele usou.
+    expect(motivoDoBloqueio(nuncaPagou, recurso)).toBe('pago')
+    expect(motivoDoBloqueio(acabou, recurso)).toBe('vencido')
+    expect(motivoDoBloqueio(cancelouEAcabou, recurso)).toBe('vencido')
+  })
+
+  it('pausado continua pausado, e não vencido', () => {
+    // Pausa tem data futura: não acabou, está suspenso.
+    expect(motivoDoBloqueio(pausado, recurso)).toBe('pausado')
+  })
+
+  it('quem está em dia não é bloqueado por motivo nenhum', () => {
+    expect(motivoDoBloqueio(emDia, recurso)).toBe(null)
+  })
+
+  it('jaVenceu só vale para quem teve plano', () => {
+    expect(jaVenceu(nuncaPagou)).toBe(false)
+    expect(jaVenceu({ plan: 'monthly', planStatus: 'active', renewsAt: null })).toBe(false)
+    expect(jaVenceu(acabou)).toBe(true)
+    expect(jaVenceu(emDia)).toBe(false)
+  })
+
+  it('devolve a data para a tela poder dizê-la', () => {
+    // Sem a data a tela diria "terminou" sem dizer quando, que é pior do que
+    // não dizer nada: a pessoa não sabe se foi ontem ou em março.
+    expect(venceuEm(acabou)?.toISOString()).toBe(new Date('2020-01-01').toISOString())
+    expect(venceuEm(nuncaPagou)).toBe(null)
+    expect(venceuEm(emDia)).toBe(null)
+  })
+})
+
+describe('as telas pedem ao banco o que a régua precisa', () => {
+  // Armadilha silenciosa: AlunoComPlano tem tudo opcional, então uma página
+  // que esquecesse de buscar `plan` e `renewsAt` compilaria, nunca mostraria
+  // "vencido", e nenhum teste de tipo reclamaria. Só um aluno percebendo a
+  // tela errada — e ele não tem como avisar.
+  const telas = [
+    'app/learn/[studentId]/trilha/[trilha]/[modulo]/page.tsx',
+    'app/learn/[studentId]/trilha/[trilha]/[modulo]/[licao]/page.tsx',
+    'app/learn/[studentId]/musicas/[videoId]/page.tsx',
+  ]
+  for (const tela of telas) {
+    it(`${tela.split('/').slice(-2).join('/')} busca plan e renewsAt`, () => {
+      const src = readFileSync(join(process.cwd(), tela), 'utf-8')
+      expect(src).toContain('plan: true')
+      expect(src).toContain('renewsAt: true')
+      expect(src).toContain('venceuEm(student)')
+    })
+  }
 })
