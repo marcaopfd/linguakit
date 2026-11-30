@@ -9,7 +9,7 @@ import { CoursePicker } from '@/components/CoursePicker'
 import { origemGuardada } from '@/components/GuardaAOrigem'
 import {
   NOME_DO_NIVEL, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  ACERTOS_PARA_O_NIVEL, NIVEIS, calculateResult, opcoesNaTela, revisar, type ItemRevisado,
+  ACERTOS_PARA_O_NIVEL, MINIMO_GERAL, NIVEIS, calculateResult, opcoesNaTela, revisar, type ItemRevisado,
 } from '@/lib/placement-test'
 
 // ── Level descriptions ────────────────────────────────────────────────────────
@@ -306,6 +306,25 @@ function TestPageInner() {
                 )
               })}
             </div>
+            {/* Quem vence TODAS as faixas e ainda assim não chega ao topo
+                precisa ouvir por quê: senão vê a tabela inteira cumprida e
+                um nível abaixo do esperado, e conclui que a conta quebrou.
+                Só aparece nesse caso — ver MINIMO_GERAL em placement-test. */}
+            {(() => {
+              const topo = NIVEIS[NIVEIS.length - 1]
+              const venceuTudo = NIVEIS.every(lv => (result.levelPoints[lv] ?? 0) >= ACERTOS_PARA_O_NIVEL[lv])
+              const faltouOGeral = venceuTudo && result.totalCorrect < MINIMO_GERAL[topo]
+              if (!faltouOGeral) return null
+              return (
+                <div style={{ marginTop: '.6rem', background: 'var(--note-bg)', border: '1px solid var(--note-border)', borderRadius: 10, padding: '.7rem .85rem' }}>
+                  <p style={{ margin: 0, fontSize: 12.5, color: 'var(--note-ink)', lineHeight: 1.55 }}>
+                    {isEN
+                      ? `Você venceu as seis faixas — o ${topo} pede ainda ${MINIMO_GERAL[topo]} acertos no teste inteiro, e você fez ${result.totalCorrect}. É o último nível da escala: ele pede quase tudo.`
+                      : `You cleared all six bands — ${topo} also asks for ${MINIMO_GERAL[topo]} correct answers across the whole test, and you got ${result.totalCorrect}. It is the top of the scale, so it asks for nearly everything.`}
+                  </p>
+                </div>
+              )
+            })()}
             <p style={{ fontSize: 12, color: 'var(--ink3)', lineHeight: 1.5, margin: '.5rem 0 0' }}>
               {isEN
                 ? 'O nível sobe enquanto cada faixa é vencida, e para na primeira que não é. Quanto mais alto o nível, mais acertos ele pede — porque colocar alguém acima do que ele entende é pior do que colocar abaixo.'

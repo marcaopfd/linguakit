@@ -3,7 +3,7 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   NIVEIS, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  ACERTOS_PARA_O_NIVEL, NOME_DO_NIVEL, calculateResult, lerRespostas, opcoesNaTela, revisar,
+  ACERTOS_PARA_O_NIVEL, MINIMO_GERAL, NOME_DO_NIVEL, calculateResult, lerRespostas, opcoesNaTela, revisar,
   type Nivel, type Secao,
 } from '@/lib/placement-test'
 import { MODULES } from '@/lib/curriculum'
@@ -587,6 +587,44 @@ describe('a escada exige mais quanto mais alto o nível', () => {
       const r = calculateResult(porPerfil(secoes, { A1: 5, A2: 5, B1: 5, B2: 5, C1: 5, C2: 4 }), secoes)
       expect(r.level, curso).toBe('C1')
     }
+  })
+
+  it('o topo pede as faixas E um mínimo no teste inteiro', () => {
+    // Vencer as seis faixas no mínimo soma 23 de 30, e 23 não é "domínio
+    // quase nativo" — é alguém que foi bem e errou sete. O topo ganhou uma
+    // segunda condição, que só ele tem.
+    for (const [curso, secoes] of BANCOS) {
+      // Todas as faixas vencidas, mas um acerto abaixo do mínimo geral.
+      const quase = calculateResult(porPerfil(secoes, { A1: 5, A2: 5, B1: 4, B2: 4, C1: 4, C2: 5 }), secoes)
+      expect(quase.totalCorrect, curso).toBe(27)
+      expect(quase.level, `${curso}: 27 não é C2`).toBe('C1')
+
+      // Um acerto a mais, e chega.
+      const chegou = calculateResult(porPerfil(secoes, { A1: 5, A2: 5, B1: 5, B2: 4, C1: 4, C2: 5 }), secoes)
+      expect(chegou.totalCorrect, curso).toBe(28)
+      expect(chegou.level, `${curso}: 28 é C2`).toBe('C2')
+    }
+  })
+
+  it('o mínimo geral não salva quem reprovou numa faixa', () => {
+    // 28 acertos com o B1 fraco não é C2 — e esse perfil, se aparecer de
+    // verdade, diz mais sobre a questão de B1 do que sobre a pessoa.
+    for (const [curso, secoes] of BANCOS) {
+      const r = calculateResult(porPerfil(secoes, { A1: 5, A2: 5, B1: 3, B2: 5, C1: 5, C2: 5 }), secoes)
+      expect(r.totalCorrect, curso).toBe(28)
+      expect(r.level, curso).toBe('A2')
+    }
+  })
+
+  it('só o topo tem mínimo geral — os outros níveis não estreitam a porta', () => {
+    // Exigir um mínimo geral nos níveis de baixo prenderia no A1 quem errou
+    // uma questão fácil por distração. A exigência do topo não pode
+    // estreitar a entrada.
+    for (const lv of NIVEIS) {
+      if (lv === NIVEIS[NIVEIS.length - 1]) continue
+      expect(MINIMO_GERAL[lv], lv).toBe(0)
+    }
+    expect(MINIMO_GERAL[NIVEIS[NIVEIS.length - 1]]).toBeGreaterThan(0)
   })
 
   it('mas quem sabe de verdade continua chegando ao C2', () => {

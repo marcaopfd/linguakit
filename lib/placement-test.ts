@@ -39,6 +39,36 @@ export const ACERTOS_PARA_O_NIVEL: Record<Nivel, number> = {
   C2: 5,
 }
 
+/**
+ * O mínimo de acertos NO TESTE INTEIRO que cada nível exige, além de vencer
+ * as faixas. Zero quer dizer "só as faixas mandam".
+ *
+ * Existe por causa do C2, e por uma limitação real da escada por faixas:
+ * vencer todas elas no mínimo soma 23 de 30, e 23 não é "domínio quase
+ * nativo" — é alguém que foi bem e errou sete.
+ *
+ * Subir as barras das faixas até somarem 28 não serviria: seria preciso
+ * exigir 5/5 no A1 e no A2, e aí quem errasse UMA questão de A1 por
+ * distração ficaria preso no A1 mesmo gabaritando o resto do teste. A
+ * exigência do topo não pode estreitar a porta de entrada.
+ *
+ * Então o topo ganha uma segunda condição, que só o topo tem: as seis
+ * faixas vencidas E 28 dos 30. São duas questões de margem no teste todo.
+ *
+ * O PREÇO DISSO, para quem for mexer: com cinco questões por faixa, uma
+ * única questão ambígua em qualquer lugar do teste impede o C2. Se um dia
+ * ninguém chegar ao C2 e as respostas erradas se concentrarem sempre na
+ * mesma questão, o problema é a questão — não este número.
+ */
+export const MINIMO_GERAL: Record<Nivel, number> = {
+  A1: 0,
+  A2: 0,
+  B1: 0,
+  B2: 0,
+  C1: 0,
+  C2: 28,
+}
+
 export type Questao = {
   level: Nivel
   text: string
@@ -358,7 +388,10 @@ export function calculateResult(
   let detectedLevel: Nivel = 'A1'
   for (const lv of NIVEIS) {
     const precisa = Math.min(ACERTOS_PARA_O_NIVEL[lv], levelTotal[lv])
-    if (levelTotal[lv] > 0 && levelPoints[lv] >= precisa) detectedLevel = lv
+    const venceuAFaixa = levelTotal[lv] > 0 && levelPoints[lv] >= precisa
+    // O topo pede as duas coisas. Ver MINIMO_GERAL.
+    const temOGeral = totalCorrect >= MINIMO_GERAL[lv]
+    if (venceuAFaixa && temOGeral) detectedLevel = lv
     else break
   }
 
