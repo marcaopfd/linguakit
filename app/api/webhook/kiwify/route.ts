@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { normaliseEmail } from '@/lib/student-auth'
+import { enviar } from '@/lib/email'
+import { acessoLiberado } from '@/lib/emails/acesso-liberado'
 
 export const runtime = 'nodejs'
 
@@ -177,7 +179,10 @@ export async function POST(req: NextRequest) {
     // Quem é o dono, se já houver um.
     const dono = await withDb(() => prisma.student.findFirst({
       where: { email },
-      select: { id: true },
+      // `name` e `plan` entram por causa do e-mail de acesso liberado: o
+      // primeiro para chamar a pessoa pelo nome, o segundo para só mandar
+      // quando o acesso é NOVO — ver abaixo.
+      select: { id: true, name: true, plan: true },
     }))
 
     // O AVISO PRIMEIRO, antes de tentar aplicar.
@@ -218,6 +223,31 @@ export async function POST(req: NextRequest) {
         where: { id: guardado.id },
         data: { appliedAt: new Date() },
       }))
+
+      /*
+       * "Seu acesso está pronto", com o link do curso.
+       *
+       * SÓ QUANDO O ACESSO É NOVO. A Kiwify renova sozinha todo mês, e
+       * mandar "está liberado" a cada renovação treinaria a pessoa a
+       * arquivar sem ler — e aí o e-mail que importa, no dia em que
+       * importar, também não seria lido. Quem já estava pagando recebe o
+       * recibo da Kiwify e mais nada daqui.
+       *
+       * DEPOIS de gravar, e com await sem try: `enviar` não lança, por
+       * construção. Se o provedor estiver fora do ar o e-mail não sai, e a
+       * resposta continua 200 — o dinheiro já está registrado e aplicado, e
+       * um 500 aqui só faria a Kiwify reenviar o pedido por dez minutos.
+       */
+      if (regra.estado === 'active' && (dono.plan ?? 'free') === 'free') {
+        const carta = acessoLiberado({
+          nome: dono.name,
+          studentId: dono.id,
+          plano: plano,
+          renovaEm: valeAte,
+        })
+        await enviar({ ...carta, para: email })
+      }
+
       return NextResponse.json({ ok: true, aplicado: true })
     } catch {
       // 200, e não 500: o aviso está guardado, então reenviar só criaria

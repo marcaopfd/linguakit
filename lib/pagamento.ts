@@ -1,4 +1,6 @@
 import { prisma, withDb } from './db'
+import { enviar } from './email'
+import { acessoLiberado } from './emails/acesso-liberado'
 
 /**
  * O encontro entre o dinheiro e a conta.
@@ -97,6 +99,32 @@ export async function aplicarPagamentoPendente(
     where: { email, appliedAt: null },
     data: { studentId, appliedAt: new Date() },
   }))
+
+  /*
+   * O mesmo "seu acesso está pronto" que o webhook manda.
+   *
+   * Este é o OUTRO caminho de liberação, e esquecê-lo deixaria sem e-mail
+   * exatamente quem mais precisa dele: quem comprou antes de ter conta, ou
+   * com um e-mail diferente, e teve de apertar "já paguei e não liberou". É
+   * a pessoa que já passou por um susto — mandar o link do curso para ela
+   * vale mais do que para quem entrou pelo caminho feliz.
+   *
+   * Só quando o plano FICOU ativo: um aviso antigo de cancelamento também
+   * passa por aqui, e "está liberado" seria mentira.
+   */
+  if (dados.plan && dados.plan !== 'free' && dados.planStatus === 'active') {
+    const aluno = await withDb(() => prisma.student.findUnique({
+      where: { id: studentId },
+      select: { name: true },
+    }))
+    const carta = acessoLiberado({
+      nome: aluno?.name ?? '',
+      studentId,
+      plano: dados.plan,
+      renovaEm: dados.renewsAt ?? null,
+    })
+    await enviar({ ...carta, para: email })
+  }
 
   return dados
 }
