@@ -6,68 +6,56 @@ export type Nivel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
 export const NIVEIS: readonly Nivel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 
 /**
- * Quantos acertos cada nível exige, dos cinco da sua faixa.
+ * O nível sai da CONTAGEM DE ACERTOS, não da faixa de cada questão.
  *
- * Era 60% para todos — três de cinco, do A1 ao C2. Com isso, 18 de 30
- * devolviam "domínio quase nativo", e um aluno de verdade com 23 de 30 saiu
- * C2. O mesmo 60% estava servindo para duas afirmações de peso muito
- * diferente: "você é iniciante" e "você é quase nativo".
+ * As duas versões anteriores decidiam por faixa: subir a escada enquanto
+ * cada bloco de cinco questões fosse vencido. Isso produzia resultados que
+ * não se sustentam na frente de ninguém — 28 acertos de 30 devolvendo A2,
+ * porque a pessoa tropeçou no bloco do B1. Ninguém que acerta 28 é A2, e um
+ * perfil desses diz mais sobre a questão que derrubou do que sobre quem
+ * respondeu.
  *
- * A barra agora sobe com o nível, por uma assimetria que não é simétrica:
+ * E a premissa da escada por faixa não se sustenta: quem é C2 não erra o
+ * A1. Se errou, ou foi distração — que não deveria custar cinco níveis — ou
+ * a questão está mal feita.
  *
- *   COLOCAR ALGUÉM ALTO DEMAIS é o erro caro. A pessoa abre uma lição que
- *   não entende, conclui que o curso não presta e vai embora.
+ * DE ONDE SAEM OS NÚMEROS. Não são redondos por gosto: vêm do que um aluno
+ * de verdade de cada nível tira neste teste. São cinco questões por nível e
+ * quatro alternativas, então quem é de um nível acerta o que sabe e chuta
+ * 25% do resto:
  *
- *   COLOCAR BAIXO DEMAIS custa pouco. Ela faz três unidades fáceis, percebe
- *   que é fácil e avança rápido — chateia, mas não perde ninguém.
+ *   A1  5 que sabe  + 6,25 de chute  ≈ 11
+ *   A2  10          + 5,00           ≈ 15
+ *   B1  15          + 3,75           ≈ 19
+ *   B2  20          + 2,50           ≈ 22
+ *   C1  25          + 1,25           ≈ 26
+ *   C2  30          + 0              = 30
  *
- * Então quanto mais alta a afirmação, mais prova se pede. O C2 pede os
- * cinco: é o teto da escala, não há nível acima para absorver um engano, e
- * quem erra uma das cinco mais difíceis cai em C1 — que já é um resultado
- * excelente e cujo conteúdo não é fácil.
+ * Os cortes ficam entre esses pontos. O primeiro é o que mais importa:
+ * quem responde tudo ao acaso tira 7,5 em média, e por isso o A1 vai até
+ * 12 — abaixo disso não há evidência de nada, e colocar um chutador em A2
+ * seria inventar conhecimento que ele não demonstrou.
  *
- * Isto NÃO é sobre chute: medido em 20.000 simulações, quem responde tudo
- * ao acaso sai A1 em 98,8% das vezes, porque a escada para no primeiro
- * nível reprovado. É sobre conhecimento parcial subindo a escada inteira.
+ * O topo é 28 por decisão do Marcos, e é a decisão certa: é o último nível
+ * da escala, e ele pede quase tudo. Duas questões de margem.
  */
-export const ACERTOS_PARA_O_NIVEL: Record<Nivel, number> = {
-  A1: 3,
-  A2: 3,
-  B1: 4,
-  B2: 4,
-  C1: 4,
-  C2: 5,
+export const ACERTOS_MINIMOS: Record<Nivel, number> = {
+  A1: 0,
+  A2: 13,
+  B1: 17,
+  B2: 21,
+  C1: 24,
+  C2: 28,
 }
 
 /**
- * O mínimo de acertos NO TESTE INTEIRO que cada nível exige, além de vencer
- * as faixas. Zero quer dizer "só as faixas mandam".
+ * O desempenho por faixa de dificuldade continua sendo calculado.
  *
- * Existe por causa do C2, e por uma limitação real da escada por faixas:
- * vencer todas elas no mínimo soma 23 de 30, e 23 não é "domínio quase
- * nativo" — é alguém que foi bem e errou sete.
- *
- * Subir as barras das faixas até somarem 28 não serviria: seria preciso
- * exigir 5/5 no A1 e no A2, e aí quem errasse UMA questão de A1 por
- * distração ficaria preso no A1 mesmo gabaritando o resto do teste. A
- * exigência do topo não pode estreitar a porta de entrada.
- *
- * Então o topo ganha uma segunda condição, que só o topo tem: as seis
- * faixas vencidas E 28 dos 30. São duas questões de margem no teste todo.
- *
- * O PREÇO DISSO, para quem for mexer: com cinco questões por faixa, uma
- * única questão ambígua em qualquer lugar do teste impede o C2. Se um dia
- * ninguém chegar ao C2 e as respostas erradas se concentrarem sempre na
- * mesma questão, o problema é a questão — não este número.
+ * Não decide mais o nível, mas continua valendo por dois motivos: a tela
+ * mostra ao aluno onde ele caiu, e um perfil estranho — forte no C1 e fraco
+ * no B1 — é o jeito mais barato de descobrir que uma questão está mal
+ * escrita. Ver `levelPoints` e `levelTotal` no retorno.
  */
-export const MINIMO_GERAL: Record<Nivel, number> = {
-  A1: 0,
-  A2: 0,
-  B1: 0,
-  B2: 0,
-  C1: 0,
-  C2: 28,
-}
 
 export type Questao = {
   level: Nivel
@@ -385,14 +373,11 @@ export function calculateResult(
    * A exigência de cada degrau está em ACERTOS_PARA_O_NIVEL, e sobe com o
    * nível. Ver lá o porquê.
    */
+  // O nível é o mais alto cujo mínimo de acertos foi alcançado. Ver
+  // ACERTOS_MINIMOS para de onde vêm os números.
   let detectedLevel: Nivel = 'A1'
   for (const lv of NIVEIS) {
-    const precisa = Math.min(ACERTOS_PARA_O_NIVEL[lv], levelTotal[lv])
-    const venceuAFaixa = levelTotal[lv] > 0 && levelPoints[lv] >= precisa
-    // O topo pede as duas coisas. Ver MINIMO_GERAL.
-    const temOGeral = totalCorrect >= MINIMO_GERAL[lv]
-    if (venceuAFaixa && temOGeral) detectedLevel = lv
-    else break
+    if (totalCorrect >= ACERTOS_MINIMOS[lv]) detectedLevel = lv
   }
 
   const skillPcts: Record<string, number> = {}

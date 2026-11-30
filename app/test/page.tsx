@@ -9,7 +9,7 @@ import { CoursePicker } from '@/components/CoursePicker'
 import { origemGuardada } from '@/components/GuardaAOrigem'
 import {
   NOME_DO_NIVEL, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  ACERTOS_PARA_O_NIVEL, MINIMO_GERAL, NIVEIS, calculateResult, opcoesNaTela, revisar, type ItemRevisado,
+  ACERTOS_MINIMOS, NIVEIS, calculateResult, opcoesNaTela, revisar, type ItemRevisado,
 } from '@/lib/placement-test'
 
 // ── Level descriptions ────────────────────────────────────────────────────────
@@ -269,66 +269,42 @@ function TestPageInner() {
         </div>
 
         <div style={{ maxWidth: 560, margin: '0 auto', padding: '1.5rem 1.5rem 3rem' }}>
-          {/* Por que deu este nível, e não outro.
+          {/* Por que deu este nível.
               
-              Entrou junto com a régua nova. Antes a escada pedia 60% em
-              todas as faixas, e 23 de 30 devolviam C2 — ninguém perguntava
-              nada. Agora a exigência sobe com o nível, e a mesma pessoa sai
-              B2: sem esta tabela, ela só veria "77%" e "B2" lado a lado e
-              concluiria que a conta está errada.
+              A régua é a contagem de acertos, e a escala inteira fica à
+              vista: a pessoa vê onde caiu e quanto falta para o próximo.
+              Esconder isso seria pedir que ela confiasse num número.
               
-              Mostra as seis faixas, quantas a pessoa acertou em cada uma e
-              quantas precisava. A escada para na primeira que não fecha, e
-              isso fica à vista em vez de ser regra escondida. */}
+              O desempenho por faixa de dificuldade continua embaixo, como
+              diagnóstico — não é mais o que decide o nível. */}
           <div style={{ marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink3)', marginBottom: '.6rem' }}>
               <Icon name="target" size={14} /> {isEN ? 'Por que este nível' : 'Why this level'}
             </div>
             <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-              {NIVEIS.map(lv => {
-                const feitos = result.levelPoints[lv] ?? 0
-                const precisa = ACERTOS_PARA_O_NIVEL[lv]
-                const total = result.levelTotal[lv] ?? 0
-                const passou = feitos >= precisa
-                const alcancado = NIVEIS.indexOf(lv) <= NIVEIS.indexOf(result.level)
+              {NIVEIS.map((lv, i) => {
+                const de = ACERTOS_MINIMOS[lv]
+                const ate = i < NIVEIS.length - 1 ? ACERTOS_MINIMOS[NIVEIS[i + 1]] - 1 : TOTAL_DE_QUESTOES
+                const aqui = lv === result.level
                 return (
-                  <div key={lv} style={{ display: 'flex', alignItems: 'center', gap: '.7rem', padding: '.55rem .9rem', borderTop: lv === 'A1' ? 'none' : '1px solid var(--border)', opacity: alcancado ? 1 : .55 }}>
-                    <span style={{ flexShrink: 0, width: 28, fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 13.5, fontWeight: 700, color: alcancado ? 'var(--ink)' : 'var(--ink3)' }}>{lv}</span>
-                    <span style={{ flex: 1, minWidth: 0, display: 'flex', gap: 3 }} aria-hidden>
-                      {Array.from({ length: total }).map((_, i) => (
-                        <span key={i} style={{ width: 9, height: 9, borderRadius: '50%', background: i < feitos ? (passou ? 'var(--green)' : 'var(--note-ink)') : 'var(--border)' }} />
-                      ))}
+                  <div key={lv} style={{ display: 'flex', alignItems: 'center', gap: '.7rem', padding: '.5rem .9rem', borderTop: i === 0 ? 'none' : '1px solid var(--border)', background: aqui ? 'var(--ok-bg)' : 'transparent' }}>
+                    <span style={{ flexShrink: 0, width: 28, fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 13.5, fontWeight: 700, color: aqui ? 'var(--ok-ink)' : 'var(--ink3)' }}>{lv}</span>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: aqui ? 'var(--ok-ink)' : 'var(--ink3)', fontVariantNumeric: 'tabular-nums' }}>
+                      {de === ate ? de : `${de}–${ate}`} {isEN ? 'acertos' : 'correct'}
                     </span>
-                    <span style={{ flexShrink: 0, fontSize: 12, color: 'var(--ink3)', fontVariantNumeric: 'tabular-nums' }}>
-                      {feitos}/{total} · {isEN ? 'precisa' : 'needs'} {precisa}
-                    </span>
+                    {aqui && (
+                      <span style={{ flexShrink: 0, fontSize: 11.5, fontWeight: 700, color: 'var(--ok-ink)' }}>
+                        {isEN ? `você: ${result.totalCorrect}` : `you: ${result.totalCorrect}`}
+                      </span>
+                    )}
                   </div>
                 )
               })}
             </div>
-            {/* Quem vence TODAS as faixas e ainda assim não chega ao topo
-                precisa ouvir por quê: senão vê a tabela inteira cumprida e
-                um nível abaixo do esperado, e conclui que a conta quebrou.
-                Só aparece nesse caso — ver MINIMO_GERAL em placement-test. */}
-            {(() => {
-              const topo = NIVEIS[NIVEIS.length - 1]
-              const venceuTudo = NIVEIS.every(lv => (result.levelPoints[lv] ?? 0) >= ACERTOS_PARA_O_NIVEL[lv])
-              const faltouOGeral = venceuTudo && result.totalCorrect < MINIMO_GERAL[topo]
-              if (!faltouOGeral) return null
-              return (
-                <div style={{ marginTop: '.6rem', background: 'var(--note-bg)', border: '1px solid var(--note-border)', borderRadius: 10, padding: '.7rem .85rem' }}>
-                  <p style={{ margin: 0, fontSize: 12.5, color: 'var(--note-ink)', lineHeight: 1.55 }}>
-                    {isEN
-                      ? `Você venceu as seis faixas — o ${topo} pede ainda ${MINIMO_GERAL[topo]} acertos no teste inteiro, e você fez ${result.totalCorrect}. É o último nível da escala: ele pede quase tudo.`
-                      : `You cleared all six bands — ${topo} also asks for ${MINIMO_GERAL[topo]} correct answers across the whole test, and you got ${result.totalCorrect}. It is the top of the scale, so it asks for nearly everything.`}
-                  </p>
-                </div>
-              )
-            })()}
             <p style={{ fontSize: 12, color: 'var(--ink3)', lineHeight: 1.5, margin: '.5rem 0 0' }}>
               {isEN
-                ? 'O nível sobe enquanto cada faixa é vencida, e para na primeira que não é. Quanto mais alto o nível, mais acertos ele pede — porque colocar alguém acima do que ele entende é pior do que colocar abaixo.'
-                : 'Your level climbs while each band is cleared and stops at the first one that is not. Higher levels ask for more — placing someone above what they understand is worse than placing them below.'}
+                ? 'Cada nível tem cinco questões, e são quatro alternativas: quem responde ao acaso acerta umas sete. Por isso o A1 vai até 12 — abaixo disso não dá para afirmar nada.'
+                : 'Each level has five questions and four options, so answering at random gets about seven right. That is why A1 reaches 12 — below that, nothing can be claimed.'}
             </p>
           </div>
 
