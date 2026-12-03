@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { negarSeNaoForOAluno } from '@/lib/student-guard'
+import { unidadeExiste } from '@/lib/unidades'
 
 /**
  * O progresso de um aluno: marcar unidade feita, e ler o que já foi feito.
@@ -14,8 +15,22 @@ import { negarSeNaoForOAluno } from '@/lib/student-guard'
 export async function POST(req: NextRequest) {
   try {
     const { studentId, moduleId, unitIndex } = await req.json()
-    if (!studentId || !moduleId || unitIndex === undefined) {
+    if (typeof studentId !== 'string' || !studentId) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+    }
+
+    /**
+     * E A UNIDADE TEM DE EXISTIR.
+     *
+     * Antes bastava `moduleId` não ser vazio e `unitIndex` não ser
+     * `undefined`. Um `curl` com um id de sessenta mil caracteres e a unidade
+     * 999999 criava linha, e esta tabela tem índice único nesses campos: o
+     * lixo entra, fica, e volta em toda leitura de progresso daquele aluno.
+     * Como `concluidosNa` conta unidades por módulo, unidade inventada mexe
+     * no mapa que a pessoa usa para saber onde parou.
+     */
+    if (!unidadeExiste(moduleId, unitIndex)) {
+      return NextResponse.json({ error: 'Esta unidade não existe.' }, { status: 400 })
     }
 
     const negado = await negarSeNaoForOAluno(req, studentId)

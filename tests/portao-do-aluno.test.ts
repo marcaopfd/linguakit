@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import { podeAgirComo } from '@/lib/student-auth'
+import { semComentarios } from './sem-comentarios'
 
 /**
  * Uma régua só para agir como o aluno.
@@ -29,14 +30,6 @@ function arquivosDeRota(dir: string): string[] {
     else if (nome === 'route.ts') achados.push(caminho)
   }
   return achados
-}
-
-function semComentarios(texto: string): string {
-  return texto
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .filter(l => !l.trim().startsWith('//'))
-    .join('\n')
 }
 
 /**

@@ -3,6 +3,7 @@ import { prisma, withDb } from '@/lib/db'
 import { firstSchedule } from '@/lib/review'
 import { requireTeacher } from '@/lib/auth'
 import { negarSeNaoForOAluno } from '@/lib/student-guard'
+import { unidadeExiste } from '@/lib/unidades'
 
 const MAX_TEXT = 500
 
@@ -24,8 +25,16 @@ export async function POST(req: NextRequest) {
     // só o GET era guardado: qualquer um com o link podia escrever respostas
     // no histórico alheio — que é o que alimenta "seus erros" e a fila de
     // revisão, ou seja, dava para envenenar o estudo de outra pessoa.
-    if (!studentId || !moduleId || typeof unitIndex !== 'number' || !itemKey) {
+    if (typeof studentId !== 'string' || !studentId || typeof itemKey !== 'string' || !itemKey) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+    }
+
+    // A unidade tem de existir, pelo mesmo motivo de /api/progress: o par
+    // (módulo, unidade) tem índice único aqui e em ReviewItem, então par
+    // inventado é linha permanente — e ReviewItem é a FILA DE REVISÃO, que a
+    // pessoa vê como "seus erros".
+    if (!unidadeExiste(moduleId, unitIndex)) {
+      return NextResponse.json({ error: 'Esta unidade não existe.' }, { status: 400 })
     }
 
     const negado = await negarSeNaoForOAluno(req, studentId)

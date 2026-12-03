@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { callerKey, isLockedOut, noteFailure, noteSuccess } from '@/lib/rate-limit'
 import { codigoConfere, gerarCodigo, hashDoCodigo, pareceCodigo } from '@/lib/recovery'
+import { RECADO_DA_SENHA_NOVA, senhaServe } from '@/lib/senha'
 import { hashPassword, isValidEmail, normaliseEmail, setStudentCookie } from '@/lib/student-auth'
 
 /**
@@ -35,8 +36,8 @@ export async function POST(req: NextRequest) {
   const senha = typeof corpo.senha === 'string' ? corpo.senha : ''
 
   if (!isValidEmail(email)) return NextResponse.json(MESMA_RESPOSTA, { status: 401 })
-  if (senha.length < 8) {
-    return NextResponse.json({ error: 'A nova senha precisa ter pelo menos 8 caracteres.' }, { status: 400 })
+  if (!senhaServe(senha)) {
+    return NextResponse.json({ error: RECADO_DA_SENHA_NOVA }, { status: 400 })
   }
 
   const chave = callerKey(req, 'recuperar-senha')

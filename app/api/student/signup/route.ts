@@ -4,21 +4,28 @@ import { prisma, withDb } from '@/lib/db'
 import { aplicarPagamentoPendente } from '@/lib/pagamento'
 import { callerKey, noteAccountCreated, tooManyAccounts } from '@/lib/rate-limit'
 import { gerarCodigo, hashDoCodigo } from '@/lib/recovery'
+import { limparNome } from '@/lib/nome'
 import { normalizar } from '@/lib/origem'
+import { RECADO_DA_SENHA, senhaServe } from '@/lib/senha'
 import { hashPassword, isValidEmail, normaliseEmail, setStudentCookie } from '@/lib/student-auth'
 
 export async function POST(req: NextRequest) {
   try {
     const { name, email, password, course, newsletter, origem } = await req.json()
 
-    if (!name?.trim()) return NextResponse.json({ error: 'Informe o seu nome.' }, { status: 400 })
+    // `limparNome` é a mesma régua da tela de Conta: corta em 60 caracteres
+    // em vez de recusar, e junta espaço colado de fora. Antes era `name.trim()`
+    // solto, ou seja, nome de qualquer tamanho entrava no banco pelo cadastro
+    // e só a TROCA de nome tinha limite — a porta aberta era a de entrada.
+    const nome = limparNome(name)
+    if (!nome) return NextResponse.json({ error: 'Informe o seu nome.' }, { status: 400 })
 
     // Normalise before validating: a trailing space the user never sees should
     // not come back as "e-mail inválido".
     const cleanEmail = typeof email === 'string' ? normaliseEmail(email) : ''
     if (!isValidEmail(cleanEmail)) return NextResponse.json({ error: 'E-mail inválido.' }, { status: 400 })
-    if (!password || password.length < 8) {
-      return NextResponse.json({ error: 'A senha precisa ter pelo menos 8 caracteres.' }, { status: 400 })
+    if (!senhaServe(password)) {
+      return NextResponse.json({ error: RECADO_DA_SENHA }, { status: 400 })
     }
     if (course !== 'pt' && course !== 'en') {
       return NextResponse.json({ error: 'Escolha um curso.' }, { status: 400 })
@@ -39,7 +46,7 @@ export async function POST(req: NextRequest) {
 
     const student = await withDb(() => prisma.student.create({
       data: {
-        name: name.trim(),
+        name: nome,
         email: cleanEmail,
         password: hashPassword(password),
         course,

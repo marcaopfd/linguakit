@@ -178,6 +178,16 @@ export function normaliseEmail(email: string): string {
   return email.trim().toLowerCase()
 }
 
+/**
+ * O teto da RFC 5321 para um endereço de e-mail.
+ *
+ * A expressão sozinha aceitava endereço de qualquer tamanho — "a" repetido
+ * dez mil vezes, arroba, "b.com" passava. E este campo é ÚNICO no banco e
+ * entra em toda busca de conta e em todo casamento de aviso de pagamento.
+ */
+export const LIMITE_DO_EMAIL = 254
+
 export function isValidEmail(email: string): boolean {
+  if (email.length > LIMITE_DO_EMAIL) return false
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { callerKey, isLockedOut, noteFailure, noteSuccess } from '@/lib/rate-limit'
 import { gerarCodigo, hashDoCodigo } from '@/lib/recovery'
+import { LIMITE_DA_SENHA } from '@/lib/senha'
 import { podeAgirComo, sessaoDoAluno, verifyPassword } from '@/lib/student-auth'
 
 /**
@@ -55,7 +56,9 @@ export async function POST(req: NextRequest) {
       temSenha: true,
       geracaoAtual: student.sessionVersion,
     })
-    const senhaConfere = typeof senha === 'string' && verifyPassword(senha, student.password)
+    const senhaConfere = typeof senha === 'string'
+      && senha.length <= LIMITE_DA_SENHA
+      && verifyPassword(senha, student.password)
     if (!temSessao && !senhaConfere) {
       await noteFailure(chave)
       return NextResponse.json({ error: 'Senha incorreta.' }, { status: 401 })

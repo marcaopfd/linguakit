@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
+import { semComentarios } from './sem-comentarios'
 
 /**
  * O conteúdo pago não pode voltar para o navegador.
@@ -87,18 +88,6 @@ describe('os módulos pagos estão marcados como de servidor', () => {
     })
   }
 })
-
-/**
- * Sem os comentários.
- *
- * A primeira versão deste teste leu o arquivo inteiro e acusou
- * `lib/musicas/resumo.ts` de expor `perguntas` — a palavra estava no
- * comentário que EXPLICA por que as perguntas não entram ali. Teste que lê
- * prosa não mede código.
- */
-function semComentarios(texto: string): string {
-  return texto.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
-}
 
 describe('a vitrine não carrega o que se paga para ler', () => {
   it('o resumo da trilha não traz os blocos da lição', () => {

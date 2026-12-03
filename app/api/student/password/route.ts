@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { callerKey, isLockedOut, noteFailure, noteSuccess } from '@/lib/rate-limit'
+import { LIMITE_DA_SENHA, RECADO_DA_SENHA_NOVA, senhaServe } from '@/lib/senha'
 import { hashPassword, podeAgirComo, sessaoDoAluno, setStudentCookie, verifyPassword } from '@/lib/student-auth'
 
 /**
@@ -24,8 +25,8 @@ export async function POST(req: NextRequest) {
   if (typeof studentId !== 'string' || !studentId) {
     return NextResponse.json({ error: 'Falta o aluno.' }, { status: 400 })
   }
-  if (typeof nova !== 'string' || nova.length < 8) {
-    return NextResponse.json({ error: 'A nova senha precisa ter pelo menos 8 caracteres.' }, { status: 400 })
+  if (!senhaServe(nova)) {
+    return NextResponse.json({ error: RECADO_DA_SENHA_NOVA }, { status: 400 })
   }
 
   const chave = callerKey(req, 'troca-senha')
@@ -49,7 +50,12 @@ export async function POST(req: NextRequest) {
       temSenha: true,
       geracaoAtual: student.sessionVersion,
     })
-    const senhaConfere = typeof atual === 'string' && verifyPassword(atual, student.password)
+    // O teto vale também para a senha ATUAL: `verifyPassword` roda
+    // `scryptSync`, que é síncrono, e derivar hash de alguns megabytes para
+    // depois dizer "incorreta" é o servidor parado de graça.
+    const senhaConfere = typeof atual === 'string'
+      && atual.length <= LIMITE_DA_SENHA
+      && verifyPassword(atual, student.password)
 
     /**
      * QUEM JÁ TEM SENHA PRECISA DIZÊ-LA, mesmo com a sessão na mão.

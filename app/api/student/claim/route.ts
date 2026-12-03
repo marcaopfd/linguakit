@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { prisma, withDb } from '@/lib/db'
 import { aplicarPagamentoPendente } from '@/lib/pagamento'
 import { gerarCodigo, hashDoCodigo } from '@/lib/recovery'
+import { RECADO_DA_SENHA, senhaServe } from '@/lib/senha'
 import { hashPassword, isValidEmail, normaliseEmail, setStudentCookie } from '@/lib/student-auth'
 
 /**
@@ -26,8 +27,8 @@ export async function POST(req: NextRequest) {
     if (!isValidEmail(cleanEmail)) {
       return NextResponse.json({ error: 'E-mail inválido.' }, { status: 400 })
     }
-    if (!password || password.length < 8) {
-      return NextResponse.json({ error: 'A senha precisa ter pelo menos 8 caracteres.' }, { status: 400 })
+    if (!senhaServe(password)) {
+      return NextResponse.json({ error: RECADO_DA_SENHA }, { status: 400 })
     }
 
     const student = await withDb(() => prisma.student.findUnique({
