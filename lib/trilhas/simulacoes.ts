@@ -451,7 +451,7 @@ export const SIMULACOES: Simulacao[] = [
     placar: 'preco',
     precoInicial: 850,
     precoMinimo: 760,
-    meta: 790,
+    meta: 780,
     moeda: 'euros',
     turnos: [
       {
@@ -585,7 +585,7 @@ export const SIMULACOES: Simulacao[] = [
       },
       {
         fala: "It's a busy kitchen. Friday night we do two hundred covers. When could you start?",
-        falaPt: 'É uma cozinha movimentada. Sexta à noite fazemos duzentos cobertos. Quando poderia começar?',
+        falaPt: 'É uma cozinha movimentada. Sexta à noite fazemos duzentas refeições. Quando poderia começar?',
         opcoes: [
           {
             en: "I'm available to start straight away, and I have full working rights here.",

@@ -25,7 +25,7 @@ export const LICOES_PRIMEIROS_DIAS: Licao[] = [
           { en: "I'd like to open a bank account.", pt: 'Queria abrir uma conta no banco.' },
           { en: 'What documents do I need?', pt: 'Quais documentos eu preciso?' },
           { en: 'I have proof of address here.', pt: 'Tenho o comprovante de endereço aqui.', armadilha: '"Proof of address" é o documento que prova onde você mora — conta de luz, contrato ou carta do banco. Pedem em tudo.' },
-          { en: "I don't have a proof of address yet.", pt: 'Ainda não tenho comprovante de endereço.' },
+          { en: "I don't have proof of address yet.", pt: 'Ainda não tenho comprovante de endereço.' },
           { en: 'Is there a monthly fee?', pt: 'Tem taxa mensal?' },
           { en: 'I need a pay-as-you-go SIM card.', pt: 'Preciso de um chip pré-pago.', armadilha: '"Pay as you go" é pré-pago e "contract" é plano com fatura. Pedir "prepaid" se entende, mas ninguém fala assim.' },
           { en: 'How long will the card take to arrive?', pt: 'Quanto tempo o cartão demora para chegar?' },

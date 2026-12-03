@@ -1013,7 +1013,7 @@ export const CONTEUDO: Record<string, ConteudoMusica> = {
     tema: 'Gente desejando o mal e as coisas dando certo de todo jeito. O clipe é o motivo de ela estar aqui: Drake pegou o orçamento do vídeo, quase um milhão de dólares, e distribuiu para pessoas de verdade — escola, mercado, abrigo. A tela é uma aula de agradecimento em inglês.',
     aviso: 'Palavrão pontual.',
     vocabulario: [
-      { en: 'to wish someone bad', pt: 'desejar o mal a alguém' },
+      { en: 'to wish bad on someone', pt: 'desejar o mal a alguém' },
       { en: "I got your back.", pt: 'Pode contar comigo.', nota: 'Literalmente "cuido das suas costas".' },
       { en: 'Thank you so much.', pt: 'Muito obrigado.', nota: 'O clipe está cheio disso. Ouça como as pessoas respondem.' },
     ],
@@ -1116,7 +1116,7 @@ export const CONTEUDO: Record<string, ConteudoMusica> = {
       },
     ],
     tarefas: [
-      'Escreva cinco comparativos: strong, fast, big, beautiful, difficult. Dois levam "-er", três levam "more" — descubra quais.',
+      'Escreva cinco comparativos: strong, fast, big, beautiful, difficult. Três levam "-er", dois levam "more" — descubra quais.',
       'Em português: a frase do refrão é verdade na sua experiência? Escreva duas linhas.',
     ],
   },
