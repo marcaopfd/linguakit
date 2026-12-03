@@ -262,9 +262,52 @@ function dealIntoRounds(items: DrillItem[]): DrillItem[] {
  * Drops punctuation and case. What is never the point of the exercise: the
  * full stop at the end of a translation, the quotes, the double space.
  */
+/**
+ * As contrações do inglês, abertas ANTES de o apóstrofo cair.
+ *
+ * A ordem importa e é a razão de esta lista existir em vez de uma troca
+ * simples: se o apóstrofo saísse primeiro, "we're" viraria "were" — que é uma
+ * palavra de verdade, no passado — e abrir "were" para "we are" estragaria
+ * toda frase no passado. Abrindo com o apóstrofo ainda na mão, "we're" vira
+ * "we are" e "were" fica quieto.
+ *
+ * Ambiguidade não atrapalha: "he's" pode ser "he is" ou "he has", mas os dois
+ * lados da comparação passam pela mesma régua, então o par continua casando.
+ */
+const CONTRACOES: [RegExp, string][] = [
+  [/\bcannot\b/g, 'can not'],
+  [/\b(i|you|he|she|it|we|they|that|this|there|here|what|where|who|how|when|why)['’]re\b/g, '$1 are'],
+  [/\bi['’]m\b/g, 'i am'],
+  [/\b(he|she|it|that|this|there|here|what|where|who|how|when|why|let)['’]s\b/g, '$1 is'],
+  [/\b(i|you|we|they)['’]ve\b/g, '$1 have'],
+  [/\b(i|you|he|she|it|we|they|that|there)['’]ll\b/g, '$1 will'],
+  [/\b(i|you|he|she|it|we|they)['’]d\b/g, '$1 would'],
+  [/\bwon['’]t\b/g, 'will not'],
+  [/\bcan['’]t\b/g, 'can not'],
+  [/\bshan['’]t\b/g, 'shall not'],
+  [/\b(do|does|did|is|are|was|were|have|has|had|could|would|should|must|might|need|ought)n['’]t\b/g, '$1 not'],
+]
+
+/** Abre as contrações de um texto já em minúsculas. */
+function abrirContracoes(texto: string): string {
+  let fora = texto
+  for (const [de, para] of CONTRACOES) fora = fora.replace(de, para)
+  // "let's" vira "let is" na regra acima; o certo é "let us".
+  return fora.replace(/\blet is\b/g, 'let us')
+}
+
 function aparar(text: string): string {
   return text
     .toLowerCase()
+    /**
+     * O APÓSTROFO SAI, não vira espaço.
+     *
+     * Era o segundo defeito: ele caía na regra geral de pontuação, que troca
+     * por espaço, então "I'm" virava "i m" e "Im" virava "im" — e quem
+     * digitasse sem apóstrofo, que é o normal num teclado de celular, era
+     * reprovado. Eram 74 respostas digitadas do curso e das trilhas.
+     */
+    .replace(/['’`´]/g, '')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -297,10 +340,43 @@ export function conferirTexto(
   given: string,
   expected: string,
   tambemAceita?: readonly string[],
+  opcoes: { contracoes?: boolean } = {},
 ): Conferencia {
+  /**
+   * `contracoes: false` é para o DITADO, e só para ele.
+   *
+   * Em tradução e em "escreva em inglês", "I would like a coffee" é inglês
+   * correto e recusá-lo é reprovar quem acertou — eram 58 respostas. Mas o
+   * ditado pede "escreva o que você ouviu", e ouvir "I'd" e escrever "I
+   * would" é exatamente a diferença que o exercício treina. Aceitar as duas
+   * ali apagaria o único lugar onde a contração é a matéria.
+   *
+   * O apóstrofo continua perdoado nos dois casos: digitar "Id" por "I'd" é o
+   * teclado, não o ouvido.
+   */
+  /**
+   * AS DUAS FORMAS DE CADA LADO, e não só a aberta — foi o erro que escrevi
+   * primeiro. Abrindo só a contração, "I'd like" virava "i would like" e quem
+   * digitasse "Id like", sem apóstrofo, deixava de casar: o lado dele não tem
+   * apóstrofo nenhum para abrir. Guardando as duas formas, "Id" casa pela
+   * fechada e "I would" casa pela aberta.
+   */
+  const formas = (texto: string, normalizar: (t: string) => string): string[] => {
+    const base = texto.toLowerCase()
+    const fechada = normalizar(base)
+    if (opcoes.contracoes === false) return [fechada]
+    const aberta = normalizar(abrirContracoes(base))
+    return aberta === fechada ? [fechada] : [fechada, aberta]
+  }
+
   const candidatos = [expected, ...(tambemAceita ?? [])]
-  if (candidatos.some(c => aparar(given) === aparar(c))) return 'exato'
-  if (candidatos.some(c => loosen(given) === loosen(c))) return 'sem-acento'
+  const casa = (normalizar: (t: string) => string) => {
+    const meu = new Set(formas(given, normalizar))
+    return candidatos.some(c => formas(c, normalizar).some(f => meu.has(f)))
+  }
+
+  if (casa(aparar)) return 'exato'
+  if (casa(loosen)) return 'sem-acento'
   return 'errado'
 }
 
@@ -312,7 +388,11 @@ export function isCorrect(item: DrillItem, given: string | number | null): boole
 
   if (typeof given !== 'string') return false
 
-  return conferirTexto(given, item.expected, item.tambemAceita) !== 'errado'
+  // `audio.isQuestion` é o ditado: ali o áudio É a pergunta, e a contração
+  // que se ouviu é a matéria. Ver `conferirTexto`.
+  return conferirTexto(given, item.expected, item.tambemAceita, {
+    contracoes: !item.audio?.isQuestion,
+  }) !== 'errado'
 }
 
 /**

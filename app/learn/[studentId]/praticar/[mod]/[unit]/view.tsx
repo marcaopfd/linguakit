@@ -371,7 +371,10 @@ export function PracticeView({
               {/* Aceitar a resposta sem acento e não dizer nada ensinaria a
                   escrever sem acento. A resposta vale; a grafia aparece. */}
               {right && !item.options && typeof typed === 'string' && typed.trim() &&
-                conferirTexto(typed, item.expected, item.tambemAceita) === 'sem-acento' && (
+                conferirTexto(typed, item.expected, item.tambemAceita,
+                  // A MESMA régua de `isCorrect`: sem isto, um item podia ser
+                  // dado como errado e a tela não mostrar a grafia certa.
+                  { contracoes: !item.audio?.isQuestion }) === 'sem-acento' && (
                 <span style={{ display: 'block', fontWeight: 400, fontSize: 13, color: 'var(--ink3)', marginTop: '.2rem' }}>
                   {t.spellingIs(item.expected)}
                 </span>
