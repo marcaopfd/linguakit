@@ -75,6 +75,27 @@ export function DailyWordView({
     let saved: Saved | null = null
     try { saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null') } catch { saved = null }
 
+    /*
+     * A SEQUÊNCIA SOBREVIVE À TROCA DE IDIOMA DA PALAVRA.
+     *
+     * A palavra era portuguesa para todo mundo, então quem estuda inglês
+     * jogava e guardava sob `lk_word_pt`. Agora joga em inglês, que é outra
+     * chave — e a sequência de dias, que é a única coisa que as pessoas
+     * cuidam neste jogo, iria a zero sem ninguém entender por quê.
+     *
+     * Então a sequência (e o último dia ganho) atravessa uma vez, gravada já
+     * na chave nova. Os chutes não atravessam: eram de outra palavra. O
+     * `day` vazio garante que nenhum tabuleiro antigo seja restaurado.
+     */
+    if (!saved && course === 'en') {
+      let antigo: Saved | null = null
+      try { antigo = JSON.parse(localStorage.getItem('lk_word_pt') ?? 'null') } catch { antigo = null }
+      if (antigo && antigo.streak > 0) {
+        saved = { day: '', guesses: [], streak: antigo.streak, lastWon: antigo.lastWon }
+        try { localStorage.setItem(storageKey, JSON.stringify(saved)) } catch { /* janela privada */ }
+      }
+    }
+
     if (saved?.day === dayKey) {
       setGuesses(saved.guesses)
       Promise.all(saved.guesses.map(g => scoreAction(course, g)))

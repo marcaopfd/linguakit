@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
-import { accentTag } from '@/lib/accents'
+import { accentTag, courseLang } from '@/lib/accents'
 import { bandOfTheDay, dayKey } from '@/lib/daily-word'
 import { prisma, withDb } from '@/lib/db'
 import { revealAnswerAction, scoreGuessAction } from './actions'
@@ -31,28 +31,41 @@ export default async function DailyWordPage({
   const course = student.course ?? student.testResult?.course
 
   /*
-   * The word is Portuguese for everybody, whichever course they are on.
+   * A PALAVRA DO DIA É NO IDIOMA DO CURSO.
    *
-   * It does not follow the course the way the lessons do: one word a day for
-   * the whole site means a Brazilian and the American they are studying with
-   * are stuck on the same five letters, which is the part people talk about.
-   * `wordOfTheDay` still takes a course and the English list is still there,
-   * so this is one argument away from being a choice if it should be.
+   * Antes era portuguesa para todo mundo, com um argumento que soava bem: uma
+   * palavra por dia para o site inteiro deixa o brasileiro e o americano
+   * presos nas mesmas cinco letras, e é disso que as pessoas conversam.
    *
-   * The interface stays in the learner's own language — that is `lang`, which
-   * `uiStrings` flips. `speakLang` is separate because the answer is read
-   * aloud, and a Portuguese word in an American voice is no use to anyone.
+   * Só que a conta não fechava para quem paga. Quem estuda inglês abria a
+   * Palavra do Dia e jogava em português — gastava cinco minutos por dia na
+   * língua que já fala. A lista inglesa estava escrita, pronta, e nunca
+   * aparecia para ninguém: quatrocentas e quarenta e cinco palavras de
+   * código morto.
+   *
+   * O curso do aluno decide tudo, e de uma vez, para que nada saia de passo:
+   * a lista da palavra, a voz que a lê e o idioma do significado.
+   *
+   * A interface continua na língua do aluno: `lang` é a língua ENSINADA, e
+   * `uiStrings` inverte para chegar na que o aluno lê. `speakLang` é a língua
+   * em que a palavra está escrita — as duas agora dão no mesmo tag, e dão de
+   * propósito, porque é exatamente isso que "a palavra segue o curso"
+   * significa. Os dois nomes continuam porque querem dizer coisas diferentes:
+   * se um dia a palavra voltar a não seguir o curso, é aqui que elas se
+   * separam de novo.
    */
+  const tag = accentTag(course, student.accent)
+
   return (
     <DailyWordView
       studentId={studentId}
       dayKey={dayKey()}
       band={bandOfTheDay()}
-      course="pt"
+      course={courseLang(course)}
       scoreAction={scoreGuessAction}
       revealAction={revealAnswerAction}
-      lang={accentTag(course, student.accent)}
-      speakLang={accentTag('pt', student.accent)}
+      lang={tag}
+      speakLang={tag}
       comNav={course === 'en'}
     />
   )

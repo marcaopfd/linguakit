@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EN_MODULES } from '@/lib/curriculum-en'
+import { EN_EASY, EN_HARD, EN_MEDIUM } from '@/lib/word-list-en'
 import type { Unit } from '@/lib/curriculum'
 
 /**
@@ -82,5 +83,34 @@ describe('o inglês do curso é britânico', () => {
     const texto = inglesDaUnidade(socio).join(' ')
     expect(texto).toMatch(/\belevator\b/i)
     expect(texto).toMatch(/\bapartment\b/i)
+  })
+})
+
+describe('a Palavra do Dia obedece à mesma régua', () => {
+  it('não usa como RESPOSTA uma grafia que o curso corrige', () => {
+    /*
+     * Esta lista era código morto: a Palavra do Dia era portuguesa para todo
+     * mundo, e ninguém nunca digitou uma resposta inglesa. Agora digita, e a
+     * comparação é letra a letra — o aluno que aprendeu "colour" na unidade
+     * não pode ser obrigado a acertar "color" no jogo da mesma tela.
+     *
+     * A forma britânica tem seis letras, então não havia como trocar: color,
+     * honor, ardor, arbor, furor e truck saíram das respostas. Continuam
+     * valendo como chute, que é outra lista (lib/word-dictionary-en.ts).
+     */
+    const respostas = [...EN_EASY, ...EN_MEDIUM, ...EN_HARD]
+    const achados = respostas
+      .filter(w => w in AMERICANO)
+      .map(w => `"${w}" é a forma americana de "${AMERICANO[w]}"`)
+    expect(achados, `\n${achados.join('\n')}\n`).toEqual([])
+  })
+
+  it('também não usa as terminações -or que o britânico escreve -our', () => {
+    // Estas não entram no mapa de cima porque a forma britânica tem seis
+    // letras e jamais poderia aparecer no currículo como par de cinco.
+    const SO_AMERICANAS = ['ardor', 'arbor', 'honor', 'furor', 'labor', 'rigor', 'valor']
+    const respostas = new Set<string>([...EN_EASY, ...EN_MEDIUM, ...EN_HARD])
+    const achados = SO_AMERICANAS.filter(w => respostas.has(w))
+    expect(achados, achados.join(', ')).toEqual([])
   })
 })

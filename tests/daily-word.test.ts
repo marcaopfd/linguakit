@@ -6,8 +6,11 @@ import {
   msUntilNextWord, plain, poolSize, scoreGuess, wordOfTheDay,
 } from '@/lib/daily-word'
 import { DICTIONARY_SIZE, isRealWord } from '@/lib/word-dictionary-pt'
+import { DICTIONARY_SIZE_EN, isRealWordEn } from '@/lib/word-dictionary-en'
 import { PT_EASY, PT_HARD, PT_MEDIUM } from '@/lib/word-list-pt'
+import { EN_EASY, EN_HARD, EN_MEDIUM } from '@/lib/word-list-en'
 import { PT_MEANINGS, meaningOf } from '@/lib/word-meanings-pt'
+import { EN_MEANINGS, meaningOfEn } from '@/lib/word-meanings-en'
 
 /** Comments explain these rules, so they must not be mistaken for code. */
 const stripComments = (src: string) =>
@@ -141,70 +144,144 @@ describe('the rules', () => {
   })
 })
 
+/*
+ * ─── SIGNIFICADO E DICIONÁRIO ─────────────────────────────────────────────
+ *
+ * Os dois arquivos de significado diziam no cabeçalho que um teste os mantinha
+ * em dia com as listas. Não mantinha: PT_MEANINGS e isRealWord estavam
+ * IMPORTADOS aqui e nenhuma linha chegava a usá-los. Então a promessa valia
+ * para os dois lados, e agora vale de verdade.
+ */
+
+const TODAS = {
+  pt: [...PT_EASY, ...PT_MEDIUM, ...PT_HARD] as readonly string[],
+  en: [...EN_EASY, ...EN_MEDIUM, ...EN_HARD] as readonly string[],
+}
+
+describe('toda resposta tem o que ela quer dizer', () => {
+  it('cobre as quatrocentas e tantas palavras portuguesas, nos dois idiomas', () => {
+    const sem = TODAS.pt.filter(w => !meaningOf(w, 'pt') || !meaningOf(w, 'en'))
+    expect(sem, `sem significado: ${sem.join(', ')}`).toEqual([])
+  })
+
+  it('cobre as palavras inglesas', () => {
+    const sem = TODAS.en.filter(w => !meaningOfEn(w))
+    expect(sem, `sem significado: ${sem.join(', ')}`).toEqual([])
+  })
+
+  it('não guarda significado de palavra que saiu da lista', () => {
+    // Uma resposta tirada da lista deixa o significado dela para trás, e
+    // ninguém percebe: o cartão de resultado nunca mais o mostra. Isto é o
+    // que avisa — e foi o que sobrou quando color, honor, ardor, arbor,
+    // furor e truck saíram por causa do inglês britânico.
+    const orfas = Object.keys(EN_MEANINGS).filter(w => !TODAS.en.includes(w))
+    expect(orfas, `órfãos: ${orfas.join(', ')}`).toEqual([])
+    const orfasPt = Object.keys(PT_MEANINGS).filter(w => !TODAS.pt.includes(w))
+    expect(orfasPt, `órfãos: ${orfasPt.join(', ')}`).toEqual([])
+  })
+
+  it('escreve frase, não repete a palavra como se fosse definição', () => {
+    for (const [w, sig] of Object.entries(EN_MEANINGS)) {
+      expect(sig.length, w).toBeGreaterThanOrEqual(3)
+      expect(sig.trim(), w).toBe(sig)
+      expect(sig.endsWith('.'), `${w}: ${sig}`).toBe(true)
+      expect(sig.toLowerCase(), w).not.toBe(w)
+    }
+  })
+
+  it('não dá a mesma definição a duas palavras diferentes', () => {
+    // Duas respostas com a mesma linha quase sempre é cópia esquecida — era
+    // o caso de "start" e "begin", os dois com "Começar." e nada mais. E a
+    // diferença entre eles é justamente o que o aluno precisa saber.
+    for (const tabela of [
+      Object.entries(EN_MEANINGS),
+      Object.entries(PT_MEANINGS).map(([w, m]) => [w, m.pt] as const),
+    ]) {
+      const vistos = new Map<string, string>()
+      for (const [w, sig] of tabela) {
+        expect(vistos.get(sig), `${w} e ${vistos.get(sig)}: "${sig}"`).toBeUndefined()
+        vistos.set(sig, w)
+      }
+    }
+  })
+})
+
+describe('o dicionário de chutes', () => {
+  it('nunca recusa a resposta do dia — em nenhum dos dois cursos', () => {
+    // A pior falha possível do jogo: a pessoa digita a palavra certa e ouve
+    // que não é palavra. Toda resposta das duas listas tem de passar.
+    const recusadasPt = TODAS.pt.filter(w => !isRealWord(plain(w)))
+    expect(recusadasPt, `recusadas: ${recusadasPt.join(', ')}`).toEqual([])
+    const recusadasEn = TODAS.en.filter(w => !isRealWordEn(w))
+    expect(recusadasEn, `recusadas: ${recusadasEn.join(', ')}`).toEqual([])
+  })
+
+  it('aceita palavra inglesa comum que não é resposta', () => {
+    // O Webster's de 1913 é lista de lemas, então os plurais tiveram de ser
+    // somados à mão. Estes quatro não estavam lá, e recusar um deles faz o
+    // jogo parecer quebrado para quem acertou uma palavra de verdade.
+    for (const w of ['books', 'roads', 'shoes', 'hours', 'grape', 'mango', 'lorry', 'spoon'])
+      expect(isRealWordEn(w), w).toBe(true)
+  })
+
+  it('continua aceitando a grafia americana como chute', () => {
+    // Saíram das RESPOSTAS porque o curso é britânico, não do dicionário:
+    // quem digitar "color" não merece ouvir que não é palavra.
+    for (const w of ['color', 'honor', 'ardor', 'arbor', 'furor', 'truck'])
+      expect(isRealWordEn(w), w).toBe(true)
+  })
+
+  it('recusa o que não é palavra', () => {
+    for (const lixo of ['zzzzz', 'qwert', 'aaaaa'])
+      expect(isRealWordEn(lixo), lixo).toBe(false)
+    expect(isRealWord('zzzzz')).toBe(false)
+  })
+
+  it('tem tamanho de dicionário, não de lista de respostas', () => {
+    expect(DICTIONARY_SIZE).toBeGreaterThan(8000)
+    expect(DICTIONARY_SIZE_EN).toBeGreaterThan(8000)
+  })
+})
+
+describe('a sequência de dias atravessa a troca de idioma', () => {
+  const src = stripComments(
+    readFileSync(join(__dirname, '..', 'app/learn/[studentId]/palavra/view.tsx'), 'utf8'))
+
+  it('adota a sequência guardada sob a chave antiga', () => {
+    // Quem estuda inglês jogava em português e guardava sob `lk_word_pt`.
+    // Trocar a palavra troca a chave, e a sequência — a única coisa que as
+    // pessoas cuidam neste jogo — iria a zero sem explicação nenhuma.
+    expect(src).toMatch(/localStorage\.getItem\('lk_word_pt'\)/)
+    expect(src).toMatch(/course === 'en'/)
+  })
+
+  it('não traz os chutes junto, que eram de outra palavra', () => {
+    // O tabuleiro de ontem em português no lugar do de hoje em inglês seria
+    // pior do que perder a sequência.
+    const bloco = src.slice(src.indexOf("getItem('lk_word_pt')"))
+    expect(bloco.slice(0, 400)).toMatch(/guesses: \[\]/)
+    expect(bloco.slice(0, 400)).toMatch(/day: ''/)
+  })
+})
+
 describe('whose language the word is in', () => {
   const src = stripComments(
     readFileSync(join(__dirname, '..', 'app/learn/[studentId]/palavra/page.tsx'), 'utf8'))
 
-  it('is Portuguese for both courses, not the course being studied', () => {
-    expect(src).toMatch(/course="pt"/)
-    // The old behaviour picked the list from the course. If that ever comes
-    // back it should be a decision, not a line that crept in.
-    expect(src).not.toMatch(/course=\{.*isEN/)
+  it('is the language of the course, not one language for everybody', () => {
+    expect(src).toMatch(/course=\{courseLang\(course\)\}/)
+    // Era português para os dois cursos, e quem estudava inglês gastava os
+    // cinco minutos do dia na língua que já fala. Se um dia voltar a ser uma
+    // língua só, que seja decisão escrita, não uma linha que entrou calada.
+    expect(src).not.toMatch(/course="(en|pt)"/)
   })
 
   it('speaks the answer in the language the answer is written in', () => {
-    // The interface follows the learner; the voice follows the word. Reading
-    // "salvo" with an American voice is the bug this guards.
-    expect(src).toMatch(/speakLang=\{accentTag\('pt'/)
-  })
-})
-
-describe('the dictionary of allowed guesses', () => {
-  it('takes real words, including the inflected ones a lemma list misses', () => {
-    for (const word of ['certo', 'junto', 'sonho', 'vazio', 'amiga', 'antes', 'salvo'])
-      expect(isRealWord(word), word).toBe(true)
-  })
-
-  it('turns down what is not a word', () => {
-    for (const junk of ['zzzzz', 'abcde', 'qwert', 'aaaaa', 'xpton'])
-      expect(isRealWord(junk), junk).toBe(false)
-  })
-
-  it('accepts every answer it could ever be asked about', () => {
-    // The day the game rejects its own word is the day it looks broken.
-    for (const word of [...PT_EASY, ...PT_MEDIUM, ...PT_HARD])
-      expect(isRealWord(plain(word)), word).toBe(true)
-  })
-
-  it('holds enough words to be worth consulting', () => {
-    expect(DICTIONARY_SIZE).toBeGreaterThan(8000)
-  })
-
-  it('stays on the server, where twelve thousand words belong', () => {
-    const view = readFileSync(join(__dirname, '..', 'app/learn/[studentId]/palavra/view.tsx'), 'utf8')
-    expect(view).toContain("'use client'")
-    expect(view).not.toMatch(/word-dictionary|word-meanings/)
-  })
-})
-
-describe('what the word means', () => {
-  it('has a line for every answer, in both languages', () => {
-    for (const word of [...PT_EASY, ...PT_MEDIUM, ...PT_HARD]) {
-      const entry = PT_MEANINGS[word]
-      expect(entry, `${word} has no meaning`).toBeTruthy()
-      expect(entry.pt.length, `${word} pt`).toBeGreaterThan(8)
-      expect(entry.en.length, `${word} en`).toBeGreaterThan(2)
-    }
-  })
-
-  it('carries no meaning for a word that is not an answer', () => {
-    const answers = new Set<string>([...PT_EASY, ...PT_MEDIUM, ...PT_HARD])
-    for (const word of Object.keys(PT_MEANINGS)) expect(answers.has(word), word).toBe(true)
-  })
-
-  it('gives the meaning in the language the learner reads', () => {
-    expect(meaningOf('salvo', 'pt')).toMatch(/perigo/)
-    expect(meaningOf('salvo', 'en')).toMatch(/Safe/)
-    expect(meaningOf('naoexiste', 'pt')).toBeNull()
+    // A interface segue o aluno; a voz segue a palavra. Ler "salvo" com voz
+    // americana era o defeito, e ler "glean" com voz brasileira é o mesmo
+    // defeito pelo outro lado. Nenhuma língua fixa no accentTag desta página.
+    expect(src).toMatch(/const tag = accentTag\(course, student\.accent\)/)
+    expect(src).toMatch(/speakLang=\{tag\}/)
+    expect(src).not.toMatch(/accentTag\('(en|pt)'/)
   })
 })

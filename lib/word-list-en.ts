@@ -10,6 +10,27 @@
  *           out rather than recalled.
  */
 
+/*
+ * ─── SEIS PALAVRAS SAÍRAM DAQUI, E NÃO É CAPRICHO ─────────────────────────
+ *
+ * Esta lista nasceu sem uso: a Palavra do Dia era portuguesa para todo mundo,
+ * então ninguém nunca digitou uma resposta inglesa. A partir de agora digita —
+ * e aí a grafia das respostas passou a importar pela primeira vez.
+ *
+ * O curso é britânico, e isso é teste, não preferência (ver
+ * tests/ingles-britanico.test.ts): a resposta digitada é comparada letra a
+ * letra, e o aluno que aprende "colour" na unidade não pode ser obrigado a
+ * acertar "color" no jogo da mesma tela. Como a forma britânica tem seis
+ * letras, não havia como trocar: só havia como tirar.
+ *
+ *   color → colour      honor → honour      ardor → ardour
+ *   arbor → arbour      furor → furore      truck → lorry
+ *
+ * Continuam valendo como TENTATIVA, porque o dicionário de chutes
+ * (lib/word-dictionary-en.ts) vem do Webster's americano: quem digitar
+ * "color" não ouve que não é palavra, só não vai encontrar isso como resposta.
+ */
+
 export const EN_EASY = [
   'hello', 'water', 'bread', 'green', 'black', 'white', 'small', 'heavy',
   'cheap', 'juice', 'happy', 'house', 'table', 'chair', 'night', 'light',
@@ -22,9 +43,9 @@ export const EN_EASY = [
   'quick', 'radio', 'right', 'river', 'roads', 'salad', 'sheep', 'shirt',
   'shoes', 'short', 'sleep', 'smile', 'snack', 'sound', 'south', 'speak',
   'sport', 'start', 'store', 'story', 'study', 'sugar', 'sweet', 'teach',
-  'thank', 'think', 'three', 'today', 'tired', 'towel', 'tower', 'truck',
+  'thank', 'think', 'three', 'today', 'tired', 'towel', 'tower', 
   'uncle', 'under', 'visit', 'voice', 'watch', 'where', 'which', 'woman',
-  'world', 'write', 'young', 'about', 'after', 'again', 'below', 'books', 'bring', 'build', 'catch', 'clock', 'color', 'count', 'dream',
+  'world', 'write', 'young', 'about', 'after', 'again', 'below', 'books', 'bring', 'build', 'catch', 'clock', 'count', 'dream',
   'dress', 'fresh', 'front', 'funny', 'laugh', 'match', 'maybe',
   'movie', 'offer', 'order', 'other', 'pizza', 'plane', 'point',
   'ready', 'round', 'shall', 'share', 'shine', 'sorry', 'spend', 'stand',
@@ -48,12 +69,12 @@ export const EN_MEDIUM = [
   'fifty', 'fight', 'final', 'fixed', 'flash', 'fleet', 'fluid', 'focus',
   'force', 'forth', 'forty', 'forum', 'found', 'frame', 'frank', 'fraud',
   'given', 'grace', 'grade', 'grant', 'guard', 'guess', 'guest', 'guide',
-  'honor', 'human', 'ideal', 'image', 'index', 'inner', 'input', 'issue',
+  'human', 'ideal', 'image', 'index', 'inner', 'input', 'issue',
 ] as const
 
 export const EN_HARD = [
   'abide', 'abyss', 'acrid', 'adept', 'adorn', 'affix', 'agile', 'aloof',
-  'amble', 'amend', 'amiss', 'ample', 'angst', 'aptly', 'ardor', 'arbor',
+  'amble', 'amend', 'amiss', 'ample', 'angst', 'aptly', 
   'atlas', 'augur', 'avail', 'avert', 'awash', 'azure', 'banal', 'baste',
   'bawdy', 'beget', 'befit', 'belie', 'berth', 'bevel', 'bland', 'bleak',
   'blend', 'bloat', 'blunt', 'bluff', 'bogus', 'brash', 'brisk', 'broth',
@@ -69,7 +90,7 @@ export const EN_HARD = [
   'equip', 'erode', 'ether', 'ethos', 'evade', 'evoke', 'exalt', 'excel',
   'exert', 'exile', 'expel', 'extol', 'exult', 'fable', 'facet', 'feign',
   'feint', 'fetid', 'fiery', 'flair', 'fleck', 'flout', 'foray', 'forge',
-  'forte', 'foyer', 'frail', 'frown', 'furor', 'gaffe', 'gamut', 'gauge',
+  'forte', 'foyer', 'frail', 'frown', 'gaffe', 'gamut', 'gauge',
   'gaunt', 'genre', 'girth', 'glean', 'glide', 'gloat', 'gnarl', 'gorge',
   'grasp', 'grate', 'gravy', 'grimy', 'groom', 'grope', 'gruel', 'guile',
 ] as const
