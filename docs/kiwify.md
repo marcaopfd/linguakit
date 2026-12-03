@@ -73,20 +73,21 @@ O que o plano abre:
   Trabalhar Fora (10 módulos), com 39 lições
 • 273 frases em inglês e português, cada uma com a armadilha que ela esconde
 • 195 exercícios de ouvir, escrever e gramática
-• 6 conversas com personagem — o vendedor do mercado, o taxista sem taxímetro,
-  a recepção do hotel, o corretor, o chef na entrevista. Cada escolha muda o
-  preço, e no fim você vê quanto economizou.
+• 6 conversas com personagem — o vendedor do mercado em Bangkok, o taxista sem
+  taxímetro, a recepção do hotel em Dublin, o garçom em Londres, a proprietária
+  do apartamento e o chef na entrevista. Cada escolha muda o preço, e no fim
+  você vê quanto economizou.
 • 40 músicas com trecho, vocabulário do tema e perguntas
-• Kit de bolso: as 50 frases mais importantes da sua trilha num PDF de duas
-  páginas, para usar no balcão do aeroporto sem internet
+• Kit de bolso: as 50 frases mais importantes da sua trilha num PDF compacto
+  para abrir no celular ou imprimir, e usar no balcão do aeroporto sem internet
 
 O que é grátis para sempre, sem cartão e sem prazo: o curso completo do A1 ao
 C2 com 50 unidades, o teste de nível, a palavra do dia, a revisão dos seus
 erros, o primeiro módulo de cada trilha e a primeira música de cada tipo.
 
-Cada frase foi escrita à mão, uma por uma. Nada é gerado por inteligência
-artificial na hora, o que significa que a resposta é sempre a mesma, sempre
-correta, e funciona com o celular no modo avião.
+As trilhas e as conversas foram escritas à mão, uma por uma. Nada é gerado
+por inteligência artificial na hora, o que significa que a resposta é sempre
+a mesma e sempre correta.
 
 Quinze minutos por dia. A Trilha Viagem inteira dá três semanas nesse ritmo;
 a de morar fora, seis.

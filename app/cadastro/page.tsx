@@ -41,7 +41,21 @@ function SignupPageInner() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState(emailDaCompra ?? '')
   const [password, setPassword] = useState('')
-  const [course, setCourse] = useState<'pt' | 'en' | null>(null)
+  /**
+   * O curso que a pessoa já escolheu lá fora, sem ter que escolher de novo.
+   *
+   * A home e a página de vendas são as duas em português e vendem o curso de
+   * INGLÊS. Quem vinha de lá caía aqui com os dois cartões apagados e tinha
+   * que dizer outra vez o que já tinha dito ao clicar — e, pior, podia errar
+   * e criar a conta no curso de português por distração.
+   *
+   * Só `pt` e `en` entram: qualquer outro valor na URL é ignorado e a tela
+   * volta a pedir a escolha, em vez de inventar um curso.
+   */
+  const doLink = searchParams.get('course')
+  const [course, setCourse] = useState<'pt' | 'en' | null>(
+    doLink === 'pt' || doLink === 'en' ? doLink : null,
+  )
   const [newsletter, setNewsletter] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)

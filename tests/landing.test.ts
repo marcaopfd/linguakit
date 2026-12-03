@@ -14,10 +14,28 @@ const pagina = ler('app/ingles-para-morar-fora/page.tsx')
  * ("depoimento seria prova social fabricada"), então procurar essas palavras
  * no arquivo inteiro acusa o comentário em vez da copy.
  */
-const copy = pagina
+const semComentarios = (fonte: string) => fonte
+  .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/^\s*\/\/.*$/gm, '')
-  .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+
+const copy = semComentarios(pagina)
+
+/**
+ * A copy de uma seção, pelos marcadores que separam as seções.
+ *
+ * Os marcadores são comentários JSX, então eles só existem em `pagina` — em
+ * `copy` já foram embora. Recorta no arquivo inteiro e só DEPOIS tira os
+ * comentários: recortar em `copy` devolve string vazia, e procurar no recorte
+ * com comentários faz o teste passar lendo a explicação em vez do código.
+ */
+function secao(deste: string, ate: string): string {
+  const de = pagina.indexOf(deste)
+  const fim = pagina.indexOf(ate)
+  expect(de, `marcador "${deste}" sumiu da página`).toBeGreaterThan(0)
+  expect(fim, `marcador "${ate}" sumiu da página`).toBeGreaterThan(de)
+  return semComentarios(pagina.slice(de, fim))
+}
 
 describe('os números do produto', () => {
   it('conta o que existe de verdade', () => {
@@ -75,9 +93,28 @@ describe('os números do curso geral', () => {
     // O defeito que isto guarda é o que de fato aconteceu: um número escrito
     // na copy, o conteúdo muda (ou nunca bateu), e a página mente.
     expect(copyDaHome).not.toMatch(/1\.?700/)
-    // A contagem é lida do currículo. A chamada mora no topo do módulo, fora
-    // do componente, então a procura é no arquivo todo.
-    expect(home).toContain('numerosDoCursoGeral()')
+    // A contagem é lida do currículo, e a procura é na COPY, não no arquivo
+    // todo: o cabeçalho cita `numerosDoCursoGeral()` ao explicar o número
+    // antigo, e durante um tempo este teste passou por causa dessa citação,
+    // não da chamada. É a terceira vez que uma rede deste projeto lê prosa
+    // achando que lia código.
+    expect(copyDaHome).toMatch(/numerosDoCursoGeral\(/)
+  })
+
+  it('a home conta o curso que ela VENDE, que é o de inglês', () => {
+    /**
+     * `numerosDoCursoGeral()` contava `MODULES` — o currículo de PORTUGUÊS
+     * para quem fala inglês. Quem lê é a home, que é em português, se chama
+     * "Aprenda inglês sozinho" e vende o curso de INGLÊS: ela anunciava 882
+     * exercícios e 550 palavras quando o curso que vende tem 1250 e 650.
+     *
+     * Erro que não gera reclamação — promete MENOS do que entrega —, e por
+     * isso ia ficar ali para sempre.
+     */
+    const pt = numerosDoCursoGeral('pt')
+    const en = numerosDoCursoGeral('en')
+    expect(en.exercicios).not.toBe(pt.exercicios)
+    expect(ler('app/page.tsx')).toContain("numerosDoCursoGeral('en')")
   })
 })
 
@@ -98,12 +135,34 @@ describe('a página de vendas', () => {
   })
 
   it('não inventa prova social', () => {
-    // O produto ainda não tem aluno pagante. Depoimento escrito por nós seria
-    // review fabricada — e, vendendo para quem vai mudar de país, a confiança
-    // é o ativo.
+    /**
+     * O produto ainda não tem aluno pagante. Depoimento escrito por nós seria
+     * review fabricada — e, vendendo para quem vai mudar de país, a confiança
+     * é o ativo.
+     *
+     * A rede é grosseira de propósito, e já cobrou por isso: a seção "Quem
+     * fez isso" nasceu com a frase "não tem depoimento nesta página", que diz
+     * exatamente o contrário do que o teste procura, e o teste quebrou. A
+     * frase foi reescrita, e não o teste. Uma rede que sabe distinguir "tem
+     * depoimento" de "não tem depoimento" é uma rede que um dia deixa passar
+     * o depoimento de verdade.
+     */
     for (const palavra of ['depoimento', 'Depoimento', 'alunos satisfeitos', 'estrelas']) {
       expect(copy, palavra).not.toContain(palavra)
     }
+  })
+
+  it('a prova social que ela TEM é a história de quem escreveu, e é verificável', () => {
+    /**
+     * O que substituiu o depoimento: a seção "Quem fez isso". Ela não é copy
+     * solta — o currículo que ela conta é o mesmo que está no comentário de
+     * `lib/trilhas/morar-fora.ts`, e é a razão declarada de os módulos de
+     * cozinha, obra e delivery existirem.
+     */
+    expect(copy).toContain('Quem fez isso')
+    expect(copy).toContain('LEGAL.responsavel')
+    expect(ler('lib/trilhas/morar-fora.ts')).toMatch(/lavou prato antes de virar chef/)
+    expect(copy).toMatch(/lavei prato antes de virar chef/)
   })
 
   it('não usa urgência falsa', () => {
@@ -122,12 +181,43 @@ describe('a página de vendas', () => {
     expect(pagina).toMatch(/Inglês para quem[\s\S]{0,40}morar fora/)
   })
 
-  it('tem um único destino principal, repetido', () => {
-    // Duas ofertas competindo na mesma página derrubam a conversão. O botão
-    // é sempre o mesmo: o teste de nível, que é grátis e termina em conta.
+  it('tem dois destinos, um por decisão, e nunca os dois lado a lado', () => {
+    /**
+     * ISTO MUDOU, e vale dizer por quê.
+     *
+     * A regra antiga era "um destino só, repetido": o teste de nível, grátis.
+     * Ela vinha da ideia certa de que duas ofertas competindo derrubam a
+     * conversão — mas aqui tinha virado outra coisa. A seção do preço
+     * mostrava R$ 149, R$ 19,90, a comparação com aula particular... e nenhum
+     * botão. Quem lia aquilo, decidia comprar e procurava onde clicar
+     * encontrava, logo abaixo, um convite para fazer um teste de graça.
+     *
+     * Não são duas ofertas competindo: são dois momentos. Quem ainda não
+     * decidiu tem o teste, que é o botão do topo e o do fim. Quem acabou de
+     * ver o preço e decidiu tem "Assinar agora", e só ali.
+     */
     const ctas = pagina.match(/className="lp-cta"/g) ?? []
     expect(ctas.length).toBeGreaterThanOrEqual(2)
     expect(pagina).toContain('/test?lang=en')
+
+    // O botão de compra existe, leva ao cadastro já sabendo o curso e o
+    // destino, e mora na seção do preço — não em qualquer lugar.
+    const preco = secao('8. O preço', '9. Objeções')
+    expect(preco).toContain('/cadastro?next=assinar&course=en')
+    expect((copy.match(/\/cadastro\?next=assinar/g) ?? []).length).toBe(1)
+
+    // E o `?next=assinar` não é enfeite: o cadastro sabe o que fazer com ele.
+    expect(ler('app/cadastro/page.tsx')).toContain("searchParams.get('next') === 'assinar'")
+    expect(ler('app/cadastro/page.tsx')).toContain("searchParams.get('course')")
+  })
+
+  it('o botão de compra vem com a garantia legal do lado', () => {
+    // Decreto 7.962/2013 e CDC art. 49: o prazo de arrependimento tem que
+    // estar onde a pessoa decide, e não escondido numa página de termos.
+    const preco = secao('8. O preço', '9. Objeções')
+    expect(preco).toMatch(/7 dias corridos/)
+    expect(preco).toMatch(/artigo 49/)
+    expect(preco).toContain('/reembolso')
   })
 
   it('está aberta ao público e listada para busca', () => {

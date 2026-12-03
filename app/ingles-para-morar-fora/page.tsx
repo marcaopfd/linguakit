@@ -3,8 +3,10 @@ import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { Icon } from '@/components/Icon'
+import { NegociacaoDemo } from '@/components/NegociacaoDemo'
 import { RodapeLegal } from '@/components/PaginaLegal'
 import { Rabisco } from '@/components/Rabisco'
+import { LEGAL } from '@/lib/legal'
 import { numerosDoProduto } from '@/lib/numeros'
 import { PRECOS, emReais, mensalidadeDoAnual } from '@/lib/precos'
 import { TRILHAS } from '@/lib/trilhas'
@@ -121,7 +123,7 @@ const PERGUNTAS: { q: string; a: string }[] = [
   },
   {
     q: 'Serve para quem vai para a Irlanda, Portugal, Estados Unidos?',
-    a: 'Para qualquer lugar onde se fale inglês. As lições marcam a diferença quando ela existe — "on holiday" na Irlanda e no Reino Unido, "on vacation" nos Estados Unidos — e você escolhe o sotaque do áudio.',
+    a: 'Para qualquer lugar onde se fale inglês. As lições marcam a diferença quando ela existe — "on holiday" na Irlanda e no Reino Unido, "on vacation" nos Estados Unidos — e você escolhe o sotaque do áudio entre os que o seu aparelho sabe falar.',
   },
   {
     q: 'Preciso de internet para estudar?',
@@ -130,17 +132,51 @@ const PERGUNTAS: { q: string; a: string }[] = [
 ]
 
 /** A conversa do mercado, que é a da lição de pechinchar. */
-const NEGOCIACAO = [
-  { quem: 'vendedor' as const, texto: 'This one? Eight hundred baht. Very good quality, handmade.' },
-  { quem: 'voce' as const, texto: "That's a bit more than I wanted to spend." },
-  { quem: 'vendedor' as const, texto: 'For you, seven hundred. Final price.' },
-]
-
-const ESCOLHAS = [
-  { texto: "I'll think about it. Thank you.", nota: 'sair é uma jogada' },
-  { texto: 'Would you do four hundred?', nota: 'âncora baixa', destaque: true },
-  { texto: 'Okay, seven hundred is fine.', nota: 'aceitar cedo demais' },
-]
+/**
+ * A amostra da negociação do mercado, que a seção 5 deixa o visitante jogar.
+ *
+ * Estes valores são os da simulação de verdade (`mercado-bolsa`): ele pede
+ * 800, a meta é 550, o fundo dele é 480, e os três cortes abaixo são os do
+ * segundo turno, com os números que o jogo usa. Estão escritos aqui, e não
+ * importados, porque `lib/trilhas/simulacoes.ts` é `server-only` — as seis
+ * conversas são o produto pago e não podem ir para o navegador.
+ *
+ * O preço antes do clique é 740, que é onde a abertura já deixou a conversa.
+ * Nenhum dos três cortes chega em 550 de primeira, e isso é de propósito:
+ * a tela não deve prometer que uma frase resolve a negociação.
+ */
+const NEGOCIACAO = {
+  moeda: '฿',
+  precoPedido: 800,
+  precoAgora: 740,
+  precoMinimo: 480,
+  meta: 550,
+  aberturas: [
+    { quem: 'vendedor' as const, texto: 'Hello my friend! Very good quality, real leather. For you, 800 baht.' },
+    { quem: 'voce' as const, texto: "Oh, that's a bit more than I expected." },
+    { quem: 'vendedor' as const, texto: 'Ah, okay okay. How much you want to pay? Maybe I do 740 for you.' },
+  ],
+  cortes: [
+    {
+      texto: 'Would you take 400?',
+      nota: 'ancorar baixo',
+      corta: 130,
+      resposta: 'Four hundred! You kill me. Look — {preco}, very last.',
+    },
+    {
+      texto: 'I saw it for less at the other stall.',
+      nota: 'comparar com outra banca',
+      corta: 110,
+      resposta: 'Other stall? Not same quality. But okay, for you {preco}.',
+    },
+    {
+      texto: "I don't know. What do you think?",
+      nota: 'devolver a pergunta',
+      corta: 10,
+      resposta: 'I think it is already a very good price! Okay okay, {preco}.',
+    },
+  ],
+}
 
 export default function LandingPage() {
   const n = numerosDoProduto()
@@ -273,7 +309,7 @@ export default function LandingPage() {
 
             <p className="lp-corpo" style={{ color: claro(.72), marginTop: '1.7rem' }}>
               <Acende
-                texto="Ele vai fazer cinco perguntas, sempre as mesmas, e esperar respostas de três palavras. Depois vem o corretor com um contrato, o encarregado gritando numa cozinha, o vendedor dobrando o preço porque percebeu o seu sotaque."
+                texto="Ele vai fazer cinco perguntas, sempre as mesmas, e esperar respostas de três palavras. Depois vem a proprietária com um contrato, o chef gritando numa cozinha, o vendedor dobrando o preço porque percebeu o seu sotaque."
                 de={6}
                 ate={52}
               />
@@ -388,43 +424,20 @@ export default function LandingPage() {
             </p>
             <p className="lp-apoio" style={{ fontSize: '1rem', lineHeight: 1.7, color: claro(.6), marginTop: '1.2rem' }}>
               São {n.conversas} conversas com personagem — o vendedor do
-              mercado, o taxista sem taxímetro, a recepção do hotel, o
-              corretor, o chef na entrevista. Cada escolha muda o preço, e no
-              fim você vê quanto economizou e o que daria para ter dito melhor.
+              mercado em Bangkok, o taxista sem taxímetro, a recepção do hotel
+              em Dublin, o garçom em Londres, a proprietária do apartamento e o
+              chef na entrevista. Cada escolha muda o preço, e no fim você vê
+              quanto economizou e o que daria para ter dito melhor.
             </p>
             <p className="lp-apoio" style={{ fontSize: '.9rem', lineHeight: 1.6, color: claro(.55), marginTop: '1.3rem' }}>
               Sem inteligência artificial. Cada resposta do personagem foi
-              escrita à mão, o que significa que ela é sempre a mesma, sempre
-              correta, e funciona com o celular no modo avião.
+              escrita à mão, o que significa que ela é sempre a mesma e sempre
+              correta — não há sorteio, não há resposta estranha num dia ruim.
             </p>
           </div>
 
           <div className="lp-conversa" style={{ display: 'flex', justifyContent: 'center' }}>
-            <div className="lp-fone">
-              <div className="lp-fone-tela" style={{ padding: '1.15rem' }}>
-                <div className="lp-olho" style={{ color: 'var(--ink3)', fontSize: 10.5 }}>
-                  Mercado · pechinchar
-                </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '.5rem', marginTop: '.5rem' }}>
-                  <span style={{ fontSize: 27, fontWeight: 800, letterSpacing: '-0.035em' }}>฿800</span>
-                  <span style={{ fontSize: 12, color: 'var(--ink3)' }}>→ meta ฿520</span>
-                </div>
-
-                {NEGOCIACAO.map((fala, i) => (
-                  <Balao key={fala.texto} quem={fala.quem} texto={fala.texto} de={14 + i * 7} />
-                ))}
-
-                <div
-                  className="lp-turno lp-olho"
-                  style={{ marginTop: '1rem', color: 'var(--ink3)', fontSize: 10.5, ['--de' as string]: '35%', ['--ate' as string]: '43%' } as CSSProperties}
-                >
-                  Sua vez
-                </div>
-                {ESCOLHAS.map((e, i) => (
-                  <Opcao key={e.texto} texto={e.texto} nota={e.nota} destaque={e.destaque} de={38 + i * 4} />
-                ))}
-              </div>
-            </div>
+            <NegociacaoDemo {...NEGOCIACAO} />
           </div>
         </div>
       </section>
@@ -435,7 +448,7 @@ export default function LandingPage() {
           <Destaque
             icone="book"
             titulo="O kit de bolso"
-            texto="As 50 frases que mais importam da sua trilha, num PDF de duas páginas. Para a hora em que você está no balcão, sem dados e com fila atrás — que é exatamente a hora em que o aplicativo não abre."
+            texto="As 50 frases que mais importam da sua trilha, num PDF compacto para abrir no celular ou imprimir. Para a hora em que você está no balcão, sem dados e com fila atrás — que é exatamente a hora em que o aplicativo não abre."
           />
           <Destaque
             icone="headphones"
@@ -467,6 +480,71 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ─────────── 7b. Quem fez isso ───────────
+           A única prova social que esta página pode dar.
+
+           Depoimento não entra (não há aluno pagante, e inventar um é review
+           fabricada — CDC art. 37). Contagem de alunos também não. O que
+           sobra é verdadeiro e é melhor: quem escreveu a trilha de morar fora
+           passou por ela. O currículo está em lib/trilhas/morar-fora.ts:20 e
+           em lib/trilhas/morar-5-cozinha.ts — lavou prato, virou chef, depois
+           engenharia —, e é por isso que os módulos 5, 6 e 7 existem.
+
+           O espaço da foto e do vídeo está preparado abaixo, com a marca de
+           iniciais no lugar. Não entra foto de banco de imagem: a seção
+           inteira vale pelo fato de a pessoa ser real. */}
+      <section className="lp-secao">
+        <div className="lp-estreito">
+          <div className="lp-olho" style={{ color: 'var(--ink3)' }}>Quem fez isso</div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '1.1rem' }}>
+            {/* TROCAR POR FOTO REAL: <Image src="/marcos.jpg" alt="" width={64} height={64} />
+                e, se houver vídeo curto, ele entra logo abaixo do parágrafo. */}
+            <div
+              aria-hidden
+              style={{
+                width: 64, height: 64, borderRadius: 999, flexShrink: 0,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: 'var(--panel)', color: 'var(--on-panel)',
+                fontSize: 23, fontWeight: 800, letterSpacing: '-0.03em',
+              }}
+            >
+              MD
+            </div>
+            <div>
+              <div style={{ fontSize: '1.05rem', fontWeight: 700 }}>{LEGAL.responsavel}</div>
+              <div style={{ fontSize: '.9rem', color: 'var(--ink3)', marginTop: 2 }}>{LEGAL.localidade}</div>
+            </div>
+          </div>
+
+          <p className="lp-lead lp-apoio" style={{ color: 'var(--ink2)', marginTop: '1.5rem' }}>
+            Eu lavei prato antes de virar chef, e depois fui trabalhar em
+            engenharia. O inglês que me faltou não foi o do livro — foi o de
+            entender o que o chef estava gritando, o de assinar um contrato de
+            aluguel sem saber o que estava assinando, o de explicar uma dor no
+            pronto-socorro.
+          </p>
+
+          <p className="lp-apoio" style={{ fontSize: '1rem', lineHeight: 1.75, color: 'var(--ink2)', marginTop: '1.1rem' }}>
+            Os módulos de cozinha, obra e delivery estão aqui por causa disso.
+            Quase todo curso ensina o inglês do escritório; quase nenhum ensina
+            o inglês de quem chega e começa por baixo, que é por onde a maioria
+            de nós entra. Escrevi as trilhas e as conversas uma por uma, e
+            respondo as dúvidas eu mesmo.
+          </p>
+
+          <p className="lp-apoio" style={{ fontSize: '.92rem', color: 'var(--ink3)', marginTop: '1.2rem', lineHeight: 1.7 }}>
+            Nesta página não há aluno elogiando o curso, nem contagem de
+            alunos. O produto é novo, e inventar os dois seria o primeiro
+            passo para inventar o resto.{' '}
+            <Link href="/contato" style={{ color: 'var(--ink2)', fontWeight: 600 }}>
+              Fale comigo
+            </Link>{' '}
+            antes de comprar, se quiser.
+          </p>
+        </div>
+      </section>
+
       {/* ─────────── 8. O preço ─────────── */}
       <section className="lp-secao lp-grao" style={{ background: 'var(--panel)', color: 'var(--on-panel)' }}>
         <div className="lp-estreito lp-preco" style={{ textAlign: 'center' }}>
@@ -485,6 +563,50 @@ export default function LandingPage() {
           <p style={{ fontSize: '.92rem', color: claro(.5), marginTop: '1.4rem', lineHeight: 1.65 }}>
             Menos do que uma aula particular de uma hora. E a aula não vai
             com você para o balcão do aeroporto.
+          </p>
+
+          {/*
+            A PORTA QUE FALTAVA.
+
+            Esta seção mostrava o preço e não tinha botão nenhum. Quem lia,
+            decidia comprar e procurava onde clicar encontrava, dez linhas
+            abaixo, um convite para fazer o teste de nível de graça — ou seja,
+            a página tirava da mão de quem já havia dito sim.
+
+            A conta vem antes do pagamento por necessidade, não por desenho: o
+            aviso de compra da Kiwify acha o aluno pelo e-mail da conta. O
+            `?next=assinar` leva direto à tela de planos depois de criar a
+            conta, e o `?course=en` já deixa o curso de inglês marcado, porque
+            foi disso que esta página falou de cima a baixo.
+
+            O teste grátis continua existindo, e segue sendo o botão da seção
+            10: aqui ele é a opção de baixo, para quem ainda não decidiu.
+          */}
+          <div className="lp-apoio" style={{ marginTop: '2.2rem' }}>
+            <Link
+              href="/cadastro?next=assinar&course=en"
+              className="lp-cta"
+              style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+            >
+              Assinar agora
+            </Link>
+          </div>
+
+          <p className="lp-apoio" style={{ fontSize: 13, color: claro(.5), marginTop: '1.1rem', lineHeight: 1.7 }}>
+            Você tem 7 dias corridos para desistir e receber tudo de volta, sem
+            precisar dar motivo — é o artigo 49 do Código de Defesa do
+            Consumidor, e está escrito em{' '}
+            <Link href="/reembolso" style={{ color: claro(.78), fontWeight: 600 }}>
+              como pedir reembolso
+            </Link>.
+          </p>
+
+          <p className="lp-apoio" style={{ fontSize: 13, color: claro(.42), marginTop: '1rem' }}>
+            Ainda decidindo?{' '}
+            <Link href="/test?lang=en" style={{ color: claro(.7), fontWeight: 600 }}>
+              Faça o teste de nível primeiro
+            </Link>
+            {' '}— é grátis e não pede cartão.
           </p>
         </div>
       </section>
@@ -606,51 +728,6 @@ function Destaque({ icone, titulo, texto }: { icone: 'book' | 'headphones'; titu
       <p className="lp-corpo" style={{ color: 'var(--ink2)', marginTop: '.65rem', fontSize: '1rem' }}>
         {texto}
       </p>
-    </div>
-  )
-}
-
-function Balao({ quem, texto, de }: { quem: 'vendedor' | 'voce'; texto: string; de: number }) {
-  const meu = quem === 'voce'
-  return (
-    <div
-      className="lp-turno"
-      style={{
-        display: 'flex', justifyContent: meu ? 'flex-end' : 'flex-start', marginTop: '.55rem',
-        ['--de' as string]: `${de}%`,
-        ['--ate' as string]: `${de + 8}%`,
-      } as CSSProperties}
-    >
-      <div
-        lang="en"
-        style={{
-          maxWidth: '86%', fontSize: 12.5, lineHeight: 1.45,
-          padding: '.55rem .7rem', borderRadius: 13,
-          background: meu ? 'var(--accent)' : 'var(--surface)',
-          color: meu ? 'var(--on-accent)' : 'var(--ink)',
-          border: meu ? 'none' : '1px solid var(--border)',
-        }}
-      >
-        {texto}
-      </div>
-    </div>
-  )
-}
-
-function Opcao({ texto, nota, destaque, de }: { texto: string; nota: string; destaque?: boolean; de: number }) {
-  return (
-    <div
-      className="lp-turno"
-      style={{
-        marginTop: '.4rem', padding: '.55rem .65rem', borderRadius: 11,
-        background: 'var(--surface)',
-        border: `1.5px solid ${destaque ? 'var(--accent-dim)' : 'var(--border)'}`,
-        ['--de' as string]: `${de}%`,
-        ['--ate' as string]: `${de + 6}%`,
-      } as CSSProperties}
-    >
-      <div lang="en" style={{ fontSize: 12.5, color: 'var(--ink)' }}>{texto}</div>
-      <div style={{ fontSize: 10.5, color: 'var(--ink3)', marginTop: 1 }}>{nota}</div>
     </div>
   )
 }

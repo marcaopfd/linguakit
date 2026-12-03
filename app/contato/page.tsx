@@ -19,8 +19,9 @@ export default function ContatoPage() {
       <h2>Falar com a gente</h2>
       <p>
         O {LEGAL.produto} é feito por <strong>{LEGAL.responsavel}</strong>, de{' '}
-        {LEGAL.localidade} — uma pessoa só, que escreveu cada frase do curso.
-        Para qualquer assunto, <Contato />.
+        {LEGAL.localidade} — uma pessoa só. As trilhas e as conversas foram
+        escritas à mão, uma por uma, e nada aqui é gerado por inteligência
+        artificial na hora da aula. Para qualquer assunto, <Contato />.
       </p>
 
       <h2>As três coisas mais perguntadas</h2>

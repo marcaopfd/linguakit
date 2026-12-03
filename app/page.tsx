@@ -85,7 +85,9 @@ import { EstilosDaHome } from './estilos-home'
  * dentro.
  */
 
-const geral = numerosDoCursoGeral()
+// 'en': esta página é em português e vende o curso de INGLÊS. Ver o
+// comentário em numerosDoCursoGeral — ela anunciava os números do outro.
+const geral = numerosDoCursoGeral('en')
 
 /**
  * O título, quebrado à mão em três linhas curtas.
@@ -471,7 +473,7 @@ export default function HomePage() {
           <Ponto
             icon="headphones"
             title="No sotaque de onde você vai"
-            body="Irlanda, Austrália, Reino Unido ou Estados Unidos. Quem vai para Dublin passa o curso ouvindo o inglês que vai encontrar lá, não outro."
+            body="Irlanda, Austrália, Reino Unido ou Estados Unidos: você escolhe, e todo o áudio passa a ser falado assim. O som sai das vozes do seu próprio aparelho, então o curso oferece só os sotaques que ele tem instalados — e diz quais faltam, em vez de trocar por outro sem avisar."
           />
           <Ponto
             icon="repeat"

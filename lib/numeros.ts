@@ -5,6 +5,7 @@ import { SIMULACOES } from './trilhas/simulacoes'
 import { TRILHAS, type Trilha } from './trilhas'
 import type { NumerosDoProduto } from './numeros-tipos'
 import { MODULES } from './curriculum'
+import { EN_MODULES } from './curriculum-en'
 
 /**
  * Os números do produto, contados do próprio conteúdo.
@@ -92,13 +93,28 @@ export type NumerosDoCursoGeral = {
  * página, onde tudo é verdade. E 882 já é muita coisa — número específico
  * convence mais do que número redondo inflado.
  */
-export function numerosDoCursoGeral(): NumerosDoCursoGeral {
+export function numerosDoCursoGeral(curso: 'pt' | 'en' = 'pt'): NumerosDoCursoGeral {
+  /**
+   * E ELE PRECISA SABER DE QUAL CURSO ESTÁ FALANDO.
+   *
+   * Contava `MODULES` sempre — o currículo de PORTUGUÊS para quem fala
+   * inglês. Só que quem lê isto é a home, que é em português, se chama
+   * "Aprenda inglês sozinho" e vende o curso de INGLÊS. Ela anunciava 882
+   * exercícios e 550 palavras; o curso que ela vende tem 1250 e 650.
+   *
+   * O erro é do tipo que não dá reclamação: a página prometia MENOS do que
+   * entrega, então ninguém se sente enganado. Entrega 368 exercícios a mais
+   * do que anuncia e não ganha nada por eles — e, pior, o número que ela
+   * mostra não é dela, é de outro produto.
+   */
+  const modulos = curso === 'en' ? EN_MODULES : MODULES
+
   let unidades = 0
   let exercicios = 0
   let palavras = 0
   let falas = 0
 
-  for (const modulo of MODULES) {
+  for (const modulo of modulos) {
     for (const unidade of modulo.units) {
       unidades++
       for (const bloco of [...(unidade.exercises ?? []), ...(unidade.extraExercises ?? [])]) {
@@ -109,6 +125,6 @@ export function numerosDoCursoGeral(): NumerosDoCursoGeral {
     }
   }
 
-  return { niveis: MODULES.length, unidades, exercicios, palavras, falas }
+  return { niveis: modulos.length, unidades, exercicios, palavras, falas }
 }
 

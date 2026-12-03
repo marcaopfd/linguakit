@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 
@@ -22,6 +22,17 @@ import { describe, expect, it } from 'vitest'
  */
 
 const ler = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8')
+
+/** Todo arquivo de código sob uma pasta, recursivamente. */
+function arquivos(dir: string): string[] {
+  return readdirSync(dir).flatMap(nome => {
+    const alvo = join(dir, nome)
+    if (nome === 'node_modules' || nome.startsWith('.')) return []
+    if (statSync(alvo).isDirectory()) return arquivos(alvo)
+    return /\.(ts|tsx|js|mjs|cjs)$/.test(nome) ? [alvo] : []
+  })
+}
+
 
 /** Tudo que o cliente lê antes ou depois de pagar. */
 const TELAS_DE_VENDA = [
@@ -75,5 +86,148 @@ describe('as instruções de cancelamento', () => {
     // O botão do e-mail, que a própria Kiwify documenta, e falar comigo.
     expect(copy).toContain('Pagamento de assinatura aprovado')
     expect(copy).toContain('/contato')
+  })
+})
+
+/**
+ * O BLOCO 4 COMEÇOU AQUI: a página de vendas prometia quatro coisas que o
+ * código não faz. Cada `it` abaixo guarda uma delas, e cada uma foi MEDIDA
+ * antes de a copy ser reescrita — não deduzida da leitura.
+ */
+
+describe('a promessa de funcionar sem internet', () => {
+  it('o aplicativo não tem service worker nenhum, então ele não abre offline', () => {
+    /**
+     * A landing dizia que a conversa com o personagem "funciona com o celular
+     * no modo avião". A primeira parte da frase é verdadeira e é o diferencial
+     * do produto — a árvore é escrita à mão, não há IA em tempo de aula —, e
+     * foi isso que fez a frase soar plausível e sobreviver à revisão.
+     *
+     * Só que abrir sem rede é outra coisa: precisa de service worker, e não
+     * existe nenhum. `grep` por `serviceWorker`, `next-pwa` e `workbox` não
+     * acha nada, e não há `sw.js` nem `service-worker.*` em `public/`. O
+     * aluno que confiasse nisso descobriria no avião, que é exatamente a hora
+     * em que ele não tem como reclamar.
+     */
+    const codigo = ['app', 'components', 'lib', 'public']
+      .filter(d => existsSync(join(__dirname, '..', d)))
+      .flatMap(d => arquivos(join(__dirname, '..', d)))
+
+    const registra = codigo.filter(f => /serviceWorker|workbox|next-pwa/.test(readFileSync(f, 'utf8')))
+    expect(registra).toEqual([])
+    expect(codigo.filter(f => /\/(sw|service-worker)\.[cm]?js$/.test(f))).toEqual([])
+  })
+
+  it('e por isso nenhuma tela de venda promete o modo avião', () => {
+    for (const tela of [...TELAS_DE_VENDA, 'docs/kiwify.md']) {
+      expect(semComentarios(ler(tela)), tela).not.toMatch(/modo avião/i)
+    }
+  })
+
+  it('a promessa offline continua existindo, e é do PDF, que é um arquivo', () => {
+    // Não é para apagar a ideia: ela é verdadeira em um lugar. O kit de bolso
+    // é um PDF baixado, e um PDF no celular abre sem rede.
+    const landing = semComentarios(ler('app/ingles-para-morar-fora/page.tsx'))
+    const kit = landing.slice(landing.indexOf('O kit de bolso'))
+    expect(kit.slice(0, 400)).toMatch(/sem dados|sem internet/)
+  })
+})
+
+describe('o tamanho do kit de bolso', () => {
+  it('nenhuma tela crava um número de páginas', () => {
+    /**
+     * Dizia "num PDF de duas páginas". Renderizei os dois kits com
+     * `renderToBuffer` e contei os `/Type /Page`: a trilha Viagem dá 7
+     * páginas e a de morar fora dá 9. Três a quatro vezes o prometido.
+     *
+     * A copy nova não cita número nenhum, de propósito: o kit tem 50 frases
+     * da trilha do aluno, e o número de páginas muda quando o conteúdo muda.
+     * Qualquer número ali volta a mentir sozinho no dia em que uma frase
+     * entra.
+     */
+    for (const tela of [...TELAS_DE_VENDA, 'docs/kiwify.md']) {
+      expect(semComentarios(ler(tela)), tela).not.toMatch(/PDF de (uma|duas|três|\d+) páginas?/i)
+    }
+  })
+})
+
+describe('quem escreveu o quê', () => {
+  it('o currículo A1–C2 é gerado por script, e a copy não diz o contrário', () => {
+    /**
+     * `/contato` dizia "uma pessoa só, que escreveu cada frase do curso".
+     * `lib/curriculum-en.ts` começa com "Auto-generated English course
+     * curriculum", e `scripts/generate-en-curriculum.mjs` importa o SDK da
+     * Anthropic — as 1250 frases do curso grátis saíram de lá.
+     *
+     * O que é escrito à mão são as trilhas e as simulações: nenhum arquivo de
+     * `lib/trilhas/` é gerado, e eles trazem a voz de quem escreveu ("quem
+     * escreveu este módulo lavou prato antes de virar chef"). A copy agora
+     * promete isso, que é verdade, e não o resto.
+     */
+    expect(ler('lib/curriculum-en.ts')).toContain('Auto-generated')
+    expect(ler('scripts/generate-en-curriculum.mjs')).toContain('@anthropic-ai/sdk')
+
+    const contato = semComentarios(ler('app/contato/page.tsx'))
+    expect(contato).not.toMatch(/escreveu cada frase/)
+    expect(contato).toMatch(/trilhas e as conversas/)
+  })
+
+  it('o que sobrou da promessa é o que ninguém gera na hora da aula', () => {
+    // Esta é a parte verdadeira e vale repetir: a árvore das simulações é
+    // escrita à mão, e é o motivo de a resposta ser sempre a mesma.
+    expect(ler('lib/trilhas/simulacoes.ts')).toContain('Sem IA, de propósito')
+    expect(semComentarios(ler('docs/kiwify.md'))).toMatch(/escritas à mão, uma por uma/)
+  })
+})
+
+describe('as conversas citadas na venda', () => {
+  const simulacoes = ler('lib/trilhas/simulacoes.ts')
+  const papeis = [...simulacoes.matchAll(/^\s*papel: '(.+?)',$/gm)].map(m => m[1])
+
+  it('existem seis, e a lista da landing nomeia as seis', () => {
+    /**
+     * A landing listava cinco — "o vendedor do mercado, o taxista sem
+     * taxímetro, a recepção do hotel, o corretor, o chef na entrevista" — e
+     * logo acima dizia `{n.conversas}`, que é 6. O `docs/kiwify.md` escrevia
+     * "6 conversas" e listava cinco na mesma linha.
+     *
+     * Pior: não há corretor nenhum. A conversa do aluguel é com a
+     * PROPRIETÁRIA do apartamento, e a diferença não é cosmética — negociar
+     * com quem é dono do imóvel é outra conversa, e é a razão de a simulação
+     * existir. A que faltava era o garçom em Londres.
+     */
+    expect(papeis).toHaveLength(6)
+    expect(papeis.some(p => p.includes('garçom'))).toBe(true)
+    expect(papeis.some(p => p.includes('proprietária'))).toBe(true)
+    expect(papeis.every(p => !p.includes('corretor'))).toBe(true)
+
+    for (const tela of ['app/ingles-para-morar-fora/page.tsx', 'docs/kiwify.md']) {
+      const copy = semComentarios(ler(tela))
+      expect(copy, tela).not.toMatch(/corretor/)
+      expect(copy, tela).toMatch(/garçom/)
+      expect(copy, tela).toMatch(/proprietária/)
+    }
+  })
+})
+
+describe('a promessa de sotaque', () => {
+  it('o seletor só oferece o que o aparelho tem, e a copy avisa disso', () => {
+    /**
+     * `AccentPicker` é honesto por dentro: lista só os sotaques com voz
+     * instalada, nomeia os que faltam e se esconde quando sobram menos de
+     * dois. A landing é que prometia os quatro de cara — "Irlanda, Austrália,
+     * Reino Unido ou Estados Unidos" — sem dizer que o som sai de
+     * `window.speechSynthesis`, ou seja, do aparelho do aluno.
+     *
+     * Em celular com uma voz de inglês só, o seletor nem aparece. A promessa
+     * agora diz de onde vem o som.
+     */
+    const picker = ler('components/AccentPicker.tsx')
+    expect(picker).toContain('available.length < 2')
+    expect(picker).toContain('t.accentMissing')
+
+    const home = semComentarios(ler('app/page.tsx'))
+    const ponto = home.slice(home.indexOf('No sotaque de onde você vai'))
+    expect(ponto.slice(0, 500)).toMatch(/vozes do seu próprio aparelho/)
   })
 })
