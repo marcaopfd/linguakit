@@ -77,12 +77,19 @@ model Student {
   reviews    ReviewItem[]
   musicNotes MusicNote[]
   questions  Question[]
+
+  /// O painel agrupa alunos por origem para dizer quanto cada anúncio
+  /// trouxe. O índice já EXISTIA no banco desde a migração
+  /// 20261129200000_origem_do_aluno, criado à mão, e faltava aqui — então
+  /// todo `prisma migrate diff` propunha apagá-lo. Declarado, o schema volta
+  /// a descrever o banco.
+  @@index([origem])
 }
 
 model TestResult {
   id             String   @id @default(cuid())
   studentId      String   @unique
-  student        Student  @relation(fields: [studentId], references: [id])
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   level          String
   levelName      String
   totalScore     Int
@@ -104,7 +111,7 @@ model TestResult {
 model ReviewItem {
   id        String  @id @default(cuid())
   studentId String
-  student   Student @relation(fields: [studentId], references: [id])
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   moduleId  String
   unitIndex Int
@@ -132,7 +139,7 @@ model ReviewItem {
 model ExerciseAttempt {
   id        String  @id @default(cuid())
   studentId String
-  student   Student @relation(fields: [studentId], references: [id])
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   moduleId  String
   unitIndex Int
@@ -150,6 +157,9 @@ model ExerciseAttempt {
 
   @@unique([studentId, moduleId, unitIndex, itemKey])
   @@index([studentId, correct])
+  /// `GET /api/attempts` é exatamente esta forma: um aluno, do mais recente
+  /// para o mais antigo. É a tabela que cresce mais rápido do banco.
+  @@index([studentId, answeredAt])
 }
 
 /// Todo aviso de pagamento que a Kiwify mandou, tenha ele achado um aluno ou
@@ -184,19 +194,29 @@ model PaymentNotice {
   appliedAt  DateTime?
   createdAt  DateTime  @default(now())
 
-  @@index([email])
-  @@index([studentId])
+  /// `aplicarPagamentoPendente` busca por e-mail, só os pendentes, do mais
+  /// recente para o mais antigo — e é o caminho de quem acabou de pagar e
+  /// está esperando o acesso abrir. Contém o antigo índice só de `email`
+  /// como prefixo, então substitui em vez de somar.
+  @@index([email, appliedAt, createdAt])
+  /// `pagamentosSemDono`, a lista do painel: studentId nulo, mais recentes
+  /// primeiro. Contém o antigo índice só de `studentId`.
+  @@index([studentId, createdAt])
 }
 
 model StudentLesson {
   id          String   @id @default(cuid())
   studentId   String
-  student     Student  @relation(fields: [studentId], references: [id])
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   moduleId    String
   unitIndex   Int
   completedAt DateTime @default(now())
 
   @@unique([studentId, moduleId, unitIndex])
+  /// A tela do professor em /students/<id> carrega as aulas de UM aluno
+  /// ordenadas por quando foram feitas. O único acima serve para o filtro e
+  /// não para a ordem, então o banco ordenava em memória.
+  @@index([studentId, completedAt])
 }
 
 /// O que o aluno escreveu nas tarefas de uma música.
@@ -214,7 +234,7 @@ model StudentLesson {
 model MusicNote {
   id        String  @id @default(cuid())
   studentId String
-  student   Student @relation(fields: [studentId], references: [id])
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   /// O id do vídeo no YouTube, que é como lib/musicas identifica a música.
   videoId   String
@@ -254,7 +274,7 @@ model MusicNote {
 model Question {
   id        String  @id @default(cuid())
   studentId String
-  student   Student @relation(fields: [studentId], references: [id])
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   /// O que a pessoa escreveu, como ela escreveu.
   text    String
@@ -275,4 +295,9 @@ model Question {
 
   @@index([studentId])
   @@index([published, answeredAt])
+  /// O painel em /painel/duvidas lista tudo com `[{ answeredAt: 'asc' },
+  /// { createdAt: 'asc' }]` — as não respondidas primeiro, que é a fila de
+  /// trabalho do professor. Sem filtro nenhum, então só a ordem indexada
+  /// evita ler a tabela toda e ordenar.
+  @@index([answeredAt, createdAt])
 }

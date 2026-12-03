@@ -114,7 +114,9 @@ describe('o encontro entre o pagamento e a conta', () => {
     // Ele guarda o e-mail da pessoa, então é dado dela, mesmo sem chave
     // estrangeira que obrigue.
     const handler = exclusao.slice(exclusao.indexOf('export async function DELETE'))
-    expect(handler).toContain('prisma.paymentNotice.deleteMany')
+    // Dentro da transação, por isso `tx.` e não `prisma.`: ou a pessoa inteira
+    // sai, ou nada sai.
+    expect(handler).toContain('tx.paymentNotice.deleteMany')
   })
 })
 

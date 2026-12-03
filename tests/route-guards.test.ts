@@ -38,9 +38,6 @@ function modelsReferencingStudent(): string[] {
   return models
 }
 
-/** Prisma exposes `model Foo` as `prisma.foo`. */
-const delegate = (model: string) => model.charAt(0).toLowerCase() + model.slice(1)
-
 describe('deleting a student', () => {
   it('finds the tables that reference Student (guards the test itself)', () => {
     const models = modelsReferencingStudent()
@@ -52,19 +49,29 @@ describe('deleting a student', () => {
   /**
    * The bug this encodes: adding ExerciseAttempt without extending the delete
    * handler made DELETE /api/students/[id] fail with a 500 for any student who
-   * had answered an exercise. A new table that references Student fails here
-   * until its cleanup is added.
+   * had answered an exercise. The handler used to clear each table by hand, in
+   * the order the RESTRICT foreign keys demanded, and this test watched that
+   * list — a list nobody remembers to extend.
+   *
+   * Agora a regra mora no BANCO: as chaves são `onDelete: Cascade`, e o que
+   * este teste guarda é isso. Tabela nova ligada a Student sem cascade falha
+   * aqui, e não num DELETE que quebra pela metade em produção.
    */
-  it('clears every table that references Student', () => {
-    const source = read(STUDENT_DELETE_ROUTE)
-    const deleteHandler = source.slice(source.indexOf('export async function DELETE'))
+  it('every table that references Student is cascaded, so one delete is enough', () => {
+    const schema = read('prisma/schema.prisma')
 
     for (const model of modelsReferencingStudent()) {
+      const block = schema.slice(schema.indexOf(`model ${model} {`))
+      const relation = block.slice(0, block.indexOf('\n}'))
+        .split('\n')
+        .find(line => /\bStudent\s+@relation\b/.test(line)) ?? ''
+
       expect(
-        deleteHandler.includes(`prisma.${delegate(model)}.delete`),
-        `DELETE ${STUDENT_DELETE_ROUTE} never removes ${model} rows. ` +
-        `Its foreign key is RESTRICT, so deleting such a student will fail at runtime. ` +
-        `Add prisma.${delegate(model)}.deleteMany({ where: { studentId: id } }) before the student is deleted.`,
+        relation.includes('onDelete: Cascade'),
+        `${model} references Student without onDelete: Cascade. ` +
+        `DELETE ${STUDENT_DELETE_ROUTE} apaga só o aluno e conta com o cascade, ` +
+        `então essa linha bloquearia a exclusão — ou deixaria lixo atrás dela. ` +
+        `Ver prisma/migrations/20261203100000_cascade_e_indices.`,
       ).toBe(true)
     }
   })

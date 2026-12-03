@@ -57,29 +57,50 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const { id } = await params
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
 
+  /**
+   * Apagar um aluno é tudo ou nada.
+   *
+   * COMO ERA: sete escritas soltas, uma por tabela, na ordem exigida pelas
+   * chaves estrangeiras RESTRICT. Dois problemas, e o segundo é o grave:
+   *
+   *   1. A lista tinha de ser mantida à mão. No dia em que o schema ganhasse
+   *      a sétima tabela ligada a Student e ninguém acrescentasse a linha,
+   *      apagar um aluno passaria a falhar.
+   *
+   *   2. Sem transação, uma falha NO MEIO — a conexão do Neon caindo, o
+   *      tempo da função estourando — deixava a pessoa existindo pela
+   *      metade: as respostas e as dúvidas apagadas, o aluno ainda lá. Numa
+   *      exclusão pedida por quem está exercendo um direito da LGPD, "apagou
+   *      metade" é o pior resultado possível: o dado some sem que o registro
+   *      saia, e ninguém sabe disso olhando a tela.
+   *
+   * COMO É: as seis tabelas saem por CASCADE, decidido no banco (ver a
+   * migração 20261203100000_cascade_e_indices), e o que sobra roda numa
+   * transação. Ou a pessoa inteira sai, ou nada sai e o erro aparece.
+   *
+   * PaymentNotice continua à parte, de propósito: não tem chave estrangeira,
+   * porque é o registro do que a Kiwify disse e precisa existir mesmo sem
+   * aluno nenhum com aquele e-mail. Mas guarda o e-mail da pessoa, então sai
+   * junto — pelo id E pelo e-mail, já que o aviso que chegou antes de a conta
+   * existir só conhece o e-mail.
+   */
   try {
-    // Every table that references Student must be cleared first: the foreign
-    // keys are RESTRICT, so a leftover row blocks the delete.
-    await withDb(() => prisma.question.deleteMany({ where: { studentId: id } }))
-    await withDb(() => prisma.musicNote.deleteMany({ where: { studentId: id } }))
-    await withDb(() => prisma.reviewItem.deleteMany({ where: { studentId: id } }))
-    await withDb(() => prisma.exerciseAttempt.deleteMany({ where: { studentId: id } }))
-    await withDb(() => prisma.testResult.deleteMany({ where: { studentId: id } }))
-    await withDb(() => prisma.studentLesson.deleteMany({ where: { studentId: id } }))
+    const apagado = await withDb(() => prisma.$transaction(async tx => {
+      const indo = await tx.student.findUnique({ where: { id }, select: { email: true } })
+      if (!indo) return false
 
-    // PaymentNotice não tem chave estrangeira — ele é o registro do que a
-    // Kiwify disse, e existe mesmo sem aluno. Mas guarda o e-mail da pessoa,
-    // então sai junto com ela. Apagar pelo id E pelo e-mail: o aviso que
-    // chegou antes de a conta existir só conhece o e-mail.
-    const indo = await withDb(() => prisma.student.findUnique({
-      where: { id },
-      select: { email: true },
-    }))
-    await withDb(() => prisma.paymentNotice.deleteMany({
-      where: indo?.email ? { OR: [{ studentId: id }, { email: indo.email }] } : { studentId: id },
+      await tx.paymentNotice.deleteMany({
+        where: indo.email ? { OR: [{ studentId: id }, { email: indo.email }] } : { studentId: id },
+      })
+      // As seis tabelas do aluno saem com ele, por CASCADE.
+      await tx.student.delete({ where: { id } })
+      return true
     }))
 
-    await withDb(() => prisma.student.delete({ where: { id } }))
+    // Antes isto era um 500: `student.delete` em id inexistente lança P2025 e
+    // caía no catch. "Não deu" e "já não existia" são respostas diferentes.
+    if (!apagado) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
     return NextResponse.json({ ok: true })
   } catch (err) {
     return NextResponse.json({ error: 'Could not delete student' }, { status: 500 })
