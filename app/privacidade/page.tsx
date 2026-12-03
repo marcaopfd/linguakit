@@ -154,9 +154,16 @@ export default function PrivacidadePage() {
           estava escrito quando você o deu.
         </li>
       </ul>
-      <p>
+      {/*
+        * Um <div>, e não um <p>: o botão mostra a confirmação dentro de um
+        * <p role="status">, e parágrafo dentro de parágrafo é HTML inválido —
+        * o React reclamava no console e o navegador fecharia o de fora antes
+        * do de dentro. A margem é a mesma de .legal p, para o espaçamento da
+        * página não mudar.
+        */}
+      <div style={{ margin: '0 0 1rem' }}>
         <BotaoDeCookies />
-      </p>
+      </div>
       <p>
         A base legal aqui é o seu consentimento (LGPD, art. 7º, I), que é por
         isso que ele pode ser recusado e revogado sem perder nada do curso.
