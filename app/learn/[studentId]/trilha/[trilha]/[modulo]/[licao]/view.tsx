@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AutoAudioToggle, useAutoSpeak } from '@/components/AutoAudio'
@@ -80,14 +80,25 @@ export function PlayerDaLicao({ studentId, trilha, modulo, licao, simulacoes, po
   }, [studentId, modulo.id, posicao])
 
   const concluir = useCallback(() => {
+    /**
+     * O BOTÃO CUMPRE O QUE ESTÁ ESCRITO NELE.
+     *
+     * Ele diz "Próxima lição" quando ainda há uma, e "Terminar o módulo"
+     * quando não há — mas levava para a lista do módulo nos dois casos. Quem
+     * estudava quinze minutos no ônibus clicava em "Próxima lição", caía na
+     * lista, e tinha de achar na mão onde tinha parado. Em um módulo de três
+     * lições isso acontece duas vezes em cada três.
+     */
+    const base = `/learn/${studentId}/trilha/${trilha.id}/${modulo.id}`
+    const destino = ultima ? base : `${base}/${posicao + 1}`
     fetch('/api/progress', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ studentId, moduleId: modulo.id, unitIndex: posicao }),
     })
       .catch(() => {})
-      .finally(() => router.push(`/learn/${studentId}/trilha/${trilha.id}/${modulo.id}`))
-  }, [studentId, modulo.id, posicao, trilha.id, router])
+      .finally(() => router.push(destino))
+  }, [studentId, modulo.id, posicao, trilha.id, ultima, router])
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
@@ -580,8 +591,21 @@ function TocarGrande({ texto, lang, audio, auto }: {
     setTocando(false)
   }
 
-  // Toca sozinho só com o interruptor ligado; o aluno decide.
-  useMemo(() => { if (auto && audio.ready) void tocar() }, [auto, audio.ready])
+  /**
+   * Toca sozinho só com o interruptor ligado; o aluno decide.
+   *
+   * Era um `useMemo`, e isso estava errado de duas maneiras. `useMemo` é para
+   * CALCULAR um valor, e roda durante a renderização — falar ali é efeito
+   * colateral no meio do desenho da tela, que o React tem todo o direito de
+   * repetir ou descartar.
+   *
+   * E o estrago visível: `texto` não estava nas dependências. Como o botão é
+   * o mesmo componente de um ditado para o outro, passar para o próximo item
+   * não mudava `auto` nem `audio.ready` — então o áudio NÃO tocava sozinho a
+   * partir do segundo ditado, mesmo com o interruptor ligado. O aluno ligava
+   * o automático uma vez e ele funcionava uma vez.
+   */
+  useEffect(() => { if (auto && audio.ready) void tocar() }, [auto, audio.ready, texto])
 
   return (
     <button

@@ -45,6 +45,19 @@ export function RoleplayView({
   const [firstTry, setFirstTry] = useState(0)
   const [missedHere, setMissedHere] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
+  // A fala que está no ar. A resposta do personagem espera por ela.
+  const ultimaFala = useRef<Promise<void>>(Promise.resolve())
+  /**
+   * Os turnos cuja fala JÁ FOI escrita no fio.
+   *
+   * O efeito abaixo APENDA, e efeito que apenda tem de poder rodar duas
+   * vezes sem estragar nada — porque ele roda: o React repete os efeitos na
+   * montagem em modo estrito, e qualquer dependência nova volta a disparar o
+   * mesmo turno. Sem esta trava a primeira fala do personagem aparecia
+   * duplicada na tela, uma embaixo da outra, antes de o aluno fazer qualquer
+   * coisa.
+   */
+  const turnosEscritos = useRef<Set<number>>(new Set())
 
   const turn = roleplay.turns[turnIndex]
   const finished = turnIndex >= roleplay.turns.length
@@ -53,12 +66,44 @@ export function RoleplayView({
   // only with the sound switch on. What they said is written in the thread
   // either way, with a player on every line, so the conversation still works
   // in a quiet room.
+  /**
+   * DOIS EFEITOS, e não um, porque eram duas coisas com gatilhos diferentes.
+   *
+   * Escrever a fala no fio depende só do turno. Falar em voz alta depende
+   * também do som estar pronto e do interruptor estar ligado — e esses dois
+   * MUDAM sozinhos: `audio.ready` vira verdadeiro quando o navegador termina
+   * de carregar as vozes, segundos depois da tela abrir.
+   *
+   * Juntos num efeito só, qualquer uma dessas mudanças rodava tudo de novo no
+   * mesmo turno, e o `setSaid` APENDAVA: a fala do personagem aparecia duas
+   * vezes no fio. Bastava o aluno tocar no interruptor de som no meio da
+   * conversa, ou simplesmente as vozes chegarem tarde.
+   */
   useEffect(() => {
-    if (!turn) return
+    if (!turn || turnosEscritos.current.has(turnIndex)) return
+    turnosEscritos.current.add(turnIndex)
     setSaid(prev => [...prev, ...turn.cues.map(c => ({ from: 'them' as const, text: c.text, translation: c.translation }))])
-    if (turn.cues.length && audio.ready && autoSpeak.auto) {
-      speak(turn.cues.map(c => c.text).join('. '), lang, audio.voice)
-    }
+  }, [turnIndex])
+
+  useEffect(() => {
+    if (!turn?.cues.length || !audio.ready || !autoSpeak.auto) return
+    /**
+     * E ele espera a fala do ALUNO terminar.
+     *
+     * `speak` começa com `cancelSpeech()`. Como escolher a resposta certa já
+     * dispara a fala da própria frase do aluno e logo em seguida vira o
+     * turno, a resposta do personagem entrava por cima e cortava a do aluno
+     * na primeira sílaba. Ele acertava e não ouvia o que tinha acertado.
+     *
+     * `ultimaFala` é a promessa da fala anterior — `speak` resolve quando
+     * acaba, quando é cancelada ou quando dá erro, então isto nunca trava.
+     */
+    let vivo = true
+    void ultimaFala.current.then(() => {
+      if (!vivo) return
+      ultimaFala.current = speak(turn.cues.map(c => c.text).join('. '), lang, audio.voice)
+    })
+    return () => { vivo = false }
   }, [turnIndex, audio.ready, autoSpeak.auto])
 
   useEffect(() => {
@@ -78,11 +123,14 @@ export function RoleplayView({
     setWrongPick(null)
     setMissedHere(false)
     setSaid(prev => [...prev, { from: 'me', text: turn.options[index], translation: turn.translation }])
-    if (audio.ready) speak(turn.options[index], lang, audio.voice)
+    if (audio.ready) ultimaFala.current = speak(turn.options[index], lang, audio.voice)
     setTurnIndex(i => i + 1)
   }, [turn, missedHere, audio.ready, audio.voice, lang])
 
   function restart() {
+    // A trava dos turnos escritos também volta à estaca zero, senão a
+    // conversa recomeçada ficaria muda.
+    turnosEscritos.current = new Set()
     setTurnIndex(0); setSaid([]); setWrongPick(null); setFirstTry(0); setMissedHere(false)
   }
 

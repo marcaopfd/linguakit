@@ -80,6 +80,32 @@ export function PracticeView({
     speak(item.audio.text, lang, audio.voice)
   }, [item?.key, item?.audio?.auto, item?.audio?.text, audio.ready, audio.voice, lang, autoSpeak.auto])
 
+  /**
+   * Terminou a prática, a unidade está feita.
+   *
+   * Isto não existia, e o buraco era um laço fechado: "Praticar" é um dos
+   * atalhos da home e ele aponta para `proximaUnidade`, que é a primeira
+   * unidade SEM linha em `StudentLesson`. Quem entrava por aí fazia o treino
+   * inteiro, acertava tudo, e não gravava nada — então no dia seguinte o
+   * mesmo atalho mandava a pessoa para a mesma unidade. Para sempre, sem
+   * nunca avançar, e sem nada na tela explicando por quê.
+   *
+   * As tentativas iam para `/api/attempts` desde sempre; o que faltava era
+   * dizer que a unidade acabou. É o mesmo POST que a tela da lição e a da
+   * trilha fazem, no mesmo par (módulo, unidade).
+   *
+   * Roda uma vez por unidade terminada, e repetir a prática reenvia — o que
+   * é inofensivo, porque a rota é um upsert que só atualiza `completedAt`.
+   */
+  useEffect(() => {
+    if (!finished) return
+    fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ studentId, moduleId, unitIndex }),
+    }).catch(() => { /* a tela de parabéns não depende da rede */ })
+  }, [finished, studentId, moduleId, unitIndex])
+
   const check = useCallback(() => {
     if (!item || checked || !canCheck) return
     setChecked(true)

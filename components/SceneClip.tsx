@@ -67,9 +67,26 @@ export function SceneClip({ videoId, inicio, fim, titulo, foco, naoCarregou }: {
   const [falhou, setFalhou] = useState(false)
   const [devagar, setDevagar] = useState(false)
 
+  /**
+   * `pronto` NÃO entra nas dependências, e esse é o ponto.
+   *
+   * Entrava, e o efeito se mordia: `onReady` chamava `setPronto(true)`, o
+   * estado mudava, o efeito rodava de novo, a limpeza fazia
+   * `player.destroy()` — e o vídeo que o aluno tinha acabado de ver carregar
+   * era destruído e montado outra vez no mesmo lugar. Um pisca-pisca a cada
+   * cena, sempre no segundo em que ela ficava pronta.
+   *
+   * O único motivo de `pronto` estar ali era o `if` dentro do temporizador de
+   * 8 segundos. Esse `if` só precisa do valor NA HORA em que o tempo estoura,
+   * e é para isso que serve uma ref: ela lê o valor de agora sem obrigar o
+   * efeito a nascer de novo quando ele muda.
+   */
+  const prontoRef = useRef(false)
+
   useEffect(() => {
     let vivo = true
-    const limite = setTimeout(() => { if (vivo && !pronto) setFalhou(true) }, 8000)
+    prontoRef.current = false
+    const limite = setTimeout(() => { if (vivo && !prontoRef.current) setFalhou(true) }, 8000)
 
     carregarApi().then(() => {
       if (!vivo || !caixa.current || !window.YT) return
@@ -82,7 +99,7 @@ export function SceneClip({ videoId, inicio, fim, titulo, foco, naoCarregou }: {
         },
         host: 'https://www.youtube-nocookie.com',
         events: {
-          onReady: () => { if (vivo) { setPronto(true); clearTimeout(limite) } },
+          onReady: () => { if (vivo) { prontoRef.current = true; setPronto(true); clearTimeout(limite) } },
           // 2, 5, 100, 101 e 150: id inválido, sem suporte, removido, ou o
           // dono desligou a incorporação. Todos dão no mesmo para o aluno.
           onError: () => { if (vivo) setFalhou(true) },
@@ -95,7 +112,7 @@ export function SceneClip({ videoId, inicio, fim, titulo, foco, naoCarregou }: {
       clearTimeout(limite)
       try { player.current?.destroy() } catch { /* já foi */ }
     }
-  }, [videoId, inicio, fim, pronto])
+  }, [videoId, inicio, fim])
 
   const repetir = useCallback(() => {
     player.current?.seekTo(inicio, true)

@@ -24,12 +24,35 @@ function grade(over: Partial<Parameters<typeof atalhosDoAluno>[0]> = {}) {
 }
 
 describe('para onde o portal deixa o aluno ir', () => {
-  it('abre uma porta para as Músicas mesmo no curso de português', () => {
-    // O bug que começou isto: as Músicas só apareciam dentro do componente
-    // das trilhas, que só existe no curso de inglês. Quem estudava português
-    // abria o portal e não havia caminho nenhum até elas.
+  it('NÃO oferece as Músicas a quem estuda português, porque a página não existe para ele', () => {
+    /**
+     * ESTE TESTE JÁ DISSE O CONTRÁRIO, e estava errado — vale contar como,
+     * porque o erro é fácil de repetir.
+     *
+     * O defeito original era real: as Músicas só apareciam dentro do
+     * componente das trilhas, e quem estudava português não tinha caminho
+     * nenhum até elas. O conserto foi pôr o atalho para todo mundo.
+     *
+     * Só que o destino não existe para esse aluno. `/learn/<id>/musicas`
+     * responde `notFound()` quando o curso não é 'en', e está escrito na
+     * própria rota por quê: são quarenta músicas EM INGLÊS escolhidas para
+     * quem fala português. Para quem está aprendendo português elas não
+     * ensinam nada, e o dia em que o curso de português tiver as suas, elas
+     * serão outras.
+     *
+     * Então o atalho não abria uma porta: pintava uma porta na parede. O
+     * aluno via "Músicas · 40" na home, clicava, e lia "Esta página não
+     * existe". Conferido no navegador antes de mudar isto.
+     *
+     * O caminho que faltava continua faltando, e agora de um jeito honesto:
+     * enquanto não houver música para quem estuda português, não há atalho.
+     */
     const semTrilhas = grade({ modules: PT, temTrilhas: false })
-    expect(semTrilhas.map(a => a.id)).toContain('musicas')
+    expect(semTrilhas.map(a => a.id)).not.toContain('musicas')
+  })
+
+  it('e oferece, sim, a quem estuda inglês', () => {
+    expect(grade().map(a => a.id)).toContain('musicas')
   })
 
   it('leva a Conversa e o Praticar para a superfície', () => {

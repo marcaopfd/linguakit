@@ -75,7 +75,13 @@ export function StudentDetailView({ ptModules, enModules }: { ptModules: ModuleS
   }
 
   const totalUnits = modules.reduce((s, m) => s + m.units.length, 0)
-  const totalDone = student.lessons.length
+  // A mesma conta do painel do aluno, pelo mesmo motivo: as lições de trilha
+  // vivem na mesma tabela e não são unidades deste curso. Ver o comentário em
+  // app/learn/[studentId]/view.tsx.
+  const totalDone = modules.reduce(
+    (s, m) => s + m.units.filter((_, i) => completedSet.has(`${m.id}-${i}`)).length,
+    0,
+  )
   const overallPct = totalUnits > 0 ? Math.round((totalDone / totalUnits) * 100) : 0
 
   return (

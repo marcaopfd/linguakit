@@ -166,7 +166,23 @@ export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
   const lvlColor = student.testResult ? (levelTone(student.testResult.level).ink) : 'var(--ink)'
 
   const totalUnits = modules.reduce((s, m) => s + m.units.length, 0)
-  const totalDone = student.lessons.length
+  /**
+   * Conta só o que é DESTE curso — e não `student.lessons.length`.
+   *
+   * `StudentLesson` guarda o progresso de tudo no mesmo lugar: as unidades do
+   * A1–C2 e as lições das trilhas, que gravam `moduleId: 'viagem-6'` pela
+   * mesma rota. `totalUnits` conta só os módulos do curso. Então quem fizesse
+   * as trilhas — ou seja, quem paga — via a barra passar de 100%: trinta e
+   * nove lições de trilha somadas contra cinquenta unidades de curso.
+   *
+   * Contar pelo conjunto, módulo a módulo, torna isso impossível por
+   * construção: o máximo é o número de unidades que existem. Resolve junto o
+   * caso de quem trocou de curso e carrega as linhas do curso antigo.
+   */
+  const totalDone = modules.reduce(
+    (s, m) => s + m.units.filter((_, i) => completedSet.has(chaveDaUnidade(m.id, i))).length,
+    0,
+  )
   const overallPct = totalUnits > 0 ? Math.round((totalDone / totalUnits) * 100) : 0
 
   // Para onde o painel aponta. A lista vem de lib/atalhos para que um teste
@@ -268,6 +284,7 @@ export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
           lessons={student.lessons}
           quantasMusicas={musicas}
           t={t}
+          aoEscolher={id => setTrilhaAtiva(id || 'geral')}
         />
       )}
 

@@ -26,7 +26,7 @@ const CHAVE = 'lk_trilha'
  * a todo aluno que abrisse `/learn/<id>`, pagante ou não. O cadeado estava
  * na tela e o conteúdo, no bolso de quem passasse por ela.
  */
-export function TrilhasHome({ studentId, trilhas, niveis, lessons, quantasMusicas, t }: {
+export function TrilhasHome({ studentId, trilhas, niveis, lessons, quantasMusicas, t, aoEscolher }: {
   studentId: string
   /** A vitrine: nome, promessa e a lista de módulos sem os blocos. */
   trilhas: TrilhaResumo[]
@@ -34,6 +34,17 @@ export function TrilhasHome({ studentId, trilhas, niveis, lessons, quantasMusica
   lessons: { moduleId: string; unitIndex: number }[]
   quantasMusicas: number
   t: ReturnType<typeof uiStrings>
+  /**
+   * Avisa a página de cima qual trilha está valendo.
+   *
+   * A barra de baixo (`NavInferior`) fica FORA deste componente e tem uma aba
+   * que abre a trilha ativa. Ela lia o `localStorage` uma vez, na montagem da
+   * página — então trocar de trilha aqui gravava a escolha nova e deixava a
+   * aba apontando para a antiga até a pessoa recarregar a tela. Escolher uma
+   * trilha e a barra levar para outra é o tipo de coisa que parece defeito do
+   * aparelho.
+   */
+  aoEscolher?: (id: string | null) => void
 }) {
   const [escolhida, setEscolhida] = useState<string | null>(null)
   const [lido, setLido] = useState(false)
@@ -45,6 +56,7 @@ export function TrilhasHome({ studentId, trilhas, niveis, lessons, quantasMusica
 
   function escolher(id: string) {
     setEscolhida(id)
+    aoEscolher?.(id)
     try { localStorage.setItem(CHAVE, id) } catch { /* nada para guardar nisso */ }
   }
 
@@ -120,7 +132,7 @@ export function TrilhasHome({ studentId, trilhas, niveis, lessons, quantasMusica
           {t.trilhaSua}
         </span>
         <button
-          onClick={() => { setEscolhida(null); try { localStorage.removeItem(CHAVE) } catch { /* ok */ } }}
+          onClick={() => { setEscolhida(null); aoEscolher?.(null); try { localStorage.removeItem(CHAVE) } catch { /* ok */ } }}
           style={{ minHeight: 44, background: 'none', border: 'none', padding: '0 .2rem', fontFamily: 'inherit', fontSize: 12.5, color: 'var(--ink3)', textDecoration: 'underline', cursor: 'pointer' }}
         >
           {t.trilhaTrocar}

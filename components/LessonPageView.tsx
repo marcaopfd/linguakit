@@ -152,7 +152,10 @@ export function LessonPageView({ unit, mod, unitIndex, moduleBase, pdfBase, prog
             </button>
           ) : (
             <button
-              onClick={() => { markDone(unitIndex); router.push(`${moduleBase}/${modId}`) }}
+              // Espera a gravação antes de sair. A tela do módulo pede a lista
+              // de progresso ao abrir, e sair antes de gravar era chegar lá e
+              // encontrar a unidade ainda em aberto.
+              onClick={async () => { await markDone(unitIndex); router.push(`${moduleBase}/${modId}`) }}
               className="lk-alto"
               style={{ flex: 1, padding: '.8rem', borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)' }}
             >

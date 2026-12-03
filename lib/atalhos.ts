@@ -173,14 +173,24 @@ export function atalhosDoAluno(d: DadosDosAtalhos): Atalho[] {
     })
   }
 
-  lista.push({
-    id: 'musicas',
-    href: base + '/musicas',
-    icone: 'headphones',
-    titulo: t.atalhoMusicas,
-    sub: t.atalhoMusicasSub(d.musicas),
-    destaque: false,
-  })
+  /**
+   * Músicas só para quem aprende INGLÊS, pelo mesmo `temTrilhas` da trilha.
+   *
+   * São quarenta músicas em inglês escolhidas para quem fala português, e a
+   * página responde 404 quando o curso não é 'en' — está escrito na própria
+   * rota. O atalho, porém, aparecia para todo mundo: quem estuda português
+   * via "Músicas" na home e clicava direto num "Esta página não existe".
+   */
+  if (d.temTrilhas) {
+    lista.push({
+      id: 'musicas',
+      href: base + '/musicas',
+      icone: 'headphones',
+      titulo: t.atalhoMusicas,
+      sub: t.atalhoMusicasSub(d.musicas),
+      destaque: false,
+    })
+  }
 
   lista.push({
     id: 'revisar',
