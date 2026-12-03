@@ -62,25 +62,45 @@ export function CoursePicker() {
 /**
  * The two cards, on their own, so the landing page and the bare /test fork can
  * each put them in their own surroundings without the copy drifting apart.
+ *
+ * They are also exported one by one. The home page is written in Portuguese,
+ * for Brazilians, and sells the English course: giving the Portuguese course
+ * half of that section asked every visitor to answer a question that was
+ * already answered by the language they were reading in. It shows the English
+ * card alone, and keeps a quiet link for the English speaker who lands there
+ * by accident. The /test fork still shows both, because choosing IS what that
+ * page is for.
  */
 export function CourseCards() {
   return (
     <>
-      <Course
-        href="/test?lang=en"
-        flag="🇺🇸"
-        title="Quero aprender inglês"
-        blurb="Faça o teste de nível: 30 questões, cerca de 10 minutos. No fim você descobre seu nível e começa o curso."
-        cta="Começar o teste →"
-      />
-      <Course
-        href="/test?lang=pt"
-        flag="🇧🇷"
-        title="I want to learn Portuguese"
-        blurb="Take the level test: 30 questions, about 10 minutes. You will find your level and start the course right after."
-        cta="Start the test →"
-      />
+      <CourseCardEn />
+      <CourseCardPt />
     </>
+  )
+}
+
+export function CourseCardEn() {
+  return (
+    <Course
+      href="/test?lang=en"
+      flag="🇺🇸"
+      title="Quero aprender inglês"
+      blurb="Faça o teste de nível: 30 questões, cerca de 10 minutos. No fim você descobre seu nível e começa o curso."
+      cta="Começar o teste →"
+    />
+  )
+}
+
+export function CourseCardPt() {
+  return (
+    <Course
+      href="/test?lang=pt"
+      flag="🇧🇷"
+      title="I want to learn Portuguese"
+      blurb="Take the level test: 30 questions, about 10 minutes. You will find your level and start the course right after."
+      cta="Start the test →"
+    />
   )
 }
 

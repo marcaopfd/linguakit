@@ -280,7 +280,7 @@ export default function LandingPage() {
               <Link href="/test?lang=en" className="lp-cta">
                 Descobrir meu nível — grátis
               </Link>
-              <Link href="/cadastro" className="lp-link-fantasma">
+              <Link href="/cadastro?course=en" className="lp-link-fantasma">
                 Ou criar minha conta
               </Link>
             </div>

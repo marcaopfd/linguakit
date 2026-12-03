@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { RodapeLegal } from '@/components/PaginaLegal'
 import { Caramelo } from '@/components/Caramelo'
 import { Rabisco } from '@/components/Rabisco'
-import { CourseCards } from '@/components/CoursePicker'
+import { CourseCardEn } from '@/components/CoursePicker'
 import { Icon } from '@/components/Icon'
 import { ProductPreview } from '@/components/ProductPreview'
 import { numerosDoCursoGeral, numerosDoProduto } from '@/lib/numeros'
@@ -152,7 +152,7 @@ export default function HomePage() {
         <div className="hm-topo-grupo">
           <Link href="#plano" className="hm-topo-link hm-topo-tarde">O que o plano abre</Link>
           <Link href="/entrar" className="hm-topo-entrar">Entrar</Link>
-          <Link href="/cadastro?next=assinar" className="hm-cta-pequeno hm-topo-tarde">
+          <Link href="/cadastro?next=assinar&course=en" className="hm-cta-pequeno hm-topo-tarde">
             Assinar · {emReais(PRECOS.monthly.centavos)}/mês
           </Link>
         </div>
@@ -245,10 +245,26 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ───────────── 2. Qual porta é a sua ───────────── */}
+      {/* ───────────── 2. A porta ─────────────
+          ERA "qual porta é a sua", com os dois cursos lado a lado.
+
+          Esta página é escrita em português, chama-se "Aprenda inglês
+          sozinho" e vende o curso de inglês de cima a baixo. Dar metade desta
+          seção ao curso de português era fazer todo visitante responder uma
+          pergunta que ele já tinha respondido ao entender o título — e, pior,
+          oferecer a ele um desvio no exato ponto em que ele ia começar.
+
+          Quem fala inglês e caiu aqui por engano não ficou sem caminho: tem a
+          linha discreta logo abaixo, o link do rodapé, e /test, que continua
+          sendo a página das duas portas, porque escolher é o que ELA faz. */}
       <section className="hm-secao" style={{ paddingTop: 'clamp(1.5rem, 4vw, 2.25rem)' }}>
         <div className="hm-estreito">
-          <CourseCards />
+          <CourseCardEn />
+          <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink3)', marginTop: '1rem' }} lang="en">
+            <Link href="/test?lang=pt" className="hm-link" style={{ color: 'var(--ink3)' }}>
+              Looking to learn Brazilian Portuguese instead?
+            </Link>
+          </p>
         </div>
       </section>
 
@@ -414,7 +430,7 @@ export default function HomePage() {
                 <li>As {n.musicas} músicas e o kit de bolso em PDF, que funciona sem internet</li>
               </ul>
               <div className="hm-plano-pe">
-                <Link href="/cadastro?next=assinar" className="hm-cta" style={{ width: '100%' }}>
+                <Link href="/cadastro?next=assinar&course=en" className="hm-cta" style={{ width: '100%' }}>
                   Assinar agora →
                 </Link>
                 <div style={{ textAlign: 'center', marginTop: '.9rem' }}>
@@ -521,10 +537,10 @@ export default function HomePage() {
           </div>
           <p className="hm-apoia" style={{ fontSize: 13.5, marginTop: '1.2rem', opacity: .75, lineHeight: 2 }}>
             Já sabe que vai sair do país?{' '}
-            <Link href="/cadastro?next=assinar" className="hm-link" style={{ color: 'var(--on-accent)' }}>Assinar o plano</Link>
+            <Link href="/cadastro?next=assinar&course=en" className="hm-link" style={{ color: 'var(--on-accent)' }}>Assinar o plano</Link>
             <br />
             Não quer fazer o teste agora?{' '}
-            <Link href="/cadastro" className="hm-link" style={{ color: 'var(--on-accent)' }}>Criar minha conta</Link>
+            <Link href="/cadastro?course=en" className="hm-link" style={{ color: 'var(--on-accent)' }}>Criar minha conta</Link>
             <br />
             <Link href="/test?lang=pt" className="hm-link" style={{ color: 'var(--on-accent)', fontWeight: 500 }}>
               Looking for the Portuguese course?

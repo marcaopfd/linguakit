@@ -1,11 +1,22 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
-export default function StudentLoginPage() {
+/**
+ * Entrar — e, quando foi daí que a pessoa veio, seguir para o plano.
+ *
+ * O `?next=assinar` vem de /cadastro, que por sua vez o recebe da home e da
+ * página de vendas. O caminho que ele conserta é este: a pessoa clica em
+ * "Assinar", cai no cadastro, descobre que já tem conta, clica em "Entrar" —
+ * e, antes disto, desembarcava na primeira lição, a quilômetros da tela de
+ * planos que ela tinha pedido duas vezes.
+ */
+function StudentLoginInner() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const paraOPlano = searchParams.get('next') === 'assinar'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -24,7 +35,7 @@ export default function StudentLoginPage() {
     const data = await res.json()
 
     if (res.ok) {
-      router.push(`/learn/${data.studentId}`)
+      router.push(paraOPlano ? `/learn/${data.studentId}/assinar` : `/learn/${data.studentId}`)
     } else {
       setError(data.error ?? 'Não foi possível entrar.')
       setLoading(false)
@@ -38,7 +49,9 @@ export default function StudentLoginPage() {
           <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 28, fontWeight: 700, marginBottom: '.3rem' }}>
             Entrar
           </h1>
-          <p style={{ fontSize: 13, color: 'var(--ink3)' }}>Continue de onde você parou.</p>
+          <p style={{ fontSize: 13, color: 'var(--ink3)' }}>
+            {paraOPlano ? 'Entre e você cai direto na tela do plano.' : 'Continue de onde você parou.'}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '1.6rem' }}>
@@ -87,9 +100,17 @@ export default function StudentLoginPage() {
         </p>
 
         <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink3)', marginTop: '.2rem' }}>
-          Ainda não tem conta? <Link href="/cadastro" style={{ color: 'var(--ink)', fontWeight: 600, display: 'inline-block', padding: '.85rem .35rem', margin: '-.85rem -.35rem' }}>Cadastre-se</Link>
+          Ainda não tem conta? <Link href={paraOPlano ? '/cadastro?next=assinar&course=en' : '/cadastro'} style={{ color: 'var(--ink)', fontWeight: 600, display: 'inline-block', padding: '.85rem .35rem', margin: '-.85rem -.35rem' }}>Cadastre-se</Link>
         </p>
       </div>
     </div>
+  )
+}
+
+export default function StudentLoginPage() {
+  return (
+    <Suspense>
+      <StudentLoginInner />
+    </Suspense>
   )
 }
