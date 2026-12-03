@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { buildDrill } from '@/lib/drill'
 import { MODULES } from '@/lib/curriculum'
 import { EN_MODULES } from '@/lib/curriculum-en'
+import { TRILHAS } from '@/lib/trilhas'
 
 /**
  * Nenhum item vira um flashcard impossível.
@@ -78,6 +79,97 @@ describe('o que vai para a fila de revisão', () => {
           if (vagos.test(enunciado(item)))
             achados.push(`${curso}/${m.id}/u${ui + 1}/${item.key}: "${enunciado(item)}"`)
     expect(achados, `\n${achados.join('\n')}\n`).toEqual([])
+  })
+
+  it('as trilhas também não mandam cartão que se responde sozinho', () => {
+    /**
+     * A mesma rede, agora no conteúdo pago — e ela não existia aqui.
+     *
+     * As trilhas gravam `recall ?? (question || instruction)`, com o recuo
+     * para a instrução que o curso A1–C2 não tem. Esse recuo é o que
+     * salvava os 113 itens sem enunciado escrito: "Monte a frase que salva
+     * qualquer conversa" é um cartão legível. Por isso a busca por cartão em
+     * branco não acha nada aqui, e não é por sorte.
+     *
+     * O que ele NÃO salvava era o ditado. Os 38 "Ouça e escreva" tinham a
+     * resposta em inglês dentro de `question` — ela fica escondida na tela,
+     * onde só aparece o botão de tocar, mas o flashcard imprime `question`:
+     * o cartão mostrava "It's a serious allergy." e depois revelava
+     * "Its a serious allergy". Todo ditado da trilha, sem exceção.
+     *
+     * A comparação aqui ignora pontuação de propósito: o ditado é julgado
+     * com `compare: 'loose'`, então "Cheers!" e "Cheers" são a MESMA coisa
+     * para o produto, e um cartão que mostra um e revela o outro se responde
+     * sozinho mesmo parecendo diferente. Foi exatamente assim que `v31-5`
+     * ("What time is check-out?" contra "What time is check out") escapou da
+     * primeira medição que eu fiz.
+     */
+    const igual = (a: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+    const mudos: string[] = []
+    const entregues: string[] = []
+    for (const t of TRILHAS)
+      for (const m of t.modulos) for (const l of m.licoes) for (const b of l.blocos) {
+        if (b.tipo !== 'pratica') continue
+        for (const item of b.itens) {
+          const cartao = (item.recall ?? (item.question || item.instruction)).trim()
+          if (!cartao) mudos.push(`${l.id}/${item.key} (${item.type})`)
+          else if (igual(cartao) === igual(item.expected)) {
+            entregues.push(`${l.id}/${item.key}: "${cartao}" → "${item.expected}"`)
+          }
+        }
+      }
+    expect(mudos, `${mudos.length} cartões sem enunciado nas trilhas`).toEqual([])
+    expect(entregues.slice(0, 20), `${entregues.length} cartões que se respondem sozinhos`).toEqual([])
+  })
+
+  it('o ditado da trilha pergunta em português, porque em inglês seria a resposta', () => {
+    // A regra positiva, para o próximo item escrito à mão não repetir o
+    // defeito: se o áudio É a pergunta, o enunciado da revisão tem de ser
+    // outra coisa que não a frase em inglês que se pede.
+    const sem: string[] = []
+    for (const t of TRILHAS)
+      for (const m of t.modulos) for (const l of m.licoes) for (const b of l.blocos) {
+        if (b.tipo !== 'pratica') continue
+        for (const item of b.itens) {
+          if (!item.audio?.isQuestion || item.options) continue
+          if (!item.recall?.trim()) sem.push(`${l.id}/${item.key}`)
+        }
+      }
+    expect(sem, `${sem.length} ditados sem enunciado próprio para a revisão`).toEqual([])
+  })
+
+  it('combinar os pares nunca é gravado como erro — e é só por isso que "pares" não aparece', () => {
+    /**
+     * UMA ARMADILHA ARMADA, não um defeito de hoje.
+     *
+     * Os 35 itens de combinar os pares têm `expected: 'pares'` — a palavra,
+     * literalmente. Se um deles fosse gravado como errado, a tela diria
+     * "Resposta certa: pares" e o flashcard da revisão revelaria "pares".
+     *
+     * Hoje isso não acontece, e não por cuidado com o texto: o widget só
+     * registra o par quando ele está CERTO, então `casados.length ===
+     * pares.length` só é verdade com tudo certo, e o item sempre vai para o
+     * banco como acerto. Errar não custa nada e não deixa rastro.
+     *
+     * Quem um dia resolver que um clique errado deve contar — e é uma
+     * decisão defensável, porque hoje esses 35 itens são ponto de graça na
+     * conta de acertos — vai ter de dar a esses itens uma resposta legível
+     * ANTES de mexer no julgamento. Este teste é o bilhete preso nesse fio.
+     */
+    const tela = readFileSync(
+      join(__dirname, '..', 'app/learn/[studentId]/trilha/[trilha]/[modulo]/[licao]/view.tsx'),
+      'utf8',
+    )
+    // O acerto dos pares não passa por `expected`: é a contagem dos casados.
+    expect(tela).toContain("const certo = item.kind === 'pares'\n    ? casados.length === pares.length")
+    // E só entra em `casados` o par certo.
+    expect(tela).toContain('if (certo) setCasados(c => [...c, pegou])')
+
+    const comPares = TRILHAS.flatMap(t => t.modulos).flatMap(m => m.licoes)
+      .flatMap(l => l.blocos).flatMap(b => b.tipo === 'pratica' ? b.itens : [])
+      .filter(i => i.kind === 'pares')
+    expect(comPares.length).toBeGreaterThan(0)
+    expect(comPares.every(i => i.expected === 'pares')).toBe(true)
   })
 
   it('as telas gravam o enunciado da revisão, e não o da tela', () => {
