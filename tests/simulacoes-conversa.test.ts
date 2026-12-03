@@ -1,0 +1,166 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import { describe, expect, it } from 'vitest'
+import { SIMULACOES } from '@/lib/trilhas/simulacoes'
+import { precoApos } from '@/lib/trilhas/simulacoes-regras'
+import { giroPorChave } from '@/lib/girar'
+import { semComentarios } from './sem-comentarios'
+
+const tela = semComentarios(
+  readFileSync(join(process.cwd(), 'app/learn/[studentId]/trilha/[trilha]/[modulo]/[licao]/simulador.tsx'), 'utf-8'),
+)
+
+describe('o personagem responde', () => {
+  /**
+   * O maior defeito do produto PAGO, e ele era invisível no código: `escolher`
+   * passava direto para o turno seguinte, então `resposta` e `respostaPt` — a
+   * reação escrita à mão para cada opção de cada turno — nunca chegavam à
+   * tela. O aluno escolhia uma frase em inglês e o vendedor não dizia nada.
+   */
+  it('toda opção tem reação escrita nas duas línguas', () => {
+    const ruins: string[] = []
+    for (const s of SIMULACOES) {
+      s.turnos.forEach((t, i) => t.opcoes.forEach((o, j) => {
+        if (!o.resposta?.trim()) ruins.push(`${s.id}/t${i}/o${j}: sem resposta`)
+        if (!o.respostaPt?.trim()) ruins.push(`${s.id}/t${i}/o${j}: sem respostaPt`)
+      }))
+    }
+    expect(ruins).toEqual([])
+  })
+
+  it('a tela mostra a reação, com botão de ouvir', () => {
+    // É a única fala da conversa que responde ao que o ALUNO escolheu dizer,
+    // e ouvi-la é metade do exercício.
+    expect(tela).toContain('opcao.resposta')
+    expect(tela).toContain('opcao.respostaPt')
+    expect(tela).toContain('EleResponde')
+  })
+
+  it('a escolha não pula mais direto para o turno seguinte', () => {
+    // `escolher` só marca a reação; quem avança é o "Continuar".
+    const escolher = tela.slice(tela.indexOf('function escolher'), tela.indexOf('function seguirDaReacao'))
+    expect(escolher).toContain('setReagindo(o)')
+    expect(escolher).not.toContain('setTurno')
+  })
+
+  it('sair andando também mostra ele chamando de volta', () => {
+    /**
+     * É a jogada mais forte do jogo — ele chama a pessoa de volta com o preço
+     * mínimo. Antes ela encerrava na hora, e o aluno via o preço despencar na
+     * tela final sem entender por quê.
+     */
+    const seguir = tela.slice(tela.indexOf('function seguirDaReacao'))
+    expect(seguir.slice(0, 400)).toContain('o.saiEmbora')
+    expect(tela).toContain("reagindo.saiEmbora ? 'Voltar e fechar'")
+  })
+})
+
+describe('o preço que ele diz é o preço que está na mesa', () => {
+  /**
+   * As falas traziam o número escrito à mão — "Look, 610, very last" —, e
+   * aquele 610 era verdade num caminho só. Medido antes de corrigir: cinco
+   * falas estavam erradas em TODOS os caminhos possíveis (o hotel chegava a
+   * dizer 120 quando o preço nunca podia ser 120), e as demais acertavam
+   * apenas na sequência principal.
+   */
+  it('nenhuma fala tem preço escrito à mão', () => {
+    const ruins: string[] = []
+    for (const s of SIMULACOES) {
+      for (const t of s.turnos) {
+        for (const o of t.opcoes) {
+          for (const texto of [o.resposta, o.respostaPt]) {
+            // "Room 402" não é preço: por isso o marcador é explícito, em vez
+            // de trocar qualquer número que apareça na frase.
+            const semQuarto = texto.replace(/\b(Room|Quarto) \d+/g, '')
+            const nums = semQuarto.match(/\b\d{2,4}\b/g)
+            if (nums) ruins.push(`${s.id}: «${texto}» traz ${nums.join(', ')}`)
+          }
+        }
+      }
+    }
+    expect(ruins).toEqual([])
+  })
+
+  it('a tela põe o preço de verdade no lugar do marcador', () => {
+    expect(tela).toContain('function comPreco')
+    expect(tela).toContain('{preco}')
+  })
+
+  it('cada balão guarda o preço daquele momento, não o de agora', () => {
+    // Um balão lá de cima tem de continuar dizendo o número que foi dito
+    // naquela hora.
+    expect(tela).toContain('escolhidas.slice(0, i + 1)')
+  })
+
+  it('o marcador é usado onde havia número', () => {
+    const comMarcador = SIMULACOES.flatMap(s => s.turnos.flatMap(t => t.opcoes))
+      .filter(o => o.resposta.includes('{preco}')).length
+    expect(comMarcador).toBeGreaterThanOrEqual(12)
+  })
+})
+
+describe('a melhor jogada não fica sempre no primeiro botão', () => {
+  /**
+   * Medido antes: em 15 dos 19 turnos a melhor jogada era o primeiro botão.
+   * Quem tocasse sempre no primeiro fechava pelo melhor preço sem ler inglês
+   * nenhum — e a conversa, que é o produto pago, virava um botão.
+   */
+  it('a tela gira as opções', () => {
+    expect(tela).toContain('girar(t.opcoes, giroPorChave(t.fala, t.opcoes.length))')
+  })
+
+  it('depois do giro, a melhor jogada se espalha', () => {
+    let noPrimeiro = 0
+    let turnos = 0
+    for (const s of SIMULACOES) {
+      for (const t of s.turnos) {
+        const cortes = t.opcoes.map(o => o.corta)
+        const melhor = Math.max(...cortes)
+        if (melhor <= 0) continue
+        turnos++
+        const passo = giroPorChave(t.fala, t.opcoes.length) % t.opcoes.length
+        if (cortes[passo % t.opcoes.length] === melhor) noPrimeiro++
+      }
+    }
+    // Com três opções, o acaso põe a melhor no primeiro botão em um terço dos
+    // turnos. O que não pode voltar é a quase-totalidade de antes.
+    expect(turnos).toBeGreaterThan(8)
+    expect(noPrimeiro / turnos).toBeLessThan(0.6)
+  })
+
+  it('o giro é estável: a mesma conversa gira sempre igual', () => {
+    // Quem refaz a conversa reencontra a tela que conhece, em vez de um
+    // baralho novo.
+    for (const s of SIMULACOES) {
+      for (const t of s.turnos) {
+        expect(giroPorChave(t.fala, t.opcoes.length)).toBe(giroPorChave(t.fala, t.opcoes.length))
+      }
+    }
+  })
+})
+
+describe('a conversa fecha com ela mesma', () => {
+  it('a missão e a meta falam o mesmo número', () => {
+    // "Feche por no máximo 780" com `meta: 790` é o jogo dizendo uma coisa e
+    // medindo outra.
+    const ruins: string[] = []
+    for (const s of SIMULACOES) {
+      if (s.placar === 'missao') continue
+      const naMissao = s.missao.match(/\b\d{2,4}\b/g)?.map(Number) ?? []
+      if (naMissao.length && !naMissao.includes(s.meta)) {
+        ruins.push(`${s.id}: missão fala em ${naMissao.join('/')} e meta é ${s.meta}`)
+      }
+    }
+    expect(ruins).toEqual([])
+  })
+
+  it('a meta é alcançável, e não de graça', () => {
+    // Impossível é frustração; automática é um jogo sem jogo.
+    for (const s of SIMULACOES) {
+      if (s.placar === 'missao') continue
+      const melhorCaso = s.turnos.reduce((p, t) => p - Math.max(...t.opcoes.map(o => o.corta)), s.precoInicial)
+      expect(Math.max(melhorCaso, s.precoMinimo), `${s.id} alcançável`).toBeLessThanOrEqual(s.meta)
+      expect(precoApos(s, []), `${s.id} não de graça`).toBeGreaterThan(s.meta)
+    }
+  })
+})

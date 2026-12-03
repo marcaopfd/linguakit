@@ -43,8 +43,8 @@ export const SIMULACOES: Simulacao[] = [
             en: "Oh, that's a bit more than I expected.",
             pt: 'Puxa, é um pouco mais do que eu esperava.',
             corta: 60, estrategia: 'Mostrar surpresa sem ofender',
-            resposta: 'Ah, okay okay. How much you want to pay? Maybe I do 740 for you.',
-            respostaPt: 'Ah, tá bom. Quanto você quer pagar? Talvez eu faça 740 para você.',
+            resposta: 'Ah, okay okay. How much you want to pay? Maybe I do {preco} for you.',
+            respostaPt: 'Ah, tá bom. Quanto você quer pagar? Talvez eu faça {preco} para você.',
           },
           {
             en: "It's very expensive!",
@@ -58,8 +58,8 @@ export const SIMULACOES: Simulacao[] = [
             en: 'I want discount.',
             pt: 'Eu quero desconto.',
             corta: 0,
-            resposta: 'Everybody want discount! 800 is already special price.',
-            respostaPt: 'Todo mundo quer desconto! 800 já é preço especial.',
+            resposta: 'Everybody want discount! {preco} is already special price.',
+            respostaPt: 'Todo mundo quer desconto! {preco} já é preço especial.',
             melhor: 'Could you do a better price?',
           },
         ],
@@ -72,22 +72,22 @@ export const SIMULACOES: Simulacao[] = [
             en: 'Would you take 400?',
             pt: 'Você aceita 400?',
             corta: 130, estrategia: 'Ancorar baixo',
-            resposta: 'Four hundred! You kill me. Look — 610, very last.',
-            respostaPt: 'Quatrocentos! Você me mata. Olha — 610, última mesmo.',
+            resposta: 'Four hundred! You kill me. Look — {preco}, very last.',
+            respostaPt: 'Quatrocentos! Você me mata. Olha — {preco}, última mesmo.',
           },
           {
             en: 'I saw it for less at the other stall.',
             pt: 'Vi mais barato na outra banca.',
             corta: 110, estrategia: 'Comparar com outra banca',
-            resposta: 'Other stall? Not same quality. But okay, for you 630.',
-            respostaPt: 'Outra banca? Não é a mesma qualidade. Mas tá bom, para você 630.',
+            resposta: 'Other stall? Not same quality. But okay, for you {preco}.',
+            respostaPt: 'Outra banca? Não é a mesma qualidade. Mas tá bom, para você {preco}.',
           },
           {
             en: 'I don\'t know. What do you think?',
             pt: 'Não sei. O que você acha?',
             corta: 10,
-            resposta: 'I think 800 is very good price! Okay okay, 730.',
-            respostaPt: 'Eu acho que 800 é um preço muito bom! Tá bom, 730.',
+            resposta: 'I think it is already a very good price! Okay okay, {preco}.',
+            respostaPt: 'Eu acho que já é um preço muito bom! Tá bom, {preco}.',
             melhor: 'Would you take 400?',
           },
         ],
@@ -266,8 +266,8 @@ export const SIMULACOES: Simulacao[] = [
             en: "We're staying four nights — is there a better rate for that?",
             pt: 'Vamos ficar quatro noites — tem um preço melhor para isso?',
             corta: 18, estrategia: 'Usar o tempo de estadia',
-            resposta: 'Four nights? Let me see... I can do 142 a night for the four.',
-            respostaPt: 'Quatro noites? Deixa eu ver... posso fazer 142 por noite nas quatro.',
+            resposta: 'Four nights? Let me see... I can do {preco} a night for the four.',
+            respostaPt: 'Quatro noites? Deixa eu ver... posso fazer {preco} por noite nas quatro.',
           },
           {
             en: 'That is very expensive.',
@@ -295,8 +295,8 @@ export const SIMULACOES: Simulacao[] = [
             en: "I saw it online for less — is that rate still available?",
             pt: 'Vi mais barato no site — essa tarifa ainda vale?',
             corta: 16, estrategia: 'Comparar com o preço do site',
-            resposta: 'Ah, the online rate. Let me match it for you — 126.',
-            respostaPt: 'Ah, a tarifa do site. Deixa eu igualar para você — 126.',
+            resposta: 'Ah, the online rate. Let me match it for you — {preco}.',
+            respostaPt: 'Ah, a tarifa do site. Deixa eu igualar para você — {preco}.',
           },
           {
             en: 'Is breakfast included at that price?',
@@ -309,8 +309,8 @@ export const SIMULACOES: Simulacao[] = [
             en: 'I want a discount.',
             pt: 'Eu quero desconto.',
             corta: 0,
-            resposta: "I'm afraid 142 is the best I can do on that room.",
-            respostaPt: 'Infelizmente 142 é o melhor que consigo nesse quarto.',
+            resposta: "I'm afraid {preco} is the best I can do on that room.",
+            respostaPt: 'Infelizmente {preco} é o melhor que consigo nesse quarto.',
             melhor: "I saw it online for less — is that rate still available?",
           },
         ],
@@ -323,8 +323,8 @@ export const SIMULACOES: Simulacao[] = [
             en: 'If you can do 120, I will book the four nights right now.',
             pt: 'Se fizer 120, fecho as quatro noites agora.',
             corta: 10, estrategia: 'Fechar na hora em troca do preço', fecha: true,
-            resposta: 'Four nights, booked direct... go on then, 120. Welcome to Dublin.',
-            respostaPt: 'Quatro noites, reserva direta... tá bom, 120. Bem-vindo a Dublin.',
+            resposta: 'Four nights, booked direct... go on then, {preco}. Welcome to Dublin.',
+            respostaPt: 'Quatro noites, reserva direta... tá bom, {preco}. Bem-vindo a Dublin.',
           },
           {
             en: "That's okay, thank you. I will look elsewhere.",
@@ -379,8 +379,19 @@ export const SIMULACOES: Simulacao[] = [
             en: 'Thank you.',
             pt: 'Obrigado.',
             corta: 0,
-            resposta: 'Lovely. Let me know if you need anything.',
-            respostaPt: 'Ótimo. É só chamar se precisar de algo.',
+            /*
+             * Ele mesmo percebe, e tem de ser assim: se o aluno agradece e
+             * aceita o prato com amendoim, nada foi reclamado — e o turno
+             * seguinte abria com "a cozinha disse que pode fazer outra
+             * coisa", sem que ninguém tivesse pedido nada. A conversa
+             * contradizia o que o aluno acabara de escolher.
+             *
+             * Quem não falou continua sem desconto (`corta: 0`) e vê no fim
+             * como teria dito. Mas a alergia não vira piada: num restaurante
+             * de verdade o pedido traz o aviso, e o garçom pega.
+             */
+            resposta: "Enjoy— oh, hang on. The order says 'peanut allergy'. I'm so sorry, I'll take it back.",
+            respostaPt: 'Bom apet— ah, espera. O pedido diz "alergia a amendoim". Me desculpe mesmo, vou levar de volta.',
             melhor: "Sorry, I think there's been a mix-up — I'm allergic to peanuts.",
           },
         ],
@@ -462,8 +473,8 @@ export const SIMULACOES: Simulacao[] = [
             en: 'Are bills included at that price?',
             pt: 'As contas estão incluídas nesse valor?',
             corta: 35, estrategia: 'Perguntar o que está incluído',
-            resposta: "They're not, no. But look — I could do 820 if you cover the bills.",
-            respostaPt: 'Não estão. Mas olha — posso fazer 820 se você cobrir as contas.',
+            resposta: "They're not, no. But look — I could do {preco} if you cover the bills.",
+            respostaPt: 'Não estão. Mas olha — posso fazer {preco} se você cobrir as contas.',
           },
           {
             en: "It's a bit expensive.",
@@ -491,15 +502,15 @@ export const SIMULACOES: Simulacao[] = [
             en: "I'm looking for a twelve-month let — would you consider 780?",
             pt: 'Estou procurando um contrato de doze meses — você consideraria 780?',
             corta: 30, estrategia: 'Oferecer contrato longo pelo preço',
-            resposta: "A full year? That does help me. Let's see... 790.",
-            respostaPt: 'Um ano inteiro? Isso me ajuda, sim. Deixa ver... 790.',
+            resposta: "A full year? That does help me. Let's see... {preco}.",
+            respostaPt: 'Um ano inteiro? Isso me ajuda, sim. Deixa ver... {preco}.',
           },
           {
             en: 'The place down the road is 790 with bills.',
             pt: 'O apartamento da outra rua sai 790 com as contas.',
             corta: 20, estrategia: 'Comparar com outro imóvel',
-            resposta: 'Is it now? Well, I would rather have a good tenant. 800.',
-            respostaPt: 'Ah, é? Bom, prefiro um bom inquilino. 800.',
+            resposta: 'Is it now? Well, I would rather have a good tenant. {preco}.',
+            respostaPt: 'Ah, é? Bom, prefiro um bom inquilino. {preco}.',
           },
           {
             en: 'I want a discount.',
@@ -604,7 +615,7 @@ export const SIMULACOES: Simulacao[] = [
           },
           {
             en: 'Two hundred covers is a lot.',
-            pt: 'Duzentos cobertos é muita coisa.',
+            pt: 'Duzentas refeições é muita coisa.',
             corta: 0,
             resposta: 'It is. That is the job.',
             respostaPt: 'É mesmo. O trabalho é esse.',
