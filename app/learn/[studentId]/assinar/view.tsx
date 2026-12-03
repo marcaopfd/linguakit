@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { linkDoCheckout } from '@/lib/kiwify'
-import { avisarPixel } from '@/components/PixelDoMeta'
 import { PRECOS, descontoDoAnual, emReais, mensalidadeDoAnual } from '@/lib/precos'
 import { Icon } from '@/components/Icon'
 import { Rabisco } from '@/components/Rabisco'
@@ -142,11 +141,25 @@ export function TelaDePlanos({ studentId, nome, email, plano, estado, valendo, r
              * mesma aba é o que as torna um caminho só. Sem `rel` porque sem
              * aba nova não há `window.opener` para proteger.
              */
-            // O último evento que o pixel consegue ver. A compra acontece no
-            // domínio da Kiwify, fora daqui, então o Meta nunca verá
-            // `Purchase` — quem sabe das vendas é o webhook, e é por isso que
-            // a tabela "De onde vieram" existe mesmo com o pixel instalado.
-            onClick={() => avisarPixel('InitiateCheckout')}
+            /*
+             * AQUI NÃO SAI EVENTO DE PIXEL, e isso é escolha, não esquecimento.
+             *
+             * Esta tela mora em `/learn/<id>/assinar`, e o `fbq` manda a URL
+             * da página junto com todo evento que dispara. Esse `<id>` é a
+             * credencial de quem ainda não criou senha — entregá-lo ao Meta é
+             * entregar a porta do curso. O pixel já não CARREGA em `/learn`
+             * pelo mesmo motivo; o que faltava era a outra ponta, e havia um
+             * `avisarPixel('InitiateCheckout')` exatamente neste botão que
+             * furava a regra sempre que a pessoa chegava aqui por navegação
+             * interna, com o `fbq` já carregado da página pública anterior.
+             *
+             * A intenção de comprar continua sendo medida, no lugar onde ela
+             * não custa nada: o botão "Assinar agora" da página de vendas,
+             * que é pública. E quem sabe das vendas de verdade é o webhook —
+             * a compra acontece no domínio da Kiwify e o Meta nunca veria
+             * `Purchase` de qualquer jeito. É por isso que a tabela "De onde
+             * vieram" existe mesmo com o pixel instalado.
+             */
             style={botao('var(--accent)', 'var(--on-accent)')}
           >
             Assinar o plano {escolhido === 'annual' ? 'anual' : 'mensal'} →

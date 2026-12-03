@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
         origem: true,
         campanha: true,
         conteudo: true,
+        referencia: true,
         plan: true,
         planStatus: true,
         renewsAt: true,

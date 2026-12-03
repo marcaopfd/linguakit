@@ -3,6 +3,7 @@
 import Script from 'next/script'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
+import { PRECOS } from '@/lib/precos'
 import {
   CHAVE_DO_CONSENTIMENTO,
   devePerguntar,
@@ -98,19 +99,45 @@ export function PixelDoMeta() {
   return (
     <>
       {podeRastrear(estado) && (
-        <Script id="meta-pixel" strategy="afterInteractive">
-          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        <>
+          <Script id="meta-pixel" strategy="afterInteractive">
+            {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
 n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
 document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init','${ID}');fbq('track','PageView');`}
-        </Script>
+fbq('init','${ID}');`}
+          </Script>
+          <PageView caminho={caminho} />
+        </>
       )}
 
       {devePerguntar(estado) && <Banner onResponder={responder} />}
     </>
   )
+}
+
+/**
+ * Um `PageView` por página, inclusive nas trocas de rota do Next.
+ *
+ * O `fbq('track','PageView')` estava dentro do script de init, que roda uma
+ * vez só. Num site de App Router, a pessoa entra na home, vai para a página
+ * de vendas, abre uma dúvida e volta — e o Meta via UMA visita de uma página.
+ * Todo o funil ficava deformado: o painel mostrava gente entrando e nunca
+ * andando, e é esse número que decide quanto se gasta por dia.
+ *
+ * Separado do init de propósito: o init tem que acontecer uma vez, o
+ * PageView tem que acontecer sempre. Juntos, um dos dois fica errado.
+ */
+function PageView({ caminho }: { caminho: string | null }) {
+  useEffect(() => {
+    // `fbq` pode ainda não existir no primeiro quadro: o script carrega com
+    // `afterInteractive`. A fila dele resolve isso sozinha quando existe, e
+    // quando não existe o evento se perde — que é melhor do que jogar.
+    window.fbq?.('track', 'PageView')
+  }, [caminho])
+
+  return null
 }
 
 /**
@@ -173,15 +200,40 @@ function Banner({ onResponder }: { onResponder: (r: Resposta) => void }) {
   )
 }
 
+export type EventoDoFunil = 'ViewContent' | 'Lead' | 'CompleteRegistration' | 'InitiateCheckout'
+
 /**
- * Avisa o pixel de um passo do funil.
+ * Avisa o pixel de um passo do funil, com quanto ele vale.
+ *
+ * SEM VALOR, O META NÃO APRENDE. Um evento pelado diz "aconteceu alguma
+ * coisa"; com `value` e `currency` ele entra no cálculo de retorno e o
+ * algoritmo passa a procurar quem converte, e não quem clica. Os eventos
+ * saíam pelados, e o `content_name` também faltava — então as campanhas não
+ * tinham como ser comparadas entre si no painel.
+ *
+ * O VALOR É O DO PLANO, e vem de `lib/precos.ts`, nunca escrito à mão aqui:
+ * no dia em que o preço mudar, um número cravado neste arquivo passaria a
+ * ensinar o Meta a mirar na margem errada, calado.
+ *
+ * NÃO DISPARA EM TELA PRIVADA, e esta parte é o conserto de um vazamento.
+ * O script do pixel já não carregava em `/learn`, `/painel`, `/students` e
+ * `/login` — porque `/learn/<id>` tem o id do aluno na URL, e o `fbq` manda
+ * a URL da página junto com todo evento. Só que `avisarPixel` não sabia
+ * disso: quem chegasse à tela de planos por navegação interna já tinha o
+ * `fbq` carregado da página pública anterior, e o evento ia, levando o id
+ * junto. A regra agora é a mesma nos dois lugares.
  *
  * Silenciosa quando não há pixel — porque não foi configurado, ou porque a
  * pessoa recusou. Nenhuma tela precisa saber qual dos dois é.
  */
-export function avisarPixel(evento: 'CompleteRegistration' | 'InitiateCheckout' | 'Lead'): void {
+export function avisarPixel(evento: EventoDoFunil, nome?: string): void {
   try {
-    window.fbq?.('track', evento)
+    if (PRIVADAS.some(p => location.pathname === p || location.pathname.startsWith(p + '/'))) return
+    window.fbq?.('track', evento, {
+      value: PRECOS.annual.centavos / 100,
+      currency: 'BRL',
+      content_name: nome ?? 'LinguaKit',
+    })
   } catch {
     /* o funil não para por causa de um pixel */
   }

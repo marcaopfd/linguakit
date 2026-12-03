@@ -4,11 +4,13 @@ import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { Icon } from '@/components/Icon'
 import { NegociacaoDemo } from '@/components/NegociacaoDemo'
+import { BotaoDeAssinar, VendoAOferta } from '@/components/PixelDaVenda'
 import { RodapeLegal } from '@/components/PaginaLegal'
 import { Rabisco } from '@/components/Rabisco'
 import { LEGAL } from '@/lib/legal'
 import { numerosDoProduto } from '@/lib/numeros'
 import { PRECOS, emReais, mensalidadeDoAnual } from '@/lib/precos'
+import { SITE_URL } from '@/lib/site'
 import { TRILHAS } from '@/lib/trilhas'
 import { EstilosDaLanding } from './estilos'
 
@@ -199,6 +201,40 @@ export default function LandingPage() {
           courseMode: 'online',
           courseWorkload: 'PT15M',
         },
+        /*
+         * O PREÇO, que faltava.
+         *
+         * Sem `offers` o Google trata o curso como se não tivesse preço, e
+         * o resultado rico de curso — o que mostra valor e disponibilidade
+         * na busca — simplesmente não é elegível. A página inteira existe
+         * para vender um plano de R$ 149 por ano e não dizia isso em lugar
+         * nenhum que uma máquina leia.
+         *
+         * O valor sai de `lib/precos.ts`, como todo preço deste projeto:
+         * número cravado aqui viraria anúncio de preço diferente do cobrado
+         * no dia em que o plano mudasse, que é exatamente o que o art. 30 do
+         * CDC não perdoa.
+         */
+        offers: [
+          {
+            '@type': 'Offer',
+            name: 'Plano anual',
+            price: (PRECOS.annual.centavos / 100).toFixed(2),
+            priceCurrency: 'BRL',
+            category: 'Subscription',
+            availability: 'https://schema.org/InStock',
+            url: `${SITE_URL}/cadastro?next=assinar&course=en`,
+          },
+          {
+            '@type': 'Offer',
+            name: 'Plano mensal',
+            price: (PRECOS.monthly.centavos / 100).toFixed(2),
+            priceCurrency: 'BRL',
+            category: 'Subscription',
+            availability: 'https://schema.org/InStock',
+            url: `${SITE_URL}/cadastro?next=assinar&course=en`,
+          },
+        ],
       },
       {
         '@type': 'FAQPage',
@@ -236,6 +272,8 @@ export default function LandingPage() {
 
       {/* ═════════════════ ATO I — O PROBLEMA (escuro) ═════════════════ */}
       <div className="lp-grao" style={{ background: 'var(--panel)', color: 'var(--on-panel)' }}>
+
+        <VendoAOferta nome="Inglês para morar fora" />
 
         {/* ─────────── 1. O gancho ─────────── */}
         {/* `overflow: clip`, nunca `hidden`. As duas cortam o rabisco que
@@ -583,13 +621,14 @@ export default function LandingPage() {
             10: aqui ele é a opção de baixo, para quem ainda não decidiu.
           */}
           <div className="lp-apoio" style={{ marginTop: '2.2rem' }}>
-            <Link
+            <BotaoDeAssinar
               href="/cadastro?next=assinar&course=en"
               className="lp-cta"
               style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+              nome="Assinar — inglês para morar fora"
             >
               Assinar agora
-            </Link>
+            </BotaoDeAssinar>
           </div>
 
           <p className="lp-apoio" style={{ fontSize: 13, color: claro(.5), marginTop: '1.1rem', lineHeight: 1.7 }}>

@@ -1,0 +1,15 @@
+-- O site de onde o aluno veio, quando não havia UTM nenhuma.
+--
+-- "Direto" era a maior linha do painel de origens e não dizia nada: dentro
+-- dela estavam o link do Instagram na bio, o resultado do Google, o amigo
+-- que mandou no WhatsApp e quem digitou o endereço. Decidir onde gastar
+-- anúncio com esse número é decidir no escuro.
+--
+-- Guarda só o HOST — instagram.com, google.com —, nunca a URL de
+-- referência inteira. A URL costuma trazer a busca que a pessoa fez, e às
+-- vezes um identificador da sessão dela no outro site; o host responde a
+-- pergunta toda e não carrega nada disso. O corte acontece em
+-- lib/origem.ts (limparReferencia), antes de sair do navegador.
+--
+-- Nulo em todo aluno que já existe, como foi com origem/campanha/conteudo.
+ALTER TABLE "Student" ADD COLUMN "referencia" TEXT;

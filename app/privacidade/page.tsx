@@ -171,11 +171,18 @@ export default function PrivacidadePage() {
           visita.
         </li>
         <li>
-          <code>lk_origem</code> — de qual link você chegou (por exemplo, de
-          qual anúncio), guardado <em>só</em> enquanto a aba estiver aberta e
-          anexado à sua conta se você se cadastrar. É como sabemos o que
-          funciona sem depender do Facebook, e não depende do aviso acima
-          porque não identifica você nem acompanha você por outros sites.
+          <code>lk_origem</code> — de qual link você chegou (de qual anúncio,
+          ou de qual site, quando não havia anúncio), guardado por{' '}
+          <strong>até 30 dias</strong> e anexado à sua conta se você se
+          cadastrar nesse prazo. É como sabemos o que funciona sem depender
+          do Facebook.
+          <br />
+          Três coisas sobre ele, porque trinta dias é bastante tempo: não tem
+          identificador nenhum dentro, só o nome da campanha ou o endereço do
+          site (<code>instagram.com</code>, e nunca a página inteira, que
+          costuma trazer a busca que você fez); ele <em>expira sozinho</em>{' '}
+          depois do prazo; e ele não acompanha você por outros sites, que é
+          por isso que não depende do aviso acima.
         </li>
         <li>
           <code>_fbp</code> — do Facebook, criado apenas se você aceitar.

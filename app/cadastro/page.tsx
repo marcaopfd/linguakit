@@ -86,7 +86,7 @@ function SignupPageInner() {
       // mirar em compra: a R$ 149 o anual seriam poucas vendas no mês, e o
       // Meta precisa de dezenas de eventos por semana para sair da fase de
       // aprendizado. Cadastro grátis é barato, frequente e acontece aqui.
-      avisarPixel('CompleteRegistration')
+      avisarPixel('CompleteRegistration', `Conta criada — curso de ${course === 'en' ? 'inglês' : 'português'}`)
       setCriado(data.studentId)
       if (data.codigo) setCodigo(data.codigo)
       else router.push(depoisDaConta(data.studentId))

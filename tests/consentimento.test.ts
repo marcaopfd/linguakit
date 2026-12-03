@@ -75,7 +75,23 @@ describe('o componente respeita a resposta', () => {
   it('o script só é renderizado atrás de podeRastrear', () => {
     // Carregar o script e "desligar" depois não serve: o navegador já teria
     // baixado de facebook.net, e só isso entrega o IP de quem não autorizou.
-    expect(semComentarios).toMatch(/podeRastrear\(estado\)\s*&&\s*\(?\s*<Script/)
+    //
+    // O `<>` no meio apareceu quando o PageView das trocas de rota passou a
+    // morar ao lado do init, dentro do MESMO guarda — que é onde ele tem que
+    // estar: disparar PageView sem consentimento seria o mesmo vazamento
+    // pela outra porta.
+    expect(semComentarios).toMatch(/podeRastrear\(estado\)\s*&&\s*\(\s*(<>\s*)?<Script/)
+
+    // E há um só: um segundo `<Script` em outro lugar do arquivo furaria o
+    // guarda sem quebrar a expressão acima.
+    expect((semComentarios.match(/<Script/g) ?? []).length).toBe(1)
+  })
+
+  it('o PageView das trocas de rota também está atrás do consentimento', () => {
+    // Ele é um `track`, e `fbq.track` manda a URL da página para o Meta.
+    const bloco = semComentarios.slice(semComentarios.indexOf('podeRastrear(estado) &&'))
+    const fecha = bloco.indexOf('{devePerguntar(estado)')
+    expect(bloco.slice(0, fecha)).toContain('<PageView caminho={caminho} />')
   })
 
   it('sem a variável de ambiente, não há script nem banner', () => {

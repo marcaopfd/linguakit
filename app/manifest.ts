@@ -13,8 +13,17 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Português e inglês, no seu ritmo.',
     start_url: '/entrar',
     display: 'standalone',
-    background_color: '#faf7f0',
-    theme_color: '#1a1814',
+    /*
+     * As duas cores do site, e não duas parecidas.
+     *
+     * Estavam em #faf7f0 e #1a1814 — bege e marrom, de uma paleta que o
+     * site não usa mais. `--cream` é #f4f4ec e `--panel` é #12150f, os dois
+     * em app/globals.css. A diferença aparece onde ela é mais visível: a
+     * barra de endereço no Android e a tela de abertura de quem instalou o
+     * atalho piscavam numa cor que não é a do produto.
+     */
+    background_color: '#f4f4ec',
+    theme_color: '#12150f',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

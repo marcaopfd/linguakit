@@ -57,6 +57,9 @@ model Student {
   origem   String?
   campanha String?
   conteudo String?
+  /// O site de onde veio quando não havia UTM: só o host (instagram.com),
+  /// nunca a URL de referência inteira. Ver lib/origem.ts.
+  referencia String?
 
   /// O plano: "free", "monthly" ou "annual". Quem nunca pagou fica em free,
   /// que é o padrão — nenhum aluno existente muda de comportamento.

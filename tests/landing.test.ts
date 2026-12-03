@@ -204,7 +204,18 @@ describe('a página de vendas', () => {
     // destino, e mora na seção do preço — não em qualquer lugar.
     const preco = secao('8. O preço', '9. Objeções')
     expect(preco).toContain('/cadastro?next=assinar&course=en')
-    expect((copy.match(/\/cadastro\?next=assinar/g) ?? []).length).toBe(1)
+    /*
+     * UM BOTÃO, e conta-se botão: `href=`.
+     *
+     * A conta antes era de toda ocorrência do endereço no arquivo, e passou
+     * a acusar o JSON-LD — o `offers` do schema aponta para o mesmo lugar e
+     * precisa apontar, porque é o endereço onde se compra. Mas dado
+     * estruturado não é botão: ninguém clica nele, e ele não disputa a
+     * atenção de quem está lendo o preço. Contar `href=` mantém a regra que
+     * importa (um segundo "Assinar agora" em qualquer seção derruba o
+     * teste) sem confundir a página com o que a página diz de si.
+     */
+    expect((pagina.match(/href="\/cadastro\?next=assinar/g) ?? []).length).toBe(1)
 
     // E o `?next=assinar` não é enfeite: o cadastro sabe o que fazer com ele.
     expect(ler('app/cadastro/page.tsx')).toContain("searchParams.get('next') === 'assinar'")

@@ -1,3 +1,4 @@
+import { jsonLdSeguro } from '@/lib/json-ld'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { RodapeLegal } from '@/components/PaginaLegal'
@@ -8,6 +9,7 @@ import { Icon } from '@/components/Icon'
 import { ProductPreview } from '@/components/ProductPreview'
 import { numerosDoCursoGeral, numerosDoProduto } from '@/lib/numeros'
 import { PRECOS, descontoDoAnual, emReais, mensalidadeDoAnual } from '@/lib/precos'
+import { SITE_URL } from '@/lib/site'
 import { TRILHAS } from '@/lib/trilhas'
 import { TOTAL_DE_QUESTOES } from '@/lib/placement-test'
 import { EstilosDaHome } from './estilos-home'
@@ -99,11 +101,44 @@ const geral = numerosDoCursoGeral('en')
  */
 const TITULO_LINHAS = ['Aprenda inglês', 'sozinho, do zero', 'ao avançado.']
 
+const TITULO = 'LinguaKit — aprenda inglês sozinho, de graça, do zero ao avançado'
+const DESCRICAO =
+  `Teste de nível em 10 minutos, ${geral.unidades} unidades do A1 ao C2 e ${geral.exercicios} `
+  + 'exercícios falados — no sotaque do lugar para onde você vai. Gratuito.'
+
+/**
+ * O que a home diz de si para a busca e para quem compartilha o link.
+ *
+ * FALTAVAM AS TRÊS COISAS que a página de vendas já tinha: canonical,
+ * OpenGraph e dados estruturados. O efeito de cada falta:
+ *
+ *   Sem canonical, a mesma home responde em `/`, com `?utm_source=...`
+ *   colado pelo anúncio e no domínio `www`. São três endereços com o mesmo
+ *   conteúdo, e o Google escolhe um sozinho — às vezes o que tem a UTM.
+ *
+ *   Sem OpenGraph, o link colado no WhatsApp e no Instagram vira uma linha
+ *   de texto cinza. A página de vendas aparece bonita e a home não, e a
+ *   home é o que as pessoas compartilham.
+ *
+ *   Sem JSON-LD, o Google não sabe que isto é um CURSO, e não um site
+ *   qualquer. O `Course` é o que dá chance de aparecer como curso na busca.
+ *
+ * O título também mudou: dizia "inglês ou português", e quem digita no
+ * Google é brasileiro procurando inglês. O curso de português continua
+ * existindo e tem a porta dele, mas não disputa o título.
+ */
 export const metadata = {
-  title: 'LinguaKit — aprenda inglês ou português sozinho, de graça',
-  description:
-    `Teste de nível em 10 minutos, ${geral.unidades} unidades do A1 ao C2 e ${geral.exercicios} `
-    + 'exercícios falados — no sotaque do lugar para onde você vai. Gratuito.',
+  title: TITULO,
+  description: DESCRICAO,
+  alternates: { canonical: '/' },
+  openGraph: {
+    title: TITULO,
+    description: DESCRICAO,
+    type: 'website',
+    locale: 'pt_BR',
+    url: '/',
+  },
+  twitter: { card: 'summary_large_image', title: TITULO, description: DESCRICAO },
 }
 
 const PERGUNTAS = [
@@ -127,9 +162,80 @@ export default function HomePage() {
   // junto — inclusive o comprimento do percurso, que o CSS calcula de --n.
   const modulosPagos = pagas.flatMap(t => t.modulos.map(m => ({ ...m, trilha: t.nome })))
 
+  /*
+   * O QUE ESTA PÁGINA É, para uma máquina ler.
+   *
+   * O comentário do `metadata` acima já explicava a falta; aqui ela é
+   * preenchida. Três coisas, e nenhuma a mais:
+   *
+   *   `WebSite` — diz que o domínio é um site com nome, e é o que amarra as
+   *   outras páginas a uma marca só em vez de a seis endereços soltos.
+   *
+   *   `Course` — o curso GRÁTIS, que é o que esta porta oferece. O preço
+   *   zero está escrito, e isso é de propósito: sem `offers` o Google não
+   *   sabe se é grátis, e "grátis" é o argumento principal da página. O
+   *   plano pago tem a página de vendas, e é lá que ele é declarado.
+   *
+   *   `FAQPage` — as mesmas seis perguntas que a página mostra, lidas de
+   *   PERGUNTAS. Copiar o texto aqui seria criar uma segunda versão que
+   *   envelhece sozinha, e dado estruturado que não bate com o que está na
+   *   tela é motivo de penalidade, não de resultado rico.
+   *
+   * Os números vêm de `numerosDoCursoGeral()` pelo mesmo motivo de sempre:
+   * o que a busca mostra e o que a página diz têm de ser o mesmo número.
+   */
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        name: 'LinguaKit',
+        url: `${SITE_URL}/`,
+        inLanguage: 'pt-BR',
+        publisher: { '@type': 'Organization', name: 'LinguaKit', url: `${SITE_URL}/` },
+      },
+      {
+        '@type': 'Course',
+        name: 'Inglês do zero ao avançado, para estudar sozinho',
+        description: DESCRICAO,
+        url: `${SITE_URL}/`,
+        inLanguage: 'pt-BR',
+        teaches: 'Inglês do A1 ao C2: vocabulário, gramática, escuta e pronúncia',
+        educationalLevel: 'A1–C2 (CEFR)',
+        isAccessibleForFree: true,
+        provider: { '@type': 'Organization', name: 'LinguaKit', url: `${SITE_URL}/` },
+        hasCourseInstance: {
+          '@type': 'CourseInstance',
+          courseMode: 'online',
+          courseWorkload: 'PT15M',
+        },
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'BRL',
+          category: 'Free',
+          availability: 'https://schema.org/InStock',
+          url: `${SITE_URL}/test`,
+        },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: PERGUNTAS.map(p => ({
+          '@type': 'Question',
+          name: p.q,
+          acceptedAnswer: { '@type': 'Answer', text: p.a },
+        })),
+      },
+    ],
+  }
+
   return (
     <div className="hm" style={{ background: 'var(--cream)', minHeight: '100vh' }}>
       <EstilosDaHome />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }}
+      />
 
       {/* ───────────── A barra do topo ─────────────
           Ela está aqui desde o primeiro pixel, mas chega em duas partes.
