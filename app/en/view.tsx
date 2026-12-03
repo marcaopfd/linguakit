@@ -20,7 +20,7 @@ export function EnHomeView({ modules }: { modules: ModuleSummary[] }) {
   const overallPct = totalUnits > 0 ? Math.round((totalDone / totalUnits) * 100) : 0
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
       <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '3rem 2rem 2.5rem', position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', right: -20, top: -20, fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 160, fontWeight: 700, color: 'rgba(255,255,255,.04)', lineHeight: 1, pointerEvents: 'none', userSelect: 'none' }}>EN</div>
         <Link href="/painel" style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 13, color: 'rgba(255,255,255,.45)', textDecoration: 'none', marginBottom: '1.25rem', width: 'fit-content' }}>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Caramelo } from '@/components/Caramelo'
 import { Icon } from '@/components/Icon'
@@ -183,27 +183,83 @@ function UnitSheet({ unit, index, isDone, lessonHref, practiceHref, liveHref, on
   onClose: () => void
   t: UiStrings
 }) {
+  /*
+   * ERA UMA GAVETA SEM MAÇANETA.
+   *
+   * Ela cobre a tela inteira e só fechava tocando no escuro em volta — que é
+   * uma <div> com onClick, ou seja, invisível para o teclado e para o leitor
+   * de tela. Quem chegasse aqui de Tab ficava preso: o conteúdo de trás
+   * continuava alcançável, nada anunciava que uma gaveta tinha aberto, e não
+   * havia nenhum controle para sair.
+   *
+   * Agora é um diálogo de verdade: `role="dialog"` com `aria-modal`, nomeado
+   * pelo título da unidade, com um × que é botão, Escape, e o foco indo para
+   * dentro ao abrir e voltando para o nó da unidade ao fechar.
+   */
+  const tituloId = useId()
+  const caixa = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const anterior = document.activeElement as HTMLElement | null
+    caixa.current?.focus()
+
+    const aoTeclar = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', aoTeclar)
+
+    // O fundo não rola enquanto a gaveta está aberta: no celular, rolar a
+    // página atrás de uma gaveta é como ela some sem ninguém mandar.
+    const rolagemAntes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.removeEventListener('keydown', aoTeclar)
+      document.body.style.overflow = rolagemAntes
+      anterior?.focus?.()
+    }
+  }, [onClose])
+
   return (
     <>
       <div
         onClick={onClose}
+        aria-hidden
         style={{ position: 'fixed', inset: 0, background: 'rgba(26,24,20,.35)', zIndex: 40 }}
       />
       <div
+        ref={caixa}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={tituloId}
+        tabIndex={-1}
         className="lk-rise"
         style={{
           position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 41,
           background: 'var(--surface)', borderTop: '1px solid var(--border)',
-          borderRadius: '18px 18px 0 0', padding: '1.25rem 1.5rem 1.75rem',
+          borderRadius: '18px 18px 0 0',
+          padding: '1.25rem 1.5rem calc(1.75rem + env(safe-area-inset-bottom, 0px))',
           maxWidth: 560, margin: '0 auto',
         }}
       >
         <div style={{ width: 38, height: 4, borderRadius: 2, background: 'var(--border)', margin: '0 auto .9rem' }} />
 
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t.close}
+          style={{
+            position: 'absolute', top: 8, right: 8,
+            minWidth: 44, minHeight: 44, border: 'none', background: 'none',
+            color: 'var(--ink3)', fontSize: 20, lineHeight: 1,
+            cursor: 'pointer', fontFamily: 'inherit',
+          }}
+        >
+          ×
+        </button>
+
         <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink3)', marginBottom: '.3rem' }}>
           {t.unit} {index + 1}{isDone ? ` · ✓ ${t.done}` : ''} · {unit.duration}
         </div>
-        <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 20, fontWeight: 700, marginBottom: '.25rem' }}>
+        <div id={tituloId} style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 20, fontWeight: 700, marginBottom: '.25rem' }}>
           {unit.emoji} {unit.title}
         </div>
         <div style={{ fontSize: 13.5, color: 'var(--ink3)', lineHeight: 1.5, marginBottom: '1.1rem' }}>{unit.sub}</div>

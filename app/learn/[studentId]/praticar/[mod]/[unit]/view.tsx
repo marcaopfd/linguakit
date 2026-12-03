@@ -385,7 +385,7 @@ export function PracticeView({
             disabled={checked}
             className={checked ? (right ? 'lk-pop' : 'lk-shake') : undefined}
             autoFocus
-            style={{ width: '100%', padding: '.85rem 1rem', fontSize: 16, borderRadius: 12, fontFamily: 'inherit', background: checked ? (right ? 'var(--ok-bg)' : 'var(--bad-bg)') : 'var(--surface)', border: `1.5px solid ${checked ? (right ? 'var(--green)' : 'var(--red)') : 'var(--border)'}` }}
+            style={{ width: '100%', padding: '.85rem 1rem', borderRadius: 12, fontFamily: 'inherit', background: checked ? (right ? 'var(--ok-bg)' : 'var(--bad-bg)') : 'var(--surface)', border: `1.5px solid ${checked ? (right ? 'var(--green)' : 'var(--red)') : 'var(--border)'}` }}
           />
         )}
 
@@ -611,8 +611,8 @@ function Shell({ studentId, t, title, label, progress, round, rounds, aside, chi
   children: React.ReactNode
 }) {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
-      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.25rem 1.5rem 1.1rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
+      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(1.25rem + env(safe-area-inset-top, 0px)) 1.5rem 1.1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '.7rem' }}>
           <Link href={`/learn/${studentId}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: 'rgba(255,255,255,.5)', textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}>
             ← {t.exitPractice}

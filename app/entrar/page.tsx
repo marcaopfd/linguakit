@@ -1,117 +1,66 @@
-'use client'
-
-import { Suspense, useState } from 'react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
+import { STUDENT_COOKIE, podeAgirComo, sessaoDoToken } from '@/lib/student-auth'
+import { prisma, withDb } from '@/lib/db'
+import EntrarView from './view'
 
 /**
- * Entrar — e, quando foi daí que a pessoa veio, seguir para o plano.
+ * Quem já está dentro não precisa entrar de novo.
  *
- * O `?next=assinar` vem de /cadastro, que por sua vez o recebe da home e da
- * página de vendas. O caminho que ele conserta é este: a pessoa clica em
- * "Assinar", cai no cadastro, descobre que já tem conta, clica em "Entrar" —
- * e, antes disto, desembarcava na primeira lição, a quilômetros da tela de
- * planos que ela tinha pedido duas vezes.
+ * /entrar é o `start_url` do atalho instalado (app/manifest.ts): toda vez que
+ * a pessoa abria o LinguaKit da tela de início do telefone, ela caía num
+ * formulário de e-mail e senha — mesmo com a sessão de trinta dias viva no
+ * aparelho. O aplicativo instalado parecia pedir login a cada abertura.
+ *
+ * A régua é `podeAgirComo`, a MESMA que /learn usa para mandar alguém para
+ * cá (lib/student-guard.ts, `precisaEntrarNaConta`). Com qualquer régua mais
+ * frouxa — "existe cookie" — o par viraria um pingue-pongue: /entrar manda
+ * para o curso, o curso manda de volta, e a pessoa fica presa entre os dois.
+ *
+ * Duas condições, e as duas importam:
+ *
+ *   - O ALUNO EXISTE. A régua do /learn devolve "pode seguir" quando não
+ *     acha o aluno, porque lá o certo é a página 404 normal. Aqui isso
+ *     mandaria quem tem um cookie velho — conta apagada, banco trocado —
+ *     para um 404 em vez do formulário que ela veio usar.
+ *   - A SESSÃO VALE para ele: senha trocada ou sessão revogada derrubam a
+ *     geração, e então o formulário é exatamente o que tem de aparecer.
+ *
+ * Banco fora do ar cai no `catch` e mostra o formulário. É o padrão certo:
+ * entrar com e-mail e senha é a única coisa nesta tela que não depende de
+ * acertar quem a pessoa já é. E o `redirect()` fica FORA do `try`, porque
+ * ele funciona lançando um erro `NEXT_REDIRECT` — dentro, o `catch` do banco
+ * engoliria o próprio redirecionamento.
  */
-function StudentLoginInner() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const paraOPlano = searchParams.get('next') === 'assinar'
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+export default async function StudentLoginPage({ searchParams }: {
+  searchParams: Promise<{ next?: string }>
+}) {
+  const { next } = await searchParams
+  const sessao = sessaoDoToken((await cookies()).get(STUDENT_COOKIE)?.value)
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setLoading(true)
-    setError('')
-
-    const res = await fetch('/api/student/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    })
-    const data = await res.json()
-
-    if (res.ok) {
-      router.push(paraOPlano ? `/learn/${data.studentId}/assinar` : `/learn/${data.studentId}`)
-    } else {
-      setError(data.error ?? 'Não foi possível entrar.')
-      setLoading(false)
+  let dentro = false
+  if (sessao) {
+    try {
+      const aluno = await withDb(() => prisma.student.findUnique({
+        where: { id: sessao.studentId },
+        select: { password: true, sessionVersion: true },
+      }))
+      dentro = aluno !== null && podeAgirComo({
+        sessao,
+        studentId: sessao.studentId,
+        temSenha: aluno.password !== null,
+        geracaoAtual: aluno.sessionVersion,
+      })
+    } catch {
+      dentro = false
     }
   }
 
-  return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)', padding: '2rem 1.5rem' }}>
-      <div style={{ width: '100%', maxWidth: 380 }}>
-        <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-          <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 28, fontWeight: 700, marginBottom: '.3rem' }}>
-            Entrar
-          </h1>
-          <p style={{ fontSize: 13, color: 'var(--ink3)' }}>
-            {paraOPlano ? 'Entre e você cai direto na tela do plano.' : 'Continue de onde você parou.'}
-          </p>
-        </div>
+  if (dentro && sessao) {
+    redirect(next === 'assinar'
+      ? `/learn/${sessao.studentId}/assinar`
+      : `/learn/${sessao.studentId}`)
+  }
 
-        <form onSubmit={handleSubmit} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '1.6rem' }}>
-          <label style={{ display: 'block' }}>
-          <span style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: '.4rem' }}>E-mail</span>
-          <input
-            type="email" value={email} onChange={e => setEmail(e.target.value)}
-            placeholder="voce@exemplo.com" autoFocus
-            style={{ width: '100%', border: '1.5px solid var(--border)', borderRadius: 10, padding: '.7rem .85rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', marginBottom: '.9rem' }}
-          />
-
-          </label>
-          <label style={{ display: 'block' }}>
-          <span style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: '.4rem' }}>Senha</span>
-          <input
-            type="password" value={password} onChange={e => setPassword(e.target.value)}
-            placeholder="••••••••"
-            style={{ width: '100%', border: `1.5px solid ${error ? 'var(--red)' : 'var(--border)'}`, borderRadius: 10, padding: '.7rem .85rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', marginBottom: '.9rem' }}
-          />
-          </label>
-
-          {error && (
-            <div style={{ fontSize: 13, color: 'var(--red)', marginBottom: '.85rem', background: 'var(--bad-bg)', border: '1px solid #f5c6c2', borderRadius: 8, padding: '.6rem .8rem' }}>
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading || !email || !password}
-            style={{
-              width: '100%', padding: '.85rem', borderRadius: 10, border: 'none', fontSize: 15, fontWeight: 600,
-              fontFamily: 'inherit',
-              color: loading || !email || !password ? 'var(--ink3)' : 'var(--on-panel)',
-              background: loading || !email || !password ? 'var(--border)' : 'var(--panel)',
-              cursor: loading || !email || !password ? 'default' : 'pointer',
-            }}
-          >
-            {loading ? 'Entrando...' : 'Entrar →'}
-          </button>
-        </form>
-
-        <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink3)', marginTop: '1.1rem' }}>
-          <Link href="/recuperar" style={{ color: 'var(--ink)', fontWeight: 600, display: 'inline-block', padding: '.85rem .35rem', margin: '-.85rem -.35rem' }}>
-            Esqueci minha senha
-          </Link>
-        </p>
-
-        <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink3)', marginTop: '.2rem' }}>
-          Ainda não tem conta? <Link href={paraOPlano ? '/cadastro?next=assinar&course=en' : '/cadastro'} style={{ color: 'var(--ink)', fontWeight: 600, display: 'inline-block', padding: '.85rem .35rem', margin: '-.85rem -.35rem' }}>Cadastre-se</Link>
-        </p>
-      </div>
-    </div>
-  )
-}
-
-export default function StudentLoginPage() {
-  return (
-    <Suspense>
-      <StudentLoginInner />
-    </Suspense>
-  )
+  return <EntrarView />
 }

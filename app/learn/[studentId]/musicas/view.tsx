@@ -45,8 +45,8 @@ export function ListaDeMusicas({ studentId, assinante, musicas: catalogo }: {
   }, [])
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
-      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.5rem 1.25rem 1.6rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
+      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(1.5rem + env(safe-area-inset-top, 0px)) 1.25rem 1.6rem' }}>
         <Link
           href={`/learn/${studentId}`}
           style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: 'rgba(255,255,255,.5)', textDecoration: 'none' }}

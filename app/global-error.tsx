@@ -12,7 +12,7 @@ export default function GlobalError({ retry }: { error: Error & { digest?: strin
   return (
     <html lang="pt-BR">
       <body style={{ margin: 0, background: '#faf8f3', color: '#1a1814', fontFamily: 'system-ui, sans-serif' }}>
-        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1.5rem', textAlign: 'center' }}>
+        <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1.5rem', textAlign: 'center' }}>
           <div style={{ maxWidth: 400 }}>
             <h1 style={{ fontSize: 23, fontWeight: 700, marginBottom: '.5rem' }}>
               O LinguaKit não conseguiu carregar

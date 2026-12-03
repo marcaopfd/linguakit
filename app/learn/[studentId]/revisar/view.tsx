@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { NavInferior } from '@/components/NavInferior'
 import { uiStrings } from '@/lib/ui-strings'
 
 export type DueItem = {
@@ -23,7 +24,7 @@ export type DueItem = {
  * functions (reviewDue, reviewProgress...), and functions cannot cross the
  * server/client boundary. Resolving here keeps the props serialisable.
  */
-export function ReviewView({ studentId, items, lang }: { studentId: string; items: DueItem[]; lang: string }) {
+export function ReviewView({ studentId, items, lang, comNav }: { studentId: string; items: DueItem[]; lang: string; comNav: boolean }) {
   const t = uiStrings(lang)
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
@@ -47,8 +48,8 @@ export function ReviewView({ studentId, items, lang }: { studentId: string; item
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
-      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.5rem 1.5rem 1.25rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
+      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(1.5rem + env(safe-area-inset-top, 0px)) 1.5rem 1.25rem' }}>
         <Link href={`/learn/${studentId}`} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: '.35rem', fontSize: 13, color: 'rgba(255,255,255,.5)', textDecoration: 'none', marginBottom: '.75rem' }}>
           ← {t.backToCourse}
         </Link>
@@ -115,6 +116,18 @@ export function ReviewView({ studentId, items, lang }: { studentId: string; item
           {t.reviewExplain}
         </div>
       </div>
+
+      {/*
+        * A BARRA DE BAIXO TAMBÉM AQUI, e isto é um beco sem saída fechado.
+        *
+        * A barra tem quatro abas e duas delas apontam para esta tela e para
+        * a palavra do dia — ela até acende a aba certa ao chegar. Só que
+        * estas duas telas não desenhavam a barra. Ou seja: a pessoa tocava
+        * "Revisão", a barra sumia debaixo do dedo dela, e voltar só pelo
+        * botão de voltar do navegador — que no atalho instalado na tela de
+        * início do iPhone não existe.
+        */}
+      {comNav && <NavInferior studentId={studentId} t={t} />}
     </div>
   )
 }

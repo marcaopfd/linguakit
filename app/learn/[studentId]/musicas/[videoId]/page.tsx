@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
+import { accentTag } from '@/lib/accents'
 import { Paywall } from '@/components/Paywall'
 import { prisma, withDb } from '@/lib/db'
 import { MUSICAS, musica, musicaLivre, opcoesDaMusica } from '@/lib/musicas'
@@ -23,7 +24,7 @@ export default async function MusicaPage({
   const student = await withDb(() => prisma.student.findUnique({
     where: { id: studentId },
     select: {
-      course: true,
+      course: true, accent: true,
       plan: true, planStatus: true, renewsAt: true,
       testResult: { select: { course: true } },
     },
@@ -51,6 +52,10 @@ export default async function MusicaPage({
       musica={m}
       proxima={seguinte ? { videoId: seguinte.videoId } : null}
       naTela={opcoesDaMusica(m.videoId, m.perguntas)}
+      // O sotaque que o aluno escolheu. A aula de música falava en-US fixo,
+      // então quem escolheu britânico ou australiano no portal ouvia o
+      // americano aqui, e só aqui.
+      sotaque={accentTag(curso, student.accent)}
     />
   )
 }

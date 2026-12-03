@@ -28,5 +28,5 @@ export default async function ReviewPage({ params }: { params: Promise<{ student
     take: 20,
   }))
 
-  return <ReviewView studentId={studentId} items={items} lang={accentTag(student.course ?? student.testResult?.course, student.accent)} />
+  return <ReviewView studentId={studentId} items={items} lang={accentTag(student.course ?? student.testResult?.course, student.accent)} comNav={isEN} />
 }

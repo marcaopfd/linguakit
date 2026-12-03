@@ -11,7 +11,7 @@ import { Icon } from '@/components/Icon'
  */
 export function CoursePicker() {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '2.25rem 1.5rem 2rem', textAlign: 'center' }}>
         <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 27, fontWeight: 700, marginBottom: '.4rem' }}>
           LinguaKit

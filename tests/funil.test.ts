@@ -78,7 +78,9 @@ describe('a home não divide a porta com o curso de português', () => {
 })
 
 describe('o pedido de assinar sobrevive ao desvio do login', () => {
-  const entrar = semComentarios(ler('app/entrar/page.tsx'))
+  // O formulário mora em view.tsx: o page.tsx do /entrar virou servidor, para
+  // poder olhar o cookie antes de desenhar a tela (ver o describe abaixo).
+  const entrar = semComentarios(ler('app/entrar/view.tsx'))
   const cadastro = semComentarios(ler('app/cadastro/page.tsx'))
 
   it('o /cadastro leva o pedido consigo ao mandar para o /entrar', () => {
@@ -104,5 +106,48 @@ describe('o pedido de assinar sobrevive ao desvio do login', () => {
     // Sem isto o build quebra na pré-renderização, e quebra só no build.
     expect(entrar).toContain('<Suspense>')
     expect(entrar).toContain('<StudentLoginInner />')
+  })
+})
+
+describe('quem já está dentro não vê o formulário de entrar', () => {
+  // /entrar é o start_url do atalho instalado: sem este desvio, abrir o
+  // LinguaKit da tela de início do telefone pedia e-mail e senha de novo,
+  // todas as vezes, com a sessão de trinta dias viva no aparelho.
+  const guarda = semComentarios(ler('app/entrar/page.tsx'))
+
+  it('o start_url do atalho é justamente esta tela', () => {
+    expect(semComentarios(ler('app/manifest.ts'))).toContain("start_url: '/entrar'")
+  })
+
+  it('o page.tsx é servidor: lê o cookie e desvia', () => {
+    expect(guarda).not.toContain("'use client'")
+    expect(guarda).toContain('STUDENT_COOKIE')
+    expect(guarda).toContain('redirect(')
+  })
+
+  it('usa a MESMA régua do /learn, senão os dois se empurram sem parar', () => {
+    // /learn manda para /entrar quando podeAgirComo diz não. Se aqui a régua
+    // fosse "existe cookie", um cookie vencido faria /entrar → /learn →
+    // /entrar, e a pessoa ficaria presa no meio.
+    expect(guarda).toContain('podeAgirComo')
+    expect(semComentarios(ler('lib/student-guard.ts'))).toContain('podeAgirComo')
+  })
+
+  it('exige que o aluno exista, para não mandar ninguém a um 404', () => {
+    // A régua do /learn devolve "pode seguir" quando não acha o aluno —
+    // conta apagada, banco trocado. Lá o certo é o 404; aqui é o formulário.
+    expect(guarda).toContain('aluno !== null')
+  })
+
+  it('leva o ?next=assinar consigo no desvio', () => {
+    expect(guarda).toContain("next === 'assinar'")
+    expect(guarda).toContain('/assinar`')
+  })
+
+  it('o redirect fica FORA do try, que é do banco', () => {
+    // redirect() funciona lançando: dentro do try, o catch do banco engoliria
+    // o próprio desvio e a pessoa veria o formulário mesmo logada.
+    const corpo = guarda.slice(guarda.indexOf('export default'))
+    expect(corpo.indexOf('redirect(')).toBeGreaterThan(corpo.indexOf('} catch'))
   })
 })

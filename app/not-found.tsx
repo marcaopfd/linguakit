@@ -10,7 +10,7 @@ import { Caramelo } from '@/components/Caramelo'
  */
 export default function NotFound() {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1.5rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1.5rem' }}>
       <div style={{ textAlign: 'center', maxWidth: 420 }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: 'var(--ink)' }}>
           <Caramelo mood="sad" size={104} />

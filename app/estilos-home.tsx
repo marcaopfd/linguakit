@@ -21,6 +21,11 @@ export function EstilosDaHome() {
         --saida: cubic-bezier(.23, 1, .32, 1);
         --regua: color-mix(in srgb, var(--ink) 11%, transparent);
 
+        /* A altura da barra fixa, escrita UMA vez: 44px de alvo de toque
+           mais os .6rem de respiro de cada lado, mais o entalhe do telefone.
+           Quem precisa dela é o herói, que passa por baixo. */
+        --barra: calc(44px + 1.2rem + env(safe-area-inset-top, 0px));
+
         /* A barra do topo é IRMÃ do herói, não filha dele: para as duas se
            encontrarem, o nome da linha de tempo tem que ser declarado no
            ancestral comum. Sem esta linha a barra nunca aparece. */
@@ -71,6 +76,20 @@ export function EstilosDaHome() {
 
       /* ── Estrutura ── */
       .hm-secao { padding: clamp(2.75rem, 7vw, 4.5rem) var(--gutter); }
+
+      /* ── A primeira seção passa POR BAIXO da barra fixa ──
+         A barra tem 63px num telefone; o respiro da seção, 7vw, dá 26px a
+         375px de largura. O Caramelo abria com oito pixels da cabeça atrás
+         do botão Entrar — e o fundo da barra é transparente sobre o herói,
+         justamente para a marca flutuar, então o cachorro aparecia POR DENTRO
+         do botão.
+
+         É max() e não soma: no computador os 4.5rem já passam da barra, e
+         somar jogaria o herói 63px para baixo sem motivo. O .75rem é o
+         respiro entre a barra e a primeira coisa que se lê. */
+      .hm-primeira {
+        padding-top: max(clamp(2.75rem, 7vw, 4.5rem), calc(var(--barra) + .75rem));
+      }
       .hm-centro { max-width: 60rem; margin: 0 auto; }
       .hm-estreito { max-width: 38rem; margin: 0 auto; }
 
@@ -229,7 +248,10 @@ export function EstilosDaHome() {
         z-index: 60;
         display: flex; align-items: center; justify-content: space-between;
         gap: .75rem;
-        padding: .6rem var(--gutter);
+        /* O entalhe do iPhone come esta faixa quando o atalho abre sem a
+           barra do navegador (display: standalone, em app/manifest.ts): a
+           marca e o Entrar ficavam atrás do relógio e da bateria. */
+        padding: calc(.6rem + env(safe-area-inset-top, 0px)) var(--gutter) .6rem;
         background: color-mix(in srgb, var(--panel) 72%, transparent);
         backdrop-filter: blur(18px) saturate(170%);
         -webkit-backdrop-filter: blur(18px) saturate(170%);

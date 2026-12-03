@@ -42,7 +42,7 @@ export function TelaDePlanos({ studentId, nome, email, plano, estado, valendo, r
 
   if (valendo) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--cream)', padding: '2rem 1.25rem' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--cream)', padding: '2rem 1.25rem' }}>
         <div style={{ maxWidth: 480, margin: '0 auto', textAlign: 'center' }}>
           {/* O selo e a frase mudam quando a assinatura foi CANCELADA mas o
               período pago ainda não acabou.
@@ -82,8 +82,8 @@ export function TelaDePlanos({ studentId, nome, email, plano, estado, valendo, r
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
-      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.4rem 1.25rem 2rem', position: 'relative', overflow: 'hidden' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
+      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(1.4rem + env(safe-area-inset-top, 0px)) 1.25rem 2rem', position: 'relative', overflow: 'hidden' }}>
         <Link href={`/learn/${studentId}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: 'rgba(242,244,233,.55)', textDecoration: 'none' }}>
           ← Voltar para o curso
         </Link>

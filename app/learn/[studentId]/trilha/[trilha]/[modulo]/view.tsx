@@ -16,8 +16,8 @@ export function LicoesDoModulo({ studentId, trilha, modulo, feitas, lang }: {
   const prontas = new Set(feitas)
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
-      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.25rem 1.25rem 1.5rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
+      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem 1.5rem' }}>
         <Link href={`/learn/${studentId}/trilha/${trilha.id}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: 'rgba(255,255,255,.5)', textDecoration: 'none' }}>
           ← {trilha.nome}
         </Link>

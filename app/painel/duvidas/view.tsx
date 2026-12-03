@@ -41,7 +41,7 @@ export function ResponderDuvidas({ duvidas }: { duvidas: DuvidaDoPainel[] }) {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', padding: '1.5rem 1.25rem 4rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', padding: '1.5rem 1.25rem 4rem' }}>
       <div style={{ maxWidth: 760, margin: '0 auto' }}>
         <Link href="/painel" style={{ fontSize: 13, color: 'var(--ink3)', textDecoration: 'none' }}>
           ← Painel

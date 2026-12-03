@@ -29,7 +29,7 @@ export function Paywall({ studentId, oQue, motivo, venceuEm }: {
   const ate = venceuEm ? new Date(venceuEm).toLocaleDateString('pt-BR') : null
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
       <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.5rem 1.25rem 2rem', position: 'relative', overflow: 'hidden' }}>
         <Link href={`/learn/${studentId}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: 'rgba(242,244,233,.55)', textDecoration: 'none' }}>
           ← Voltar para o curso

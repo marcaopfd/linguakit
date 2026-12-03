@@ -33,7 +33,7 @@ export function DashboardView({ ptModules, enModules }: { ptModules: ModuleSumma
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
       {/* Hero */}
       <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '3rem 2rem 2rem', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
         <div>

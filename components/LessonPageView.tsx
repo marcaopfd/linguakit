@@ -60,9 +60,9 @@ export function LessonPageView({ unit, mod, unitIndex, moduleBase, pdfBase, prog
   const steps = [t.steps.objectives, t.steps.vocabulary, t.steps.grammar, t.steps.dialogue, t.steps.exercises, t.steps.culture]
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
       {/* Top bar */}
-      <div style={{ position: 'sticky', top: 0, background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '.85rem 1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 10 }}>
+      <div style={{ position: 'sticky', top: 0, background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: 'calc(.85rem + env(safe-area-inset-top, 0px)) 1.5rem .85rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 10 }}>
         <Link href={`${moduleBase}/${modId}`} style={{ display: 'flex', alignItems: 'center', gap: '.4rem', minHeight: 44, paddingRight: '.5rem', fontSize: 13, color: 'var(--ink3)', textDecoration: 'none' }}>
           ← {t.back}
         </Link>
@@ -360,7 +360,7 @@ function DialogueStep({ unit, lang, audio, t }: { unit: Unit; lang: string; audi
                 <div style={{ fontSize: 14, fontWeight: 500, lineHeight: 1.4, flex: 1 }}>{line.pt}</div>
                 <SpeakButton text={line.pt} lang={lang} voice={audio.voice} ready={audio.ready} rate={slow ? 0.65 : 0.95} listen={t.listen} />
                 <RecordButton
-                  labels={{ record: t.record, recordAgain: t.recordAgain, stopRecording: t.stopRecording, playYours: t.playYours, micDenied: t.micDenied }}
+                  labels={{ record: t.record, recordAgain: t.recordAgain, stopRecording: t.stopRecording, playYours: t.playYours, micDenied: t.micDenied, playbackFailed: t.playbackFailed }}
                   onError={setMicError}
                 />
               </div>
@@ -523,7 +523,7 @@ function ExerciseCard({
                 </div>
               ) : (
                 <div style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
-                  <input type="text" value={(userAns as string) ?? ''} onChange={e => setAnswers({ ...answers, [key]: e.target.value })} placeholder={t.typeYourAnswer} aria-label={t.typeYourAnswer} className={isRevealed ? (correct ? 'lk-pop' : 'lk-shake') : undefined} style={{ flex: 1, padding: '.4rem .7rem', border: `1.5px solid ${isRevealed ? (correct ? 'var(--green)' : 'var(--red)') : 'var(--border)'}`, borderRadius: 6, fontSize: 14, fontFamily: 'inherit', background: isRevealed ? (correct ? 'var(--ok-bg)' : 'var(--bad-bg)') : 'var(--surface)' }} />
+                  <input type="text" value={(userAns as string) ?? ''} onChange={e => setAnswers({ ...answers, [key]: e.target.value })} placeholder={t.typeYourAnswer} aria-label={t.typeYourAnswer} className={isRevealed ? (correct ? 'lk-pop' : 'lk-shake') : undefined} style={{ flex: 1, padding: '.4rem .7rem', border: `1.5px solid ${isRevealed ? (correct ? 'var(--green)' : 'var(--red)') : 'var(--border)'}`, borderRadius: 6, fontFamily: 'inherit', background: isRevealed ? (correct ? 'var(--ok-bg)' : 'var(--bad-bg)') : 'var(--surface)' }} />
                   <button
                     onClick={() => {
                       setRevealed({ ...revealed, [key]: true })

@@ -154,7 +154,10 @@ function Banner({ onResponder }: { onResponder: (r: Resposta) => void }) {
       role="dialog"
       aria-label="Cookies de anúncio"
       style={{
-        position: 'fixed', left: '1rem', right: '1rem', bottom: '1rem', zIndex: 200,
+        position: 'fixed', left: '1rem', right: '1rem', zIndex: 200,
+        // No iPhone sem isto o aviso encosta na barrinha de gesto, e o
+        // "Recusar" fica no mesmo lugar em que o dedo fecha o aplicativo.
+        bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
         maxWidth: 560, margin: '0 auto',
         background: 'var(--panel)', color: 'var(--on-panel)',
         border: '1px solid color-mix(in srgb, var(--on-panel) 18%, transparent)',

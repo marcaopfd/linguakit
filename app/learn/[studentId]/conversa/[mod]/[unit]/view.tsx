@@ -144,8 +144,8 @@ export function RoleplayView({
   })()
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.1rem 1.25rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(1.1rem + env(safe-area-inset-top, 0px)) 1.25rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '.5rem' }}>
           <Link href={`/learn/${studentId}`} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', fontSize: 13, color: 'rgba(255,255,255,.5)', textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}>
             ← {t.exitPractice}

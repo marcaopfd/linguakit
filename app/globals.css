@@ -177,6 +177,24 @@ button:disabled { color: var(--ink3); }
   outline-color: var(--on-panel);
 }
 
+/* ─── Os campos têm 16px, e isso não é escolha de estilo ─────────────────
+   O Safari do iPhone DÁ ZOOM NA PÁGINA sempre que o dedo entra num campo
+   cuja fonte mede menos de 16px. Não é um zoom pequeno: a página inteira
+   cresce, a barra de baixo some, e sair dali é pinçar a tela com dois dedos
+   — no meio do cadastro, do login ou de um exercício de escrever.
+
+   Os campos do projeto estavam entre 11,5 e 15,5, todos abaixo do limite.
+   A correção é uma regra só, e as medidas inline foram embora dos campos
+   para que ela valha: campo de digitar tem 16px, em toda tela.
+
+   O tamanho fica aqui, e não no inline, justamente para não poder ser
+   desfeito sem querer na próxima tela que alguém escrever. */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  font-size: 16px;
+}
+
 * { box-sizing: border-box; }
 
 /* As fontes são Bricolage Grotesque e Inter, carregadas por next/font em

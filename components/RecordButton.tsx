@@ -19,6 +19,8 @@ type Props = {
     stopRecording: string
     playYours: string
     micDenied: string
+    /** Quando o aparelho grava mas não consegue tocar o que gravou. */
+    playbackFailed: string
   }
   onError?: (message: string) => void
 }
@@ -134,10 +136,24 @@ export function RecordButton({ labels, onError }: Props) {
     const audio = new Audio(urlRef.current)
     audioRef.current = audio
     audio.onended = () => setPlaying(false)
-    audio.onerror = () => setPlaying(false)
+    /*
+     * A reprodução falhando em silêncio é pior do que não existir.
+     *
+     * O formato da gravação é escolhido pelo navegador — no iPhone sai
+     * `audio/mp4`, no Chrome do Android sai WebM —, e nem toda combinação
+     * de aparelho e versão consegue TOCAR o que acabou de gravar. Quando
+     * isso acontece, o botão voltava do "■" para o "▶" e mais nada: a
+     * pessoa aperta de novo, nada acontece, e a conclusão razoável é que o
+     * curso está quebrado. Agora ela ouve de quem é o problema.
+     */
+    const falhou = () => {
+      setPlaying(false)
+      onError?.(labels.playbackFailed)
+    }
+    audio.onerror = falhou
     setPlaying(true)
-    audio.play().catch(() => setPlaying(false))
-  }, [playing])
+    audio.play().catch(falhou)
+  }, [playing, onError, labels.playbackFailed])
 
   if (!supported) return null
 
@@ -146,22 +162,42 @@ export function RecordButton({ labels, onError }: Props) {
 
   return (
     <>
+      {/*
+        * Os dois são 22px de desenho dentro de 44px de alvo.
+        *
+        * Era 22 e 22: o botão de gravar a própria voz tinha metade do mínimo
+        * que a Apple e a WCAG pedem para um alvo de toque, e mora ao lado do
+        * botão de ouvir, encostado no texto do diálogo. Errar o dedo ali
+        * significa disparar a leitura em voz alta quando se queria gravar.
+        *
+        * O jeito é o mesmo do SpeakButton, que já estava certo: o <button> é
+        * o alvo, invisível, e o <span> é o que se vê. Nada muda de lugar na
+        * tela, porque 44px é o que a linha do diálogo já tem de altura.
+        */}
       <button
         onClick={recording ? stop : start}
         disabled={busy}
         aria-label={recording ? labels.stopRecording : state === 'recorded' ? labels.recordAgain : labels.record}
         title={recording ? labels.stopRecording : state === 'recorded' ? labels.recordAgain : labels.record}
         style={{
-          flexShrink: 0, width: 22, height: 22, borderRadius: '50%',
-          border: `1px solid ${recording ? 'var(--red)' : 'var(--border)'}`,
-          background: recording ? 'var(--red)' : 'var(--paper)',
-          color: recording ? 'var(--surface)' : 'var(--ink3)',
-          fontSize: 10, fontFamily: 'inherit', cursor: busy ? 'default' : 'pointer',
+          flexShrink: 0, minWidth: 44, minHeight: 44, padding: 0,
+          border: 'none', background: 'none',
+          cursor: busy ? 'default' : 'pointer', fontFamily: 'inherit',
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          lineHeight: 1, opacity: busy ? 0.5 : 1,
         }}
       >
-        {recording ? '■' : busy ? '⋯' : '🎤'}
+        <span
+          style={{
+            width: 22, height: 22, borderRadius: '50%',
+            border: `1px solid ${recording ? 'var(--red)' : 'var(--border)'}`,
+            background: recording ? 'var(--red)' : 'var(--paper)',
+            color: recording ? 'var(--on-red)' : 'var(--ink3)',
+            fontSize: 10, display: 'inline-flex', alignItems: 'center',
+            justifyContent: 'center', lineHeight: 1, opacity: busy ? 0.5 : 1,
+          }}
+        >
+          {recording ? '■' : busy ? '⋯' : '🎤'}
+        </span>
       </button>
 
       {state === 'recorded' && (
@@ -170,18 +206,27 @@ export function RecordButton({ labels, onError }: Props) {
           aria-label={labels.playYours}
           title={labels.playYours}
           style={{
-            flexShrink: 0, width: 22, height: 22, borderRadius: '50%',
-            border: '1px solid var(--gold)',
-            background: playing ? 'var(--gold)' : 'var(--gold-light)',
-            /* Tocando, o fundo é --gold, que no tema escuro é claro (#d6c06a)
-               — e --ink também é claro lá. O ícone sumia exatamente durante a
-               reprodução. --on-accent é escuro nos dois temas. */
-            color: playing ? 'var(--on-accent)' : 'var(--ink)',
-            fontSize: 10, fontFamily: 'inherit', cursor: 'pointer',
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
+            flexShrink: 0, minWidth: 44, minHeight: 44, padding: 0,
+            border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit',
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           }}
         >
-          {playing ? '■' : '▶'}
+          <span
+            style={{
+              width: 22, height: 22, borderRadius: '50%',
+              border: '1px solid var(--gold)',
+              background: playing ? 'var(--gold)' : 'var(--gold-light)',
+              /* Tocando, o fundo é --gold, que no tema escuro é claro
+                 (#d6c06a) — e --ink também é claro lá. O ícone sumia
+                 exatamente durante a reprodução. --on-accent é escuro nos
+                 dois temas. */
+              color: playing ? 'var(--on-accent)' : 'var(--ink)',
+              fontSize: 10, display: 'inline-flex', alignItems: 'center',
+              justifyContent: 'center', lineHeight: 1,
+            }}
+          >
+            {playing ? '■' : '▶'}
+          </span>
         </button>
       )}
     </>

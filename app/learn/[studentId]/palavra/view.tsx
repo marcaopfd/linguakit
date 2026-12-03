@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { NavInferior } from '@/components/NavInferior'
 import { Caramelo } from '@/components/Caramelo'
 import { PageLang, uiLangTag } from '@/components/PageLang'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
@@ -30,7 +31,7 @@ type Saved = {
  * somewhere to keep it.
  */
 export function DailyWordView({
-  studentId, dayKey, band, scoreAction, revealAction, lang, speakLang, course,
+  studentId, dayKey, band, scoreAction, revealAction, lang, speakLang, course, comNav,
 }: {
   studentId: string
   dayKey: string
@@ -47,6 +48,8 @@ export function DailyWordView({
   /** The language the answer is spoken in: the one the word is written in. */
   speakLang: string
   course: 'en' | 'pt'
+  /** A barra de baixo só existe no curso de inglês, que é onde há trilhas. */
+  comNav: boolean
 }) {
   const t = uiStrings(lang)
   const audio = useVoice(speakLang)
@@ -187,9 +190,9 @@ export function DailyWordView({
   }, [guesses, marks])
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
       <PageLang tag={uiLangTag(lang)} />
-      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1rem 1.25rem' }}>
+      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(1rem + env(safe-area-inset-top, 0px)) 1.25rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
           <Link href={`/learn/${studentId}`} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', fontSize: 13, color: 'rgba(255,255,255,.5)', textDecoration: 'none' }}>
             ← {t.exitPractice}
@@ -282,6 +285,14 @@ export function DailyWordView({
           </div>
         )}
       </div>
+
+      {/*
+        * A BARRA DE BAIXO TAMBÉM AQUI. A aba "Palavra" apontava para esta
+        * tela, acendia ao chegar — e a tela não desenhava a barra. Tocar na
+        * aba fazia a barra sumir debaixo do dedo, e no atalho instalado na
+        * tela de início do iPhone não há botão de voltar para resolver.
+        */}
+      {comNav && <NavInferior studentId={studentId} t={t} />}
     </div>
   )
 }
@@ -333,7 +344,20 @@ function Key({ label, mark, wide, aria, onPress }: {
       aria-label={aria ?? label}
       translate="no"
       style={{
-        minWidth: wide ? 56 : 30, flex: wide ? '0 0 auto' : '1 1 0',
+        /*
+         * A TERCEIRA LINHA ESTOURAVA NUM CELULAR DE 360px.
+         *
+         * Ela tem ENTER (56 fixos), sete letras (30 cada) e ⌫ (56 fixos),
+         * mais nove espaços de 5: 367px de largura mínima numa tela de 360.
+         * O teclado saía pela direita, e a última letra ficava fora do
+         * alcance — num jogo em que o teclado É a única forma de jogar.
+         *
+         * Agora as duas teclas largas também encolhem (mantendo a
+         * proporção, por `flex: 1.4`) e as letras aceitam ficar menores que
+         * a própria largura mínima. A altura de 48px não muda, que é o que
+         * garante o alvo de toque.
+         */
+        minWidth: wide ? 44 : 0, flex: wide ? '1.4 1 auto' : '1 1 0',
         minHeight: 48, borderRadius: 8, padding: 0,
         border: '1px solid var(--border)',
         background: skin?.bg ?? 'var(--surface)',

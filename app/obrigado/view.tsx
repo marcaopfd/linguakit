@@ -92,7 +92,7 @@ export function DeVolta({ estado, studentId }: {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
       <header style={{ position: 'relative', overflow: 'hidden', background: 'var(--panel)', color: 'var(--on-panel)', padding: '2rem 1.5rem 2.25rem' }}>
         {/* Atrás do texto e fora do caminho dele: num celular estreito o
             título ocupa a largura toda, e o rabisco cruzava por cima. */}

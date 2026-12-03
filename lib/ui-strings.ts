@@ -58,6 +58,9 @@ export type UiStrings = {
   stopRecording: string
   playYours: string
   micDenied: string
+  playbackFailed: string
+  /** O × de uma gaveta ou diálogo. */
+  close: string
   recordingStaysHere: string
 
   // Revisão espaçada
@@ -282,6 +285,8 @@ const EN: UiStrings = {
   stopRecording: 'Stop recording',
   playYours: 'Play your recording',
   micDenied: 'Could not use the microphone. Check your browser permissions.',
+  playbackFailed: 'Your recording was made, but this device could not play it back.',
+  close: 'Close',
   recordingStaysHere: 'Listen, record yourself, compare. Your recording stays on this device and is never uploaded.',
 
   review: 'Review',
@@ -489,6 +494,8 @@ const PT: UiStrings = {
   stopRecording: 'Parar gravação',
   playYours: 'Ouvir sua gravação',
   micDenied: 'Não foi possível usar o microfone. Verifique a permissão do navegador.',
+  playbackFailed: 'A gravação foi feita, mas este aparelho não conseguiu tocá-la de volta.',
+  close: 'Fechar',
   recordingStaysHere: 'Ouça, grave sua voz e compare. Sua gravação fica neste aparelho e nunca é enviada.',
 
   review: 'Revisão',

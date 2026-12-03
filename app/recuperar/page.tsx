@@ -54,7 +54,7 @@ export default function RecuperarPage() {
 
   if (pronto) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--cream)', padding: '2rem 1.5rem 4rem' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--cream)', padding: '2rem 1.5rem 4rem' }}>
         <div style={{ maxWidth: 420, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
             <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 26, fontWeight: 700, marginBottom: '.3rem' }}>
@@ -83,7 +83,7 @@ export default function RecuperarPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', padding: '2rem 1.5rem 4rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', padding: '2rem 1.5rem 4rem' }}>
       <div style={{ maxWidth: 420, margin: '0 auto' }}>
         <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
           <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 27, fontWeight: 700, marginBottom: '.3rem' }}>
@@ -175,5 +175,5 @@ const rotulo: React.CSSProperties = {
 const campo: React.CSSProperties = {
   display: 'block', width: '100%', marginTop: '.3rem', minHeight: 46,
   background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 10,
-  padding: '.6rem .75rem', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)',
+  padding: '.6rem .75rem', fontFamily: 'inherit', color: 'var(--ink)',
 }

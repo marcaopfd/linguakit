@@ -76,8 +76,8 @@ export function MinhasDuvidas({ studentId, nome, iniciais, bloqueio, venceuEm }:
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', paddingBottom: '3rem' }}>
-      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.25rem 1.25rem 1.75rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', paddingBottom: '3rem' }}>
+      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem 1.75rem' }}>
         <Link
           href={`/learn/${studentId}`}
           style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: 'rgba(242,244,233,.55)', textDecoration: 'none' }}
@@ -114,7 +114,7 @@ export function MinhasDuvidas({ studentId, nome, iniciais, bloqueio, venceuEm }:
                   display: 'block', width: '100%', marginTop: '.5rem',
                   background: 'var(--paper)', border: '1px solid var(--border)',
                   borderRadius: 12, padding: '.7rem .8rem',
-                  fontFamily: 'inherit', fontSize: 14.5, color: 'var(--ink)',
+                  fontFamily: 'inherit', color: 'var(--ink)',
                   lineHeight: 1.55, resize: 'vertical',
                 }}
               />

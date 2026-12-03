@@ -101,9 +101,9 @@ export function PlayerDaLicao({ studentId, trilha, modulo, licao, simulacoes, po
   }, [studentId, modulo.id, posicao, trilha.id, ultima, router])
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', display: 'flex', flexDirection: 'column' }}>
       {/* A barra fina em cima: onde estou e quanto falta. */}
-      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '.85rem 1rem 1rem' }}>
+      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(.85rem + env(safe-area-inset-top, 0px)) 1rem 1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '.6rem' }}>
           <Link
             href={`/learn/${studentId}/trilha/${trilha.id}/${modulo.id}`}
@@ -549,7 +549,7 @@ function Exercicio({ item, lang, audio, autoSpeak, t, onResponder, onSeguir }: {
           onChange={e => !conferido && setDigitado(e.target.value)}
           placeholder="Digite sua resposta"
           autoComplete="off"
-          style={{ width: '100%', minHeight: 52, padding: '.85rem 1rem', borderRadius: 12, border: '1.5px solid var(--border)', background: 'var(--surface)', color: 'var(--ink)', fontSize: 15.5, fontFamily: 'inherit' }}
+          style={{ width: '100%', minHeight: 52, padding: '.85rem 1rem', borderRadius: 12, border: '1.5px solid var(--border)', background: 'var(--surface)', color: 'var(--ink)', fontFamily: 'inherit' }}
         />
       )}
 

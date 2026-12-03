@@ -96,7 +96,27 @@ export function speak(
   const spoken = normaliseForSpeech(text)
   if (!speechSupported() || !spoken) return Promise.resolve()
 
+  /*
+   * O Safari do iPhone trava quando `cancel()` e `speak()` acontecem no mesmo
+   * instante: a fala nova nunca começa, `onend` nunca dispara, e esta Promise
+   * fica pendurada para sempre. Na tela isso é o botão preso em "falando" e
+   * mudo — e como o botão de ouvir é o controle mais usado do curso, o
+   * aparelho inteiro parece ter quebrado.
+   *
+   * Dois cintos, porque um só não basta:
+   *
+   * 1. Depois de um `cancel()` que realmente cancelou alguma coisa, a fala
+   *    nova espera um quadro e pouco. Não há evento para "terminei de
+   *    cancelar", então é tempo mesmo — 40ms, imperceptível para quem toca.
+   *
+   * 2. Um prazo máximo, calculado pelo tamanho do texto. Se nem assim a fala
+   *    começar ou terminar, a Promise resolve sozinha e a tela volta ao
+   *    normal. Uma frase do curso raramente passa de 15 palavras; a conta dá
+   *    folga de sobra e ainda assim termina.
+   */
+  const estavaFalando = window.speechSynthesis.speaking || window.speechSynthesis.pending
   cancelSpeech()
+
   return new Promise(resolve => {
     const utterance = new SpeechSynthesisUtterance(spoken)
     utterance.lang = lang
@@ -104,14 +124,36 @@ export function speak(
     if (voice) utterance.voice = voice
 
     let settled = false
+    let prazo: ReturnType<typeof setTimeout> | undefined
     const finish = () => {
       if (settled) return
       settled = true
+      clearTimeout(prazo)
       resolve()
     }
     utterance.onend = finish
     utterance.onerror = finish
 
-    window.speechSynthesis.speak(utterance)
+    const comecar = () => {
+      if (settled) return
+      window.speechSynthesis.speak(utterance)
+      prazo = setTimeout(finish, prazoDaFala(spoken, rate))
+    }
+
+    if (estavaFalando) setTimeout(comecar, 40)
+    else comecar()
   })
+}
+
+/**
+ * Quanto tempo esperar antes de desistir de uma fala, em milissegundos.
+ *
+ * A base é a velocidade de uma leitura em voz alta — cerca de 12 caracteres
+ * por segundo no ritmo normal — dividida pela taxa pedida, mais três segundos
+ * de folga para o início da fala. O piso de quatro segundos existe para que
+ * uma palavra sozinha não tenha um prazo ridículo.
+ */
+export function prazoDaFala(texto: string, rate: number): number {
+  const segundos = (texto.length / 12) / Math.max(rate, 0.3) + 3
+  return Math.max(4000, Math.round(segundos * 1000))
 }

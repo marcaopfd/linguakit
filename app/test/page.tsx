@@ -106,7 +106,7 @@ function TestPageInner() {
 
   if (screen === 'welcome') {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem 1.5rem', textAlign: 'center', background: 'var(--cream)' }}>
+      <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem 1.5rem', textAlign: 'center', background: 'var(--cream)' }}>
         <div style={{ marginBottom: '.75rem', color: 'var(--ink)' }}>
           <Caramelo mood="idle" size={92} />
         </div>
@@ -146,7 +146,7 @@ function TestPageInner() {
             value={studentName}
             onChange={e => setStudentName(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && studentName && startTest()}
-            style={{ width: '100%', border: '1.5px solid var(--border)', borderRadius: 10, padding: '.7rem .9rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)' }}
+            style={{ width: '100%', border: '1.5px solid var(--border)', borderRadius: 10, padding: '.7rem .9rem', fontFamily: 'inherit', background: 'var(--surface)' }}
           />
           </label>
         </div>
@@ -170,8 +170,8 @@ function TestPageInner() {
     const pct = Math.round((totalAnswered / TOTAL_DE_QUESTOES) * 100)
 
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
-        <div style={{ position: 'sticky', top: 0, background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '.85rem 1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 10 }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
+        <div style={{ position: 'sticky', top: 0, background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: 'calc(.85rem + env(safe-area-inset-top, 0px)) 1.5rem .85rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 10 }}>
           <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 16, fontWeight: 700 }}>{isEN ? '🇺🇸' : '🇧🇷'} LinguaKit</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
             <div style={{ width: 120, height: 4, background: 'var(--border)', borderRadius: 2 }}>
@@ -258,7 +258,7 @@ function TestPageInner() {
       : { vocab: 'Vocabulary', grammar: 'Grammar', reading: 'Reading', listening: 'Comprehension', writing: 'Language Use' }
 
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
         <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '2.5rem 1.5rem 2rem', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 200, fontWeight: 700, color: 'rgba(255,255,255,.04)', pointerEvents: 'none', userSelect: 'none' }}>{result.level}</div>
           {/* Pleased at any level: finishing thirty questions in a language you
@@ -392,6 +392,29 @@ function TestPageInner() {
               )}
               {saveStatus === 'fail' && (
                 <div style={{ padding: '.25rem 0' }}>
+                  {/* Antes daqui a pessoa acabava quarenta questões, a rede
+                      falhava, e a única saída oferecida era copiar um código
+                      à mão. Tentar outra vez é o que ela quer fazer, e o
+                      pedido é idempotente: o servidor refaz a conta a partir
+                      das mesmas respostas. O código fica abaixo, para o caso
+                      de a segunda tentativa também falhar. */}
+                  <button
+                    type="button"
+                    onClick={() => void saveResult(studentName)}
+                    style={{
+                      width: '100%', minHeight: 44, borderRadius: 999, border: 'none',
+                      background: 'var(--accent)', color: 'var(--on-accent)',
+                      fontSize: 14.5, fontWeight: 700, fontFamily: 'inherit',
+                      cursor: 'pointer', marginBottom: '.9rem',
+                    }}
+                  >
+                    {isEN ? 'Tentar salvar de novo' : 'Try saving again'}
+                  </button>
+                  <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)', lineHeight: 1.55, marginBottom: '.9rem' }}>
+                    {isEN
+                      ? 'Suas respostas não foram perdidas: elas estão nesta tela. Se a segunda tentativa também falhar, guarde o código abaixo — ele tem o seu resultado inteiro.'
+                      : 'Your answers are not lost: they are still on this screen. If the second try fails too, keep the code below — it holds your whole result.'}
+                  </div>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,.45)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: '.6rem' }}>
                     {isEN ? 'Envie este código para o seu professor:' : 'Send this code to your teacher:'}
                   </div>
@@ -564,18 +587,27 @@ function CourseLink({ studentId, isEN }: { studentId: string; isEN: boolean }) {
     setSaving(true)
     setError('')
 
-    const res = await fetch('/api/student/claim', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ studentId, email, password, newsletter }),
-    })
-    const data = await res.json().catch(() => ({}))
+    // A pessoa está criando a conta COM o teste já feito atrás. Se a rede
+    // cair aqui sem ninguém pegar, o botão fica girando e o resultado parece
+    // perdido — e ele não está.
+    try {
+      const res = await fetch('/api/student/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId, email, password, newsletter }),
+      })
+      const data = await res.json().catch(() => ({} as { codigo?: string, error?: string }))
 
-    if (res.ok) {
-      setClaimed(true)
-      if (data.codigo) setCodigo(data.codigo)
+      if (res.ok) {
+        setClaimed(true)
+        if (data.codigo) setCodigo(data.codigo)
+      }
+      else setError(data.error ?? (isEN ? 'Não foi possível criar a conta.' : 'Could not create your account.'))
+    } catch {
+      setError(isEN
+        ? 'Não deu para falar com o servidor. Veja sua conexão e tente de novo.'
+        : 'Could not reach the server. Check your connection and try again.')
     }
-    else setError(data.error ?? (isEN ? 'Não foi possível criar a conta.' : 'Could not create your account.'))
     setSaving(false)
   }
 
@@ -705,7 +737,6 @@ const fieldStyle: React.CSSProperties = {
   border: '1px solid rgba(255,255,255,.22)',
   background: 'rgba(0,0,0,.22)',
   color: 'var(--on-panel)',
-  fontSize: 14,
   fontFamily: 'inherit',
  
 }

@@ -20,8 +20,10 @@ import type { Musica } from '@/lib/musicas/tipos'
  *
  * Nada toca sozinho. O play é do aluno, aqui e em todo o resto do curso.
  */
-export function AulaDeMusica({ studentId, musica, proxima, naTela }: {
+export function AulaDeMusica({ studentId, musica, proxima, naTela, sotaque }: {
   studentId: string
+  /** O sotaque escolhido pelo aluno, para a leitura em voz alta. */
+  sotaque: string
   /** ESTA aula, inteira — o servidor já conferiu o direito a ela. */
   musica: Musica
   /** Para onde vai o botão "Próxima". Só o que o link precisa. */
@@ -36,7 +38,7 @@ export function AulaDeMusica({ studentId, musica, proxima, naTela }: {
   naTela: { item: string; original: number }[][]
 }) {
   const cor = levelTone(musica.nivel)
-  const { voice, ready } = useVoice('en-US')
+  const { voice, ready } = useVoice(sotaque)
 
   // As respostas escritas vêm do banco, numa consulta por música — e não uma
   // por tarefa. Enquanto não chegam, os campos não se semeiam: aparecer vazio
@@ -63,8 +65,8 @@ export function AulaDeMusica({ studentId, musica, proxima, naTela }: {
   }, [studentId, musica.videoId])
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', paddingBottom: '3rem' }}>
-      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.25rem 1.25rem 1.5rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', paddingBottom: '3rem' }}>
+      <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem 1.5rem' }}>
         <Link
           href={`/learn/${studentId}/musicas`}
           style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: 'rgba(255,255,255,.5)', textDecoration: 'none' }}
@@ -424,7 +426,7 @@ function Tarefa({ studentId, videoId, indice, enunciado, inicial, estado }: {
             display: 'block', width: '100%', marginTop: '.5rem',
             background: 'var(--paper)', border: '1px solid var(--border)',
             borderRadius: 10, padding: '.6rem .7rem',
-            fontFamily: 'inherit', fontSize: 14, color: 'var(--ink)',
+            fontFamily: 'inherit', color: 'var(--ink)',
             lineHeight: 1.5, resize: 'vertical',
           }}
         />

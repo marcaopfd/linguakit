@@ -53,6 +53,7 @@ export default async function DailyWordPage({
       revealAction={revealAnswerAction}
       lang={accentTag(course, student.accent)}
       speakLang={accentTag('pt', student.accent)}
+      comNav={course === 'en'}
     />
   )
 }

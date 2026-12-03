@@ -38,7 +38,7 @@ export function TelaDaConta({ studentId, nome, email, curso, plano, estado, vale
   const emPortugues = curso === 'en'
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
       <header style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '1.5rem 1.25rem 1.6rem' }}>
         <Link
           href={`/learn/${studentId}`}
@@ -338,7 +338,7 @@ function campo(): React.CSSProperties {
   return {
     display: 'block', width: '100%', marginTop: '.3rem', minHeight: 46,
     background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 10,
-    padding: '.6rem .75rem', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)',
+    padding: '.6rem .75rem', fontFamily: 'inherit', color: 'var(--ink)',
   }
 }
 
@@ -669,7 +669,7 @@ function MeuNome({ studentId, inicial, emPortugues }: {
             display: 'block', width: '100%', marginTop: '.45rem',
             background: 'var(--paper)', border: '1px solid var(--border)',
             borderRadius: 10, padding: '.65rem .75rem', minHeight: 46,
-            fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)',
+            fontFamily: 'inherit', color: 'var(--ink)',
           }}
         />
       </label>

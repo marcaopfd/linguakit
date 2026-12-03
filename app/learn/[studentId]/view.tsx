@@ -102,7 +102,7 @@ export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
   }, [studentId])
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)' }}>
       <div style={{ fontSize: 14, color: 'var(--ink3)' }}>{uiStrings('en-US').loading}</div>
     </div>
   )
@@ -111,7 +111,7 @@ export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
   // apertar "tentar de novo" para sempre.
   if (precisaEntrar) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)', padding: '2rem' }}>
+      <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)', padding: '2rem' }}>
         <div style={{ textAlign: 'center', maxWidth: 360 }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '.9rem', color: 'var(--ink3)' }}>
             <Icon name="key" size={28} />
@@ -137,7 +137,7 @@ export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
   if (loadFailed) {
     const tf = uiStrings('en-US')
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)', padding: '2rem' }}>
+      <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)', padding: '2rem' }}>
         <div style={{ textAlign: 'center', maxWidth: 360 }}>
           <div style={{ fontSize: 32, marginBottom: '.75rem' }}>📡</div>
           <div style={{ fontSize: 14, color: 'var(--ink2)', lineHeight: 1.6, marginBottom: '1rem' }}>{tf.couldNotLoad}</div>
@@ -153,7 +153,7 @@ export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
   }
 
   if (!student) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)' }}>
       <div style={{ fontSize: 14, color: 'var(--ink3)' }}>{uiStrings('en-US').studentNotFound}</div>
     </div>
   )
@@ -213,14 +213,14 @@ export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
   })
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
       {/* ───────────── Cabeçalho ─────────────
           Maior, e alinhado com o corpo. Antes ele era uma faixa de 1,5rem
           com a saudação, dois botõezinhos e um fio de progresso de 5px, e
           num computador a coluna de 620px deixava metade da tela vazia ao
           lado. O número do progresso agora é um número, do tamanho de um
           número — é o que a pessoa vem conferir. */}
-      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'clamp(1.75rem, 5vw, 2.75rem) 1.5rem clamp(1.5rem, 4vw, 2rem)' }}>
+      <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: 'calc(clamp(1.75rem, 5vw, 2.75rem) + env(safe-area-inset-top, 0px)) 1.5rem clamp(1.5rem, 4vw, 2rem)' }}>
         <div style={{ maxWidth: 780, margin: '0 auto' }}>
           <div style={{ fontSize: 12, color: 'color-mix(in srgb, var(--on-panel) 45%, transparent)', marginBottom: '.5rem', textTransform: 'uppercase', letterSpacing: '.07em' }}>
             {isEN ? '🇺🇸' : '🇧🇷'} {t.courseLabel} · LinguaKit

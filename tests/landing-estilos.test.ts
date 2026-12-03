@@ -74,10 +74,20 @@ describe('o CSS da landing', () => {
   it('esconde a revelação atrás de @supports', () => {
     // Sem linha de tempo de rolagem, a página tem que chegar visível — e não
     // em branco, com o conteúdo esperando um evento que nunca vem.
-    const timeline = css.indexOf('animation-timeline: view()')
+    //
+    // O QUE ESTE TESTE MEDIA ANTES: a posição da primeira aparição do texto
+    // "animation-timeline" na folha, exigindo que viesse depois do @supports.
+    // Isso confundia DECLARAÇÃO com CONDIÇÃO: um bloco de reserva começa por
+    // "@supports not (animation-timeline: view())", que é justamente o
+    // contrário de depender da funcionalidade, e derrubava o teste.
     const supports = css.indexOf('@supports (animation-timeline: view())')
     expect(supports).toBeGreaterThan(0)
-    expect(timeline).toBeGreaterThan(supports)
+
+    // Toda DECLARAÇÃO (nome: valor) tem de estar dentro do bloco protegido.
+    // Antes de olhar, apaga as CONDIÇÕES de @supports, que mencionam o mesmo
+    // nome sem depender dele.
+    const antes = css.slice(0, supports).replace(/@supports[^{]*\{/g, '')
+    expect(antes).not.toContain('animation-timeline:')
   })
 
   it('não cria contêiner de rolagem onde há linha de tempo', () => {

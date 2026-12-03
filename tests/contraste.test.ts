@@ -6,6 +6,26 @@ const raiz = join(__dirname, '..')
 const ler = (p: string) => readFileSync(join(raiz, p), 'utf8')
 
 /**
+ * O trecho de CSS que começa num cabeçalho e acaba na chave que o fecha.
+ *
+ * Existe porque fatiar por `indexOf` do vizinho é frágil das duas pontas:
+ * se o texto do vizinho muda um espaço, a fatia vai até o fim do arquivo e
+ * o teste passa lendo regras que não são as dele.
+ */
+function bloco(css: string, cabecalho: string): string {
+  const inicio = css.indexOf(cabecalho)
+  if (inicio < 0) return ''
+  let i = css.indexOf('{', inicio)
+  if (i < 0) return ''
+  let nivel = 0
+  for (let j = i; j < css.length; j++) {
+    if (css[j] === '{') nivel++
+    else if (css[j] === '}' && --nivel === 0) return css.slice(inicio, j + 1)
+  }
+  return ''
+}
+
+/**
  * O contraste de cada par fundo/texto do app, nos DOIS temas.
  *
  * ─── Por que um teste, e não uma passada de olho ────────────────────────
@@ -249,7 +269,7 @@ describe('o teclado e os valores de CSS que o navegador joga fora', () => {
     // dependiam dela mudam a cor do rótulo junto com a do fundo.
     expect(css).toMatch(/button:disabled\s*\{\s*color:\s*var\(--ink3\);\s*\}/)
     expect(css).not.toContain('!important')
-    for (const f of ['app/cadastro/page.tsx', 'app/entrar/page.tsx', 'app/login/page.tsx', 'app/test/page.tsx']) {
+    for (const f of ['app/cadastro/page.tsx', 'app/entrar/view.tsx', 'app/login/page.tsx', 'app/test/page.tsx']) {
       // A cor do rótulo tem de ser uma expressão com --ink3 num dos ramos;
       // qual dos dois é indiferente, e varia de arquivo para arquivo.
       const condicional = [...semComentarios(ler(f)).matchAll(/color:\s*([^,\n]+)/g)]
@@ -279,5 +299,121 @@ describe('o teclado e os valores de CSS que o navegador joga fora', () => {
       expect(layout.replace(/_/g, ' '), `${familia} não é carregada em app/layout.tsx`)
         .toContain(familia)
     }
+  })
+})
+
+describe('o celular, e o que o iOS faz quando ninguém pede', () => {
+  it('todo campo de digitar tem 16px, senão o Safari dá zoom na página', () => {
+    // Abaixo de 16px o Safari do iPhone amplia a página INTEIRA quando o
+    // dedo entra no campo — no meio do cadastro, do login, do exercício de
+    // escrever —, e voltar exige pinçar a tela. Os campos estavam entre
+    // 11,5 e 15,5.
+    expect(css).toMatch(/input[^{]*textarea[^{]*select\s*\{\s*font-size:\s*16px/)
+
+    // E nenhum campo pode trazer tamanho no inline: inline ganha da regra.
+    const comTamanho: string[] = []
+    for (const f of [...arquivos('app'), ...arquivos('components')]) {
+      const fonte = semComentarios(ler(f))
+      for (const m of fonte.matchAll(/<(input|textarea)\b[\s\S]{0,700}?\/>/g)) {
+        if (/type="(checkbox|radio)"/.test(m[0])) continue
+        if (/fontSize:\s*[0-9.]+/.test(m[0])) comTamanho.push(`${f} — <${m[1]}>`)
+      }
+    }
+    expect(comTamanho).toEqual([])
+  })
+
+  it('a altura da página é dvh, e não vh', () => {
+    // No iOS, 100vh é a altura da janela COM a barra do navegador escondida
+    // — ou seja, sempre maior do que a parte visível. Toda tela ganhava uma
+    // rolagem que não leva a lugar nenhum e um pedaço escondido atrás da
+    // barra de baixo. dvh é a altura de verdade, a cada momento.
+    const culpados = [...arquivos('app'), ...arquivos('components')]
+      .filter(f => semComentarios(ler(f)).includes("minHeight: '100vh'"))
+    expect(culpados).toEqual([])
+  })
+
+  it('a tela cheia do iOS vem com as áreas seguras, que são o par dela', () => {
+    // `statusBarStyle: 'black-translucent'` + `viewportFit: 'cover'` jogam a
+    // página para debaixo do relógio e da barrinha de gesto. Sem
+    // env(safe-area-inset-*), isso é um título debaixo do relógio.
+    const layout = ler('app/layout.tsx')
+    expect(layout).toContain("statusBarStyle: 'black-translucent'")
+    expect(layout).toContain("viewportFit: 'cover'")
+
+    const comInset = [...arquivos('app'), ...arquivos('components')]
+      .filter(f => ler(f).includes('safe-area-inset'))
+    // Os doze cabeçalhos do portal, as duas barras grudadas no topo, a barra
+    // de baixo e o aviso de cookie.
+    expect(comInset.length).toBeGreaterThanOrEqual(15)
+    expect(ler('components/NavInferior.tsx')).toContain('safe-area-inset-bottom')
+    expect(ler('components/PixelDoMeta.tsx')).toContain('safe-area-inset-bottom')
+    // A barra fixa da home é a de cima: o entalhe come a faixa dela. A
+    // afirmação é sobre o PADDING da barra, e não sobre o arquivo: o
+    // --barra também cita safe-area-inset-top, e o teste passava à toa.
+    expect(bloco(ler('app/estilos-home.tsx'), '.hm-topo {'))
+      .toMatch(/padding:\s*calc\([^;]*safe-area-inset-top/)
+  })
+
+  it('o herói da home abre ABAIXO da barra fixa', () => {
+    // A barra tem 63px num telefone (44 de alvo de toque + .6rem de cada
+    // lado); o respiro da seção, 7vw, dá 26px a 375px. O Caramelo abria com
+    // oito pixels da cabeça dentro do botão Entrar — e o fundo da barra é
+    // transparente sobre o herói, então o cachorro aparecia POR DENTRO dele.
+    const css = ler('app/estilos-home.tsx')
+    expect(css).toMatch(/--barra:\s*calc\(44px[^;]*safe-area-inset-top/)
+    expect(css).toMatch(/\.hm-primeira\s*\{\s*padding-top:\s*max\([^}]*var\(--barra\)/)
+    // E a primeira seção tem de USAR a classe, senão a regra é decoração.
+    expect(semComentarios(ler('app/page.tsx'))).toContain('hm-secao hm-primeira')
+  })
+
+  it('o trilho da landing continua alcançável onde ele não anda', () => {
+    // O trilho só ANDA com linha de tempo de rolagem E movimento liberado.
+    // Sem uma das duas — Safari e Firefox de computador, ou quem pediu menos
+    // movimento — ele ficava parado dentro de um contêiner que recorta: a
+    // 1280px apareciam 4 dos 18 cartões, e os outros 14 não existiam.
+    const css = ler('app/ingles-para-morar-fora/estilos.tsx')
+    // Os blocos saem por CONTAGEM DE CHAVES, e não cortados no texto do
+    // vizinho: a primeira versão deste teste terminava a fatia num
+    // `indexOf` que não casava, levava a fatia até o fim do arquivo e
+    // passava lendo as regras do celular — que são outras.
+    const reservas = [
+      bloco(css, '@supports not (animation-timeline: view())'),
+      bloco(css, '@media (prefers-reduced-motion: reduce) and (min-width: 900px)'),
+    ]
+    for (const [i, bloco] of reservas.entries()) {
+      expect(bloco.length, `reserva ${i}`).toBeGreaterThan(0)
+      expect(bloco, `reserva ${i}`).toMatch(/\.lp-trilho-sticky\s*\{\s*overflow:\s*visible/)
+      expect(bloco, `reserva ${i}`).toMatch(/\.lp-trilho\s*\{[^}]*overflow-x:\s*auto/)
+      // A régua mede a rolagem da PÁGINA: parada, ela mentiria.
+      expect(bloco, `reserva ${i}`).toMatch(/\.lp-trilho-regua\s*\{\s*display:\s*none/)
+    }
+  })
+
+  it('nenhum pedido de rede fica sem rede de segurança', () => {
+    // Internet caindo no meio, ou servidor devolvendo HTML de erro em vez de
+    // JSON: sem try o fetch (ou o .json()) estourava sem ninguém pegar, e a
+    // pessoa ficava olhando um botão "Entrando..." que nunca voltava.
+    for (const f of [
+      'app/entrar/view.tsx', 'app/login/page.tsx',
+      'app/cadastro/page.tsx', 'app/test/page.tsx',
+    ]) {
+      const fonte = semComentarios(ler(f))
+      for (const m of fonte.matchAll(/await fetch\(/g)) {
+        const antes = fonte.slice(0, m.index)
+        const tries = (antes.match(/\btry\s*\{/g) ?? []).length
+        const catches = (antes.match(/\}\s*catch\b/g) ?? []).length
+        expect(tries, `${f}: fetch fora de try`).toBeGreaterThan(catches)
+      }
+    }
+  })
+
+  it('o /test deixa tentar de novo quando o resultado não salva', () => {
+    // Quarenta questões respondidas, a rede falha, e a única saída oferecida
+    // era copiar um código à mão. O pedido é idempotente: o servidor refaz a
+    // conta a partir das mesmas respostas, que seguem na tela.
+    const teste = semComentarios(ler('app/test/page.tsx'))
+    expect(teste).toContain("saveStatus === 'fail'")
+    expect(teste).toContain('void saveResult(studentName)')
+    expect(teste).toContain('Tentar salvar de novo')
   })
 })

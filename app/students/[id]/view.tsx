@@ -53,12 +53,12 @@ export function StudentDetailView({ ptModules, enModules }: { ptModules: ModuleS
   }, [id])
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)' }}>
       <div style={{ fontSize: 14, color: 'var(--ink3)' }}>Carregando...</div>
     </div>
   )
   if (!student) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)' }}>
       <div style={{ fontSize: 14, color: 'var(--ink3)' }}>Aluno não encontrado.</div>
     </div>
   )
@@ -89,7 +89,7 @@ export function StudentDetailView({ ptModules, enModules }: { ptModules: ModuleS
   const overallPct = totalUnits > 0 ? Math.round((totalDone / totalUnits) * 100) : 0
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
       {/* Header */}
       <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '2rem 1.5rem 1.5rem' }}>
         <Link href="/students" style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem', fontSize: 13, color: 'rgba(255,255,255,.5)', textDecoration: 'none', marginBottom: '1rem' }}>

@@ -20,21 +20,37 @@ describe('accentTag', () => {
   })
 
   it('falls back to the course default when nothing is chosen', () => {
-    expect(accentTag('en', null)).toBe('en-US')
-    expect(accentTag('pt', undefined)).toBe('pt-BR')
+    // Pinned to DEFAULT_ACCENT, not to a literal: the tag is a product
+    // decision that moved once already (en-US → en-GB) and the point of this
+    // test is the FALLBACK, not which accent is currently the default.
+    expect(accentTag('en', null)).toBe(DEFAULT_ACCENT.en)
+    expect(accentTag('pt', undefined)).toBe(DEFAULT_ACCENT.pt)
+  })
+
+  it('reads English in the spelling the course is written in', () => {
+    /**
+     * Esta é a decisão em si, e por isso tem teste próprio.
+     *
+     * O curso é britânico de ponta a ponta — tests/ingles-britanico.test.ts
+     * guarda isso porque a resposta digitada é comparada letra a letra. A voz
+     * padrão, porém, era americana: quem nunca abriu o seletor lia "colour" e
+     * ouvia um americano lendo. Se alguém voltar o padrão para en-US sem
+     * voltar o curso junto, este teste explica o que se perde.
+     */
+    expect(DEFAULT_ACCENT.en).toBe('en-GB')
   })
 
   it('refuses an accent from the other course', () => {
     // Otherwise a student who switched courses would hear Portuguese read by
     // an Australian voice, or English by a Brazilian one.
-    expect(accentTag('pt', 'en-IE')).toBe('pt-BR')
-    expect(accentTag('en', 'pt-PT')).toBe('en-US')
+    expect(accentTag('pt', 'en-IE')).toBe(DEFAULT_ACCENT.pt)
+    expect(accentTag('en', 'pt-PT')).toBe(DEFAULT_ACCENT.en)
   })
 
   it('ignores anything that is not an accent we offer', () => {
-    expect(accentTag('en', 'en-ZZ')).toBe('en-US')
-    expect(accentTag('en', '')).toBe('en-US')
-    expect(accentTag('en', 'javascript:alert(1)')).toBe('en-US')
+    expect(accentTag('en', 'en-ZZ')).toBe(DEFAULT_ACCENT.en)
+    expect(accentTag('en', '')).toBe(DEFAULT_ACCENT.en)
+    expect(accentTag('en', 'javascript:alert(1)')).toBe(DEFAULT_ACCENT.en)
   })
 })
 

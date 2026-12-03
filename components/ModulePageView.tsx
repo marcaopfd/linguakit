@@ -30,7 +30,7 @@ export function ModulePageView({ mod, lessonBase, backHref, progressKey, student
   const pct = Math.round((done / mod.units.length) * 100)
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)' }}>
       <div style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '1.5rem 1.5rem 1rem' }}>
         <Link href={backHref} style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 13, color: 'var(--ink3)', textDecoration: 'none', marginBottom: '.85rem', width: 'fit-content' }}>
           ← {t.back}

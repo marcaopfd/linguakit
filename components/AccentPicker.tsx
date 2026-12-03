@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { ACCENTS, accentTag, courseLang, type Accent } from '@/lib/accents'
-import { loadVoices, speak, speechSupported } from '@/lib/speak'
+import { loadVoices, pickVoice, speak, speechSupported } from '@/lib/speak'
 import type { UiStrings } from '@/lib/ui-strings'
 
 /** What the learner hears when trying an accent on. */
@@ -56,8 +56,17 @@ export function AccentPicker({ studentId, course, current, t }: {
     // Speak first: the learner asked to hear it, and a slow network should not
     // hold up the sample.
     loadVoices().then(voices => {
-      const voice = voices.find(v => v.lang.replace('_', '-').toLowerCase() === accent.tag.toLowerCase())
-      speak(SAMPLE[lang], accent.tag, voice ?? null)
+      /*
+       * `pickVoice`, e não `voices.find` cru.
+       *
+       * A Apple entrega as vozes de piada (Bad News, Boing, Bubbles,
+       * Zarvox) na mesma lista das normais, e várias são marcadas como
+       * en-US. O `find` pegava a primeira que batesse no idioma — então a
+       * amostra do sotaque podia ser uma voz de desenho animado, bem no
+       * momento em que a pessoa está escolhendo como quer ouvir o curso
+       * inteiro. `pickVoice` já filtra essa lista e prefere as boas.
+       */
+      speak(SAMPLE[lang], accent.tag, pickVoice(voices, accent.tag))
     })
 
     try {

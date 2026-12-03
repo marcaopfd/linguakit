@@ -16,21 +16,27 @@ function LoginForm() {
     e.preventDefault()
     setLoading(true)
     setError('')
-    const res = await fetch('/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
-    })
-    if (res.ok) {
-      router.push(from)
-    } else {
-      setError('Wrong password.')
+    // Esta tela é o painel, e fica em inglês — é a única da casa que fica.
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      })
+      if (res.ok) {
+        router.push(from)
+      } else {
+        setError('Wrong password.')
+        setLoading(false)
+      }
+    } catch {
+      setError('Could not reach the server. Check your connection and try again.')
       setLoading(false)
     }
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)', padding: '2rem' }}>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cream)', padding: '2rem' }}>
       <div style={{ width: '100%', maxWidth: 360 }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div style={{ fontSize: 40, marginBottom: '.75rem' }}>🇧🇷</div>
@@ -47,7 +53,7 @@ function LoginForm() {
             onChange={e => setPassword(e.target.value)}
             placeholder="Enter password"
             autoFocus
-            style={{ width: '100%', border: `1.5px solid ${error ? 'var(--red)' : 'var(--border)'}`, borderRadius: 10, padding: '.75rem .9rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', marginBottom: '.75rem' }}
+            style={{ width: '100%', border: `1.5px solid ${error ? 'var(--red)' : 'var(--border)'}`, borderRadius: 10, padding: '.75rem .9rem', fontFamily: 'inherit', background: 'var(--surface)', marginBottom: '.75rem' }}
           />
           </label>
           {error && <div style={{ fontSize: 13, color: 'var(--red)', marginBottom: '.75rem' }}>{error}</div>}

@@ -17,7 +17,7 @@ export function PaginaLegal({ titulo, resumo, children }: {
   children: React.ReactNode
 }) {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', color: 'var(--ink)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', color: 'var(--ink)' }}>
       <style>{`
         .legal h2 {
           font-family: var(--font-display), 'Bricolage Grotesque', sans-serif;

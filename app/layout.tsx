@@ -69,6 +69,20 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  /*
+   * `cover`, e não o padrão.
+   *
+   * O metadata acima declara `statusBarStyle: 'black-translucent'`, que diz
+   * ao iOS para deixar a página passar POR BAIXO da barra de status quando
+   * alguém abre o atalho da tela de início. Sem `viewport-fit=cover` o iOS
+   * ignora a promessa e devolve a faixa branca; com ele, a página ocupa a
+   * tela inteira — e aí as áreas seguras (`env(safe-area-inset-*)`) passam a
+   * valer, que é como o conteúdo evita o entalhe em cima e a barrinha de
+   * gesto embaixo. Uma coisa não funciona sem a outra: declarar o
+   * translúcido sem o cover é prometer tela cheia e não entregar; pedir o
+   * cover sem usar as áreas seguras é entregar o título debaixo do relógio.
+   */
+  viewportFit: 'cover',
   // A barra do navegador e a do iOS pegam esta cor. Com um valor só, o tema
   // escuro ganhava uma faixa que não combinava com nada da página.
   themeColor: [

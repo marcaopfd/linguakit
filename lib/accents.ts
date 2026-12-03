@@ -38,7 +38,23 @@ export const ACCENTS: Record<'en' | 'pt', Accent[]> = {
   ],
 }
 
-export const DEFAULT_ACCENT = { en: 'en-US', pt: 'pt-BR' } as const
+/*
+ * O PADRÃO DO INGLÊS É BRITÂNICO, e isso é coerência, não preferência.
+ *
+ * O curso inteiro é escrito em inglês britânico — colour, centre, organise,
+ * flat, football, mum — e tests/ingles-britanico.test.ts existe para manter
+ * assim, porque a resposta digitada é comparada letra a letra e dois padrões
+ * convivendo faziam o aluno errar escrevesse como escrevesse.
+ *
+ * Só que a voz padrão era americana. Quem nunca abriu o seletor — que é a
+ * maioria — lia "colour" e ouvia um americano lendo. Agora o que se lê e o
+ * que se ouve são do mesmo lugar.
+ *
+ * Os cinco sotaques continuam lá, e quem escolheu o americano continua com
+ * ele: isto só troca o padrão de quem não escolheu. Voltar atrás é esta
+ * linha.
+ */
+export const DEFAULT_ACCENT = { en: 'en-GB', pt: 'pt-BR' } as const
 
 export type CourseLang = 'en' | 'pt'
 

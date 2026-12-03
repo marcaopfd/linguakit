@@ -74,31 +74,39 @@ function SignupPageInner() {
     setLoading(true)
     setError('')
 
-    const res = await fetch('/api/student/signup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password, course, newsletter, origem: origemGuardada(), compra: convite }),
-    })
-    const data = await res.json()
+    // A conta é o primeiro passo de todo mundo: se o pedido morre na rede,
+    // a pessoa tem de saber que pode tentar outra vez, e não ficar presa
+    // num botão girando.
+    try {
+      const res = await fetch('/api/student/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, course, newsletter, origem: origemGuardada(), compra: convite }),
+      })
+      const data = await res.json().catch(() => ({} as { studentId?: string, codigo?: string, error?: string }))
 
-    if (res.ok) {
-      // O evento que o anúncio vai otimizar. Com R$ 30 por dia não dá para
-      // mirar em compra: a R$ 149 o anual seriam poucas vendas no mês, e o
-      // Meta precisa de dezenas de eventos por semana para sair da fase de
-      // aprendizado. Cadastro grátis é barato, frequente e acontece aqui.
-      avisarPixel('CompleteRegistration', `Conta criada — curso de ${course === 'en' ? 'inglês' : 'português'}`)
-      setCriado(data.studentId)
-      if (data.codigo) setCodigo(data.codigo)
-      else router.push(depoisDaConta(data.studentId))
-    } else {
-      setError(data.error ?? 'Não foi possível criar a conta.')
+      if (res.ok && data.studentId) {
+        // O evento que o anúncio vai otimizar. Com R$ 30 por dia não dá para
+        // mirar em compra: a R$ 149 o anual seriam poucas vendas no mês, e o
+        // Meta precisa de dezenas de eventos por semana para sair da fase de
+        // aprendizado. Cadastro grátis é barato, frequente e acontece aqui.
+        avisarPixel('CompleteRegistration', `Conta criada — curso de ${course === 'en' ? 'inglês' : 'português'}`)
+        setCriado(data.studentId)
+        if (data.codigo) setCodigo(data.codigo)
+        else router.push(depoisDaConta(data.studentId))
+      } else {
+        setError(data.error ?? 'Não foi possível criar a conta.')
+        setLoading(false)
+      }
+    } catch {
+      setError('Não deu para falar com o servidor. Veja sua conexão e tente de novo.')
       setLoading(false)
     }
   }
 
   if (codigo && criado) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--cream)', padding: '2rem 1.5rem 4rem' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--cream)', padding: '2rem 1.5rem 4rem' }}>
         <div style={{ maxWidth: 420, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
             <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 26, fontWeight: 700, marginBottom: '.3rem' }}>
@@ -130,7 +138,7 @@ function SignupPageInner() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)', padding: '2rem 1.5rem 4rem' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--cream)', padding: '2rem 1.5rem 4rem' }}>
       <div style={{ maxWidth: 420, margin: '0 auto' }}>
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 28, fontWeight: 700, marginBottom: '.3rem' }}>
@@ -247,7 +255,7 @@ const labelStyle: React.CSSProperties = { display: 'block', fontSize: 13, fontWe
 function inputStyle(invalid = false): React.CSSProperties {
   return {
     width: '100%', border: `1.5px solid ${invalid ? 'var(--red)' : 'var(--border)'}`, borderRadius: 10,
-    padding: '.7rem .85rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)',
+    padding: '.7rem .85rem', fontFamily: 'inherit', background: 'var(--surface)',
   }
 }
 

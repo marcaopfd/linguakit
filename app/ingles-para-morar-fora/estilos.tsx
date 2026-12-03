@@ -331,6 +331,45 @@ export function EstilosDaLanding() {
       }
       @media (max-width: 899px) { .lp-trilho-regua { display: none; } }
 
+      /* ── A rede de segurança do trilho, no computador ──
+         O trilho só ANDA com linha de tempo de rolagem E com movimento
+         liberado: o bloco lá embaixo pede as duas coisas. Quando falta uma —
+         Safari e Firefox de computador, ou quem pediu menos movimento no
+         sistema — ele ficava parado DENTRO de um contêiner que recorta o que
+         passa da borda. Um trilho parado de dezoito cartões de 19rem numa
+         tela de 1280px mostra quatro: do quinto em diante, as situações que
+         a página inteira promete não existiam para essa pessoa.
+
+         A saída é a mesma do celular, que sempre funcionou: rolagem de dedo
+         ou de trackpad, com encaixe. São dois blocos porque CSS não deixa
+         somar @supports e @media numa condição só. */
+      @supports not (animation-timeline: view()) {
+        @media (min-width: 900px) {
+          .lp-trilho-sticky { overflow: visible; }
+          .lp-trilho {
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            /* Deixa o último cartão chegar ao centro, como no celular. */
+            scroll-padding-inline: var(--gutter);
+            padding-bottom: 1.25rem;
+          }
+          /* A régua mede quanto da ROLAGEM DA PÁGINA o trilho já andou. Sem
+             a animação ela fica vazia para sempre, o que é mentira; o
+             celular já a esconde pelo mesmo motivo. */
+          .lp-trilho-regua { display: none; }
+        }
+      }
+      @media (prefers-reduced-motion: reduce) and (min-width: 900px) {
+        .lp-trilho-sticky { overflow: visible; }
+        .lp-trilho {
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          scroll-padding-inline: var(--gutter);
+          padding-bottom: 1.25rem;
+        }
+        .lp-trilho-regua { display: none; }
+      }
+
       @media (max-width: 899px) {
         .lp-trilho {
           overflow-x: auto;

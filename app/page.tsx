@@ -230,7 +230,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="hm" style={{ background: 'var(--cream)', minHeight: '100vh' }}>
+    <div className="hm" style={{ background: 'var(--cream)', minHeight: '100dvh' }}>
       <EstilosDaHome />
       <script
         type="application/ld+json"
@@ -271,7 +271,7 @@ export default function HomePage() {
           aí a linha de tempo do herói mede a rolagem DESTA seção, que nunca
           rola, e a barra do topo não aparece nunca. */}
       <section
-        className="hm-secao hm-grao"
+        className="hm-secao hm-primeira hm-grao"
         style={{ background: 'var(--panel)', color: 'var(--on-panel)', position: 'relative', overflow: 'clip', paddingBottom: 'clamp(2rem, 5vw, 3rem)' }}
       >
         <div className="hm-centro hm-heroi hm-entra" style={{ textAlign: 'center', position: 'relative' }}>
