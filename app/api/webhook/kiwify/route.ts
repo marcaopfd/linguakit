@@ -6,6 +6,8 @@ import { type AvisoDaKiwify, chaveDaEntrega, idDoProduto, produtosAceitos } from
 import { normaliseEmail } from '@/lib/student-auth'
 import { enviar } from '@/lib/email'
 import { acessoLiberado } from '@/lib/emails/acesso-liberado'
+import { faltaAConta } from '@/lib/emails/falta-a-conta'
+import { tokenDaCompra } from '@/lib/compra'
 
 export const runtime = 'nodejs'
 
@@ -271,9 +273,37 @@ export async function POST(req: NextRequest) {
       guardado = anterior
     }
 
-    // Sem dono não é erro: é alguém que comprou antes de criar a conta, ou que
-    // pagou com outro e-mail. O aviso fica guardado esperando.
-    if (!dono) return NextResponse.json({ ok: true, aplicado: false })
+    /*
+     * SEM DONO não é erro: é alguém que comprou antes de criar a conta, ou que
+     * pagou com outro e-mail. O aviso fica guardado esperando — e agora a
+     * pessoa é AVISADA, que era o pedaço que faltava.
+     *
+     * Era o pior lugar do fluxo inteiro: dinheiro entrando e silêncio saindo.
+     * O comprador ficava com o recibo da Kiwify, que não tem link do curso, e
+     * com a tarefa de adivinhar que precisava criar uma conta com exatamente o
+     * mesmo e-mail. Ninguém adivinha isso.
+     *
+     * UMA VEZ SÓ, pelo primeiro aviso daquele e-mail. Uma assinatura sem dono
+     * renova todo mês, e repetir "falta criar a conta" a cada cobrança
+     * ensinaria a pessoa a arquivar sem ler. Entrega repetida também não chega
+     * aqui: ela sai acima, como duplicado.
+     *
+     * `await` sem try, como no outro envio: `enviar` não lança, por
+     * construção, e um provedor fora do ar não pode virar 500 e fazer a Kiwify
+     * reenviar o pedido por dez minutos.
+     */
+    if (!dono) {
+      if (regra.estado === 'active') {
+        const anteriores = await withDb(() => prisma.paymentNotice.count({
+          where: { email, id: { not: guardado.id } },
+        }))
+        if (anteriores === 0) {
+          const carta = faltaAConta({ convite: tokenDaCompra(email), plano })
+          await enviar({ ...carta, para: email })
+        }
+      }
+      return NextResponse.json({ ok: true, aplicado: false })
+    }
 
     try {
       await withDb(() => prisma.student.update({

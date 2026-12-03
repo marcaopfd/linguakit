@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Icon } from '@/components/Icon'
@@ -22,20 +22,69 @@ export function DeVolta({ estado, studentId }: {
   const router = useRouter()
   const [conferindo, setConferindo] = useState(false)
   const [semSorte, setSemSorte] = useState(false)
+  const achou = useRef(false)
+
+  /** Uma batida na porta. Devolve se o pagamento já apareceu. */
+  const bater = useCallback(async (): Promise<boolean> => {
+    if (!studentId) return false
+    const res = await fetch('/api/student/pagamento', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ studentId }),
+    })
+    const dados = await res.json()
+    return dados.encontrado === true
+  }, [studentId])
+
+  /**
+   * CONFERE SOZINHA, sem a pessoa precisar tocar em nada.
+   *
+   * O aviso da Kiwify costuma chegar em segundos, mas pode chegar depois desta
+   * página abrir — é o normal com Pix. Antes só existia o botão, e isso
+   * empurrava o trabalho para quem acabou de pagar, no minuto em que ela está
+   * mais ansiosa: ficar tocando "conferir" para ver se o dinheiro chegou.
+   *
+   * Intervalos que CRESCEM, somando cerca de um minuto: a janela em que o
+   * aviso chega é o começo, e insistir depois disso só gastaria bateria e
+   * banco à toa. Esgotado, o botão continua ali, e o texto diz o que fazer.
+   *
+   * Erro de rede não vira aviso na tela aqui: numa tentativa que a pessoa não
+   * pediu, isso seria assustá-la com uma coisa que ela não fez.
+   */
+  useEffect(() => {
+    if (estado !== 'esperando' || !studentId) return
+    const esperas = [2500, 4000, 6000, 10000, 15000, 25000]
+    let vivo = true
+    const relogios: ReturnType<typeof setTimeout>[] = []
+    let somado = 0
+
+    for (const espera of esperas) {
+      somado += espera
+      relogios.push(setTimeout(async () => {
+        if (!vivo || achou.current) return
+        try {
+          if (await bater()) {
+            achou.current = true
+            router.refresh()
+          }
+        } catch { /* a próxima tentativa, ou o botão */ }
+      }, somado))
+    }
+
+    return () => { vivo = false; relogios.forEach(clearTimeout) }
+  }, [estado, studentId, bater, router])
 
   async function conferir() {
     if (!studentId || conferindo) return
     setConferindo(true)
     setSemSorte(false)
     try {
-      const res = await fetch('/api/student/pagamento', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ studentId }),
-      })
-      const dados = await res.json()
-      if (dados.encontrado) router.refresh()
-      else setSemSorte(true)
+      if (await bater()) {
+        achou.current = true
+        router.refresh()
+      } else {
+        setSemSorte(true)
+      }
     } catch {
       setSemSorte(true)
     }
@@ -76,9 +125,9 @@ export function DeVolta({ estado, studentId }: {
                 <Icon name="clock" size={16} /> Confirmando o pagamento
               </div>
               <p style={{ fontSize: 13, color: 'var(--ink3)', lineHeight: 1.55, marginTop: '.35rem' }}>
-                Você não precisa ficar aqui esperando: o plano entra sozinho na
-                sua conta assim que o aviso chegar. Se quiser conferir agora,
-                é só tocar abaixo.
+                Esta tela está conferindo sozinha e se abre assim que o aviso
+                chegar. Você também não precisa ficar aqui: o plano entra na
+                sua conta de qualquer jeito.
               </p>
             </div>
 

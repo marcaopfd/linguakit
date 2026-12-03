@@ -129,8 +129,19 @@ export function TelaDePlanos({ studentId, nome, email, plano, estado, valendo, r
         ) : link ? (
           <a
             href={link}
-            target="_blank"
-            rel="noopener noreferrer"
+            /* MESMA ABA, de propósito.
+             *
+             * Com `target="_blank"` o checkout abria numa aba nova, e a volta
+             * da Kiwify — o redirecionamento para /obrigado — acontecia LÁ.
+             * Quem fecha a aba do pagamento por hábito, depois de ver "compra
+             * aprovada" na tela da Kiwify, nunca via a nossa página de volta:
+             * ficava com a aba antiga aberta na tela de planos, dizendo
+             * "assine", depois de ter assinado.
+             *
+             * A saída e a volta são curtas de propósito (ver app/obrigado):
+             * mesma aba é o que as torna um caminho só. Sem `rel` porque sem
+             * aba nova não há `window.opener` para proteger.
+             */
             // O último evento que o pixel consegue ver. A compra acontece no
             // domínio da Kiwify, fora daqui, então o Meta nunca verá
             // `Purchase` — quem sabe das vendas é o webhook, e é por isso que

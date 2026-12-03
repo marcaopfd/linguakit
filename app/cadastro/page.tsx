@@ -6,6 +6,7 @@ import { CodigoDeRecuperacao } from '@/components/CodigoDeRecuperacao'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { origemGuardada } from '@/components/GuardaAOrigem'
 import { avisarPixel } from '@/components/PixelDoMeta'
+import { emailParaMostrar } from '@/lib/compra-no-navegador'
 
 const COURSES = [
   { id: 'pt' as const, flag: '🇧🇷', title: 'Português', sub: 'Para quem fala inglês', accent: 'var(--lvl-a1-ink)' },
@@ -27,8 +28,18 @@ function SignupPageInner() {
   const searchParams = useSearchParams()
   const paraOPlano = searchParams.get('next') === 'assinar'
   const depoisDaConta = (id: string) => paraOPlano ? `/learn/${id}/assinar` : `/learn/${id}`
+  /**
+   * Quem chegou por "recebi o seu pagamento, falta criar a conta".
+   *
+   * O token traz o e-mail da compra. O campo nasce preenchido e travado, por
+   * um motivo só: um caractere diferente aqui e o pagamento guardado deixa de
+   * encontrar a conta que está nascendo para recebê-lo. Quem decide de verdade
+   * é o servidor, que usa o e-mail de DENTRO do token — ver lib/compra.ts.
+   */
+  const convite = searchParams.get('compra')
+  const emailDaCompra = emailParaMostrar(convite)
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(emailDaCompra ?? '')
   const [password, setPassword] = useState('')
   const [course, setCourse] = useState<'pt' | 'en' | null>(null)
   const [newsletter, setNewsletter] = useState(false)
@@ -52,7 +63,7 @@ function SignupPageInner() {
     const res = await fetch('/api/student/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password, course, newsletter, origem: origemGuardada() }),
+      body: JSON.stringify({ name, email, password, course, newsletter, origem: origemGuardada(), compra: convite }),
     })
     const data = await res.json()
 
@@ -112,9 +123,11 @@ function SignupPageInner() {
             Criar minha conta
           </h1>
           <p style={{ fontSize: 13, color: 'var(--ink3)', lineHeight: 1.5 }}>
-            {paraOPlano
-              ? 'A conta vem primeiro: é pelo e-mail dela que a sua assinatura é reconhecida.'
-              : 'Acesso ao material do curso, do seu jeito e no seu ritmo.'}
+            {emailDaCompra
+              ? 'O seu pagamento está aqui esperando. Criada a conta, o plano entra nela sozinho.'
+              : paraOPlano
+                ? 'A conta vem primeiro: é pelo e-mail dela que a sua assinatura é reconhecida.'
+                : 'Acesso ao material do curso, do seu jeito e no seu ritmo.'}
           </p>
         </div>
 
@@ -123,8 +136,18 @@ function SignupPageInner() {
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Como você quer ser chamado" autoFocus style={inputStyle()} />
           </Field>
 
-          <Field label="E-mail">
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@exemplo.com" style={inputStyle()} />
+          <Field
+            label="E-mail"
+            hint={emailDaCompra ? 'O e-mail da sua compra. Deixe como está para o plano encontrar a conta.' : undefined}
+          >
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="voce@exemplo.com"
+              readOnly={Boolean(emailDaCompra)}
+              style={{ ...inputStyle(), ...(emailDaCompra ? { background: 'var(--paper)', color: 'var(--ink2)' } : null) }}
+            />
           </Field>
 
           <Field label="Senha" hint="Mínimo de 8 caracteres">

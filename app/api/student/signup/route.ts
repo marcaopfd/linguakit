@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma, withDb } from '@/lib/db'
+import { emailDaCompra } from '@/lib/compra'
 import { aplicarPagamentoPendente } from '@/lib/pagamento'
 import { callerKey, noteAccountCreated, tooManyAccounts } from '@/lib/rate-limit'
 import { gerarCodigo, hashDoCodigo } from '@/lib/recovery'
@@ -11,7 +12,7 @@ import { hashPassword, isValidEmail, normaliseEmail, setStudentCookie } from '@/
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, password, course, newsletter, origem } = await req.json()
+    const { name, email, password, course, newsletter, origem, compra } = await req.json()
 
     // `limparNome` é a mesma régua da tela de Conta: corta em 60 caracteres
     // em vez de recusar, e junta espaço colado de fora. Antes era `name.trim()`
@@ -20,9 +21,29 @@ export async function POST(req: NextRequest) {
     const nome = limparNome(name)
     if (!nome) return NextResponse.json({ error: 'Informe o seu nome.' }, { status: 400 })
 
+    /**
+     * O E-MAIL DO CONVITE VALE MAIS QUE O DO FORMULÁRIO.
+     *
+     * Quem chega por "recebi o seu pagamento, falta criar a conta" traz um
+     * token assinado com o e-mail da compra (lib/compra.ts). Se ele confere, é
+     * ele que vai para o banco — e não o que estiver digitado na tela. A tela
+     * trava o campo, mas campo travado é desenho: o token é o que vale.
+     *
+     * É o mesmo erro que `linkDoCheckout` evita na ida, agora na volta: um
+     * caractere diferente aqui e o pagamento guardado deixa de encontrar a
+     * conta que acabou de nascer para recebê-lo.
+     *
+     * Token mexido, vencido ou ausente simplesmente não existe: cai no e-mail
+     * digitado, que é o cadastro de sempre. Nunca um erro na cara de quem
+     * pagou.
+     */
+    const convidado = emailDaCompra(typeof compra === 'string' ? compra : null)
+
     // Normalise before validating: a trailing space the user never sees should
     // not come back as "e-mail inválido".
-    const cleanEmail = typeof email === 'string' ? normaliseEmail(email) : ''
+    const cleanEmail = convidado
+      ? normaliseEmail(convidado)
+      : (typeof email === 'string' ? normaliseEmail(email) : '')
     if (!isValidEmail(cleanEmail)) return NextResponse.json({ error: 'E-mail inválido.' }, { status: 400 })
     if (!senhaServe(password)) {
       return NextResponse.json({ error: RECADO_DA_SENHA }, { status: 400 })
