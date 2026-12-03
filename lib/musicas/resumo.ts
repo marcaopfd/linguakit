@@ -36,7 +36,12 @@ export type MusicaResumo = {
 export const FAMILIAS: { id: Familia; nome: string; sub: string }[] = [
   { id: 'pop', nome: 'Pop', sub: 'Letra simples e muito repetida. Comece por aqui.' },
   { id: 'classico', nome: 'Clássicos', sub: 'O que toca em qualquer bar do mundo há cinquenta anos.' },
-  { id: 'rap-antigo', nome: 'Rap old school', sub: 'Anos 80 e 90: pronúncia marcada, mais fácil de acompanhar.' },
+  // Sem década na etiqueta, de propósito. A prateleira separa por DIFICULDADE
+  // DE OUVIDO, não por ano: "Hey Ya!" é de 2003 e está aqui porque dá para
+  // acompanhar, enquanto "C.R.E.A.M." é de 1993 e está no rap atual porque a
+  // própria ficha dela avisa que é "a de gíria mais fechada". Enquanto o texto
+  // dizia "Anos 80 e 90", a tela prometia uma coisa e entregava outra.
+  { id: 'rap-antigo', nome: 'Rap old school', sub: 'Pronúncia marcada e refrão forte, mais fácil de acompanhar.' },
   { id: 'rap-atual', nome: 'Rap atual', sub: 'Rápido e cheio de gíria. O teste final do ouvido.' },
 ]
 

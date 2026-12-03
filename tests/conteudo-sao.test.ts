@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'fs'
+import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import { MODULES, type Module } from '@/lib/curriculum'
 import { EN_MODULES } from '@/lib/curriculum-en'
@@ -469,5 +471,56 @@ describe('o teste de nível', () => {
       }
     }
     expect(ruins).toEqual([])
+  })
+})
+
+describe('as letras são as letras que parecem ser', () => {
+  it('nenhum arquivo de conteúdo tem sósia de letra nem espaço invisível', () => {
+    /**
+     * ESTE TESTE NASCEU DE UM ERRO MEU, nesta mesma sessão.
+     *
+     * Corrigindo o typo "empratra" eu digitei "emprat" + um "а" CIRÍLICO
+     * (U+0430). Na tela é a mesma letra. Para a máquina não é: a busca não
+     * acha a palavra, o leitor de voz tropeça, e uma resposta digitada com o
+     * "a" normal seria julgada errada contra um gabarito com o sósia.
+     *
+     * Nada avisa — nem o editor, nem o TypeScript, nem o olho. Só uma rede
+     * como esta, que lê os bytes.
+     *
+     * O que entra na lista: cirílico e grego (os sósias de a, c, e, o, p, x…),
+     * espaço inquebrável (que vira espaço comum na comparação e não é),
+     * largura zero e marcas de direção. O travessão "—" fica de fora porque é
+     * o estilo da casa, e o U+200D fica de fora porque é o que cola emoji de
+     * família: "👨‍👩‍👧" são três bonecos emendados por ele.
+     */
+    const sosias = new RegExp('[\\u0400-\\u04FF\\u0370-\\u03FF\\u00A0\\u200B\\u200C\\u200E\\u200F\\u2028\\u2029\\uFEFF]')
+    const pastas = [
+      'lib/trilhas', 'lib/musicas', 'lib/curriculum.ts', 'lib/curriculum-en.ts',
+      'lib/placement-test.ts', 'lib/palavra-do-dia.ts', 'lib/ui-strings.ts',
+    ]
+    const arquivos: string[] = []
+    for (const alvo of pastas) {
+      const caminho = join(__dirname, '..', alvo)
+      if (!existsSync(caminho)) continue
+      if (statSync(caminho).isDirectory()) {
+        for (const nome of readdirSync(caminho)) {
+          if (nome.endsWith('.ts')) arquivos.push(`${alvo}/${nome}`)
+        }
+      } else arquivos.push(alvo)
+    }
+    expect(arquivos.length).toBeGreaterThan(20)
+
+    const ruins: string[] = []
+    for (const arquivo of arquivos) {
+      const texto = readFileSync(join(__dirname, '..', arquivo), 'utf8')
+      for (const [i, linha] of texto.split('\n').entries()) {
+        const achado = linha.match(sosias)
+        if (achado) {
+          const ponto = `U+${achado[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
+          ruins.push(`${arquivo}:${i + 1} ${ponto} em "${linha.trim().slice(0, 70)}"`)
+        }
+      }
+    }
+    expect(ruins, `\n${ruins.join('\n')}\n`).toEqual([])
   })
 })

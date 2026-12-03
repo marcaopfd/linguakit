@@ -77,6 +77,10 @@ export const LICOES_SAUDE: Licao[] = [
             kind: 'order',
             tokens: ['Monday', 'since', 'fever', 'a', 'and', 'throat', 'sore', 'a', 'had', "I've"],
             expected: "I've had a sore throat and a fever since Monday",
+            // As mesmas dez fichas montam a frase na outra ordem, e ela está
+            // igualmente certa. Sem isto, quem escreve inglês bom com as peças
+            // que a gente deu leva "errado" na cara.
+            tambemAceita: ["I've had a fever and a sore throat since Monday"],
             compare: 'loose',
             audio: { text: "I've had a sore throat and a fever since Monday.", afterAnswer: true },
             stage: 6,

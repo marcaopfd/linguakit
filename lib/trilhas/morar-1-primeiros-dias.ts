@@ -37,8 +37,8 @@ export const LICOES_PRIMEIROS_DIAS: Licao[] = [
           {
             key: 'n11-1', type: 'Ouça e escolha',
             instruction: 'A atendente do banco pediu. O que ela quer?',
-            question: 'Could I see some photo ID and a proof of address?',
-            audio: { text: 'Could I see some photo ID and a proof of address?', isQuestion: true },
+            question: 'Could I see some photo ID and proof of address?',
+            audio: { text: 'Could I see some photo ID and proof of address?', isQuestion: true },
             options: ['Documento com foto e comprovante de endereço', 'Só o passaporte', 'Uma foto sua e o endereço escrito', 'Carteira de motorista do seu país'],
             answerIndex: 0,
             expected: 'Documento com foto e comprovante de endereço',
