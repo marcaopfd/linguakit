@@ -330,7 +330,10 @@ function DialogueStep({ unit, lang, audio, t }: { unit: Unit; lang: string; audi
           <button
             onClick={() => setSlow(v => !v)}
             aria-pressed={slow}
-            style={{ padding: '.45rem .75rem', borderRadius: 8, border: `1px solid ${slow ? 'var(--ink)' : 'var(--border)'}`, background: slow ? 'var(--paper)' : 'var(--surface)', color: slow ? 'var(--panel)' : 'var(--ink3)', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}
+            /* `--ink`, não `--panel`: no escuro --panel é quase igual a
+               --paper, e "Devagar" ligado ficava invisível — o estado que a
+               pessoa precisa ver é justamente o ligado. */
+            style={{ padding: '.45rem .75rem', borderRadius: 8, border: `1px solid ${slow ? 'var(--ink)' : 'var(--border)'}`, background: slow ? 'var(--paper)' : 'var(--surface)', color: slow ? 'var(--ink)' : 'var(--ink3)', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}
           >
             🐢 {t.slow}
           </button>
@@ -349,7 +352,7 @@ function DialogueStep({ unit, lang, audio, t }: { unit: Unit; lang: string; audi
       <div style={{ display: 'flex', flexDirection: 'column', gap: '.6rem' }}>
         {d.lines.map((line, i) => (
           <div key={i} style={{ display: 'flex', gap: '.65rem', alignItems: 'flex-start', background: current === i ? 'var(--gold-light)' : 'transparent', borderRadius: 8, padding: current === i ? '.4rem' : '.4rem', margin: current === i ? '-.4rem' : '-.4rem', transition: 'background .2s' }}>
-            <div style={{ width: 28, height: 28, borderRadius: '50%', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', background: line.sp === 'a' ? 'var(--panel)' : 'var(--gold)', color: line.sp === 'a' ? 'var(--cream)' : 'var(--ink)' }}>
+            <div style={{ width: 28, height: 28, borderRadius: '50%', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', background: line.sp === 'a' ? 'var(--panel)' : 'var(--gold)', color: line.sp === 'a' ? 'var(--on-panel)' : 'var(--on-accent)' }}>
               {line.sp === 'a' ? 'S' : 'M'}
             </div>
             <div style={{ flex: 1 }}>

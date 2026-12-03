@@ -318,7 +318,12 @@ function StudentCard({ student: s, onDelete }: { student: Student; onDelete: (id
     <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, marginBottom: '.75rem', overflow: 'hidden' }}>
       {/* Card header */}
       <div style={{ padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <div style={{ width: 40, height: 40, borderRadius: '50%', background: r ? levelColor : 'var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 14, fontWeight: 700, color: 'var(--on-panel)', flexShrink: 0 }}>
+        {/* O par bg/ink de lib/levels, que é desenhado para ser chip nos
+            dois temas. Antes era a cor do NÍVEL como fundo com creme por
+            cima: no tema escuro a cor do nível é clara, e a inicial do aluno
+            ficava clara sobre claro. Sem resultado de teste, o fundo é
+            --border, onde creme também não lê. */}
+        <div style={{ width: 40, height: 40, borderRadius: '50%', background: r ? levelTone(r.level).bg : 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 14, fontWeight: 700, color: r ? levelTone(r.level).ink : 'var(--ink2)', flexShrink: 0 }}>
           {s.name.charAt(0).toUpperCase()}
         </div>
         <div style={{ flex: 1 }}>
@@ -369,7 +374,7 @@ function StudentCard({ student: s, onDelete }: { student: Student; onDelete: (id
               <button onClick={() => setConfirming(false)} style={{ fontSize: 11, padding: '.2rem .5rem', borderRadius: 5, border: '1px solid var(--border)', background: 'var(--paper)', cursor: 'pointer', fontFamily: 'inherit', color: 'var(--ink3)' }}>
                 Cancelar
               </button>
-              <button onClick={handleDelete} disabled={deleting} style={{ fontSize: 11, padding: '.2rem .5rem', borderRadius: 5, border: 'none', background: 'var(--red)', color: 'var(--on-panel)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>
+              <button onClick={handleDelete} disabled={deleting} style={{ fontSize: 11, padding: '.2rem .5rem', borderRadius: 5, border: 'none', background: 'var(--red)', color: 'var(--on-red)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>
                 {deleting ? '...' : 'Confirmar'}
               </button>
             </div>

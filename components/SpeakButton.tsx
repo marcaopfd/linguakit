@@ -104,8 +104,11 @@ export function SpeakButton({ text, lang, voice, ready, rate, label, listen, siz
           padding: label ? '0 .6rem' : 0,
           borderRadius: label ? 7 : '50%',
           border: '1px solid var(--border)',
+          /* `--on-panel`, nunca `--surface`. No tema escuro --surface e
+             --panel são a MESMA cor (#1a1f17), então "branco sobre o
+             painel" virava o botão tocando ilegível justo enquanto fala. */
           background: speaking ? 'var(--panel)' : 'var(--paper)',
-          color: speaking ? 'var(--surface)' : 'var(--ink3)',
+          color: speaking ? 'var(--on-panel)' : 'var(--ink3)',
           fontSize: size === 'md' ? 13 : 11,
           fontWeight: 600,
           display: 'inline-flex',

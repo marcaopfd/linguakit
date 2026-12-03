@@ -60,7 +60,7 @@ function StudentLoginInner() {
           <input
             type="email" value={email} onChange={e => setEmail(e.target.value)}
             placeholder="voce@exemplo.com" autoFocus
-            style={{ width: '100%', border: '1.5px solid var(--border)', borderRadius: 10, padding: '.7rem .85rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', outline: 'none', marginBottom: '.9rem' }}
+            style={{ width: '100%', border: '1.5px solid var(--border)', borderRadius: 10, padding: '.7rem .85rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', marginBottom: '.9rem' }}
           />
 
           </label>
@@ -69,7 +69,7 @@ function StudentLoginInner() {
           <input
             type="password" value={password} onChange={e => setPassword(e.target.value)}
             placeholder="••••••••"
-            style={{ width: '100%', border: `1.5px solid ${error ? 'var(--red)' : 'var(--border)'}`, borderRadius: 10, padding: '.7rem .85rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', outline: 'none', marginBottom: '.9rem' }}
+            style={{ width: '100%', border: `1.5px solid ${error ? 'var(--red)' : 'var(--border)'}`, borderRadius: 10, padding: '.7rem .85rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', marginBottom: '.9rem' }}
           />
           </label>
 
@@ -84,7 +84,8 @@ function StudentLoginInner() {
             disabled={loading || !email || !password}
             style={{
               width: '100%', padding: '.85rem', borderRadius: 10, border: 'none', fontSize: 15, fontWeight: 600,
-              fontFamily: 'inherit', color: 'var(--on-panel)',
+              fontFamily: 'inherit',
+              color: loading || !email || !password ? 'var(--ink3)' : 'var(--on-panel)',
               background: loading || !email || !password ? 'var(--border)' : 'var(--panel)',
               cursor: loading || !email || !password ? 'default' : 'pointer',
             }}

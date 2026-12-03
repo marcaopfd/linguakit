@@ -103,7 +103,9 @@ export function AccentPicker({ studentId, course, current, t }: {
                 minHeight: 44, padding: '.5rem .8rem', borderRadius: 10,
                 border: `1.5px solid ${picked ? 'var(--ink)' : 'var(--border)'}`,
                 background: picked ? 'var(--panel)' : 'var(--surface)',
-                color: picked ? 'var(--surface)' : 'var(--ink2)',
+                /* --on-panel: no escuro, --surface é a cor do próprio
+                   --panel, e o sotaque escolhido ficava sem rótulo. */
+                color: picked ? 'var(--on-panel)' : 'var(--ink2)',
                 fontSize: 13.5, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer',
               }}
             >

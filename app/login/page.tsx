@@ -47,14 +47,14 @@ function LoginForm() {
             onChange={e => setPassword(e.target.value)}
             placeholder="Enter password"
             autoFocus
-            style={{ width: '100%', border: `1.5px solid ${error ? 'var(--red)' : 'var(--border)'}`, borderRadius: 10, padding: '.75rem .9rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', outline: 'none', marginBottom: '.75rem' }}
+            style={{ width: '100%', border: `1.5px solid ${error ? 'var(--red)' : 'var(--border)'}`, borderRadius: 10, padding: '.75rem .9rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', marginBottom: '.75rem' }}
           />
           </label>
           {error && <div style={{ fontSize: 13, color: 'var(--red)', marginBottom: '.75rem' }}>{error}</div>}
           <button
             type="submit"
             disabled={loading || !password}
-            style={{ width: '100%', background: loading || !password ? 'var(--border)' : 'var(--panel)', color: 'var(--on-panel)', border: 'none', borderRadius: 10, padding: '.85rem', fontSize: 15, fontWeight: 600, cursor: loading || !password ? 'default' : 'pointer', fontFamily: 'inherit' }}
+            style={{ width: '100%', background: loading || !password ? 'var(--border)' : 'var(--panel)', color: loading || !password ? 'var(--ink3)' : 'var(--on-panel)', border: 'none', borderRadius: 10, padding: '.85rem', fontSize: 15, fontWeight: 600, cursor: loading || !password ? 'default' : 'pointer', fontFamily: 'inherit' }}
           >
             {loading ? 'Entering...' : 'Enter →'}
           </button>

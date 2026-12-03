@@ -146,14 +146,17 @@ function TestPageInner() {
             value={studentName}
             onChange={e => setStudentName(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && studentName && startTest()}
-            style={{ width: '100%', border: '1.5px solid var(--border)', borderRadius: 10, padding: '.7rem .9rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', outline: 'none' }}
+            style={{ width: '100%', border: '1.5px solid var(--border)', borderRadius: 10, padding: '.7rem .9rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)' }}
           />
           </label>
         </div>
         <button
           onClick={startTest}
           disabled={!studentName}
-          style={{ width: '100%', maxWidth: 420, background: studentName ? 'var(--panel)' : 'var(--border)', color: 'var(--on-panel)', border: 'none', borderRadius: 12, padding: '.9rem', fontSize: 16, fontWeight: 600, cursor: studentName ? 'pointer' : 'default', fontFamily: 'inherit' }}
+          /* O rótulo acompanha o fundo. Desligado, o fundo é --border
+             (cinza-claro no tema claro) e a cor era --on-panel (creme):
+             1,2 de contraste, ou seja, um botão sem texto. */
+          style={{ width: '100%', maxWidth: 420, background: studentName ? 'var(--panel)' : 'var(--border)', color: studentName ? 'var(--on-panel)' : 'var(--ink3)', border: 'none', borderRadius: 12, padding: '.9rem', fontSize: 16, fontWeight: 600, cursor: studentName ? 'pointer' : 'default', fontFamily: 'inherit' }}
         >
           {isEN ? 'Começar o teste →' : 'Start the test →'}
         </button>
@@ -172,7 +175,10 @@ function TestPageInner() {
           <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 16, fontWeight: 700 }}>{isEN ? '🇺🇸' : '🇧🇷'} LinguaKit</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
             <div style={{ width: 120, height: 4, background: 'var(--border)', borderRadius: 2 }}>
-              <div style={{ height: 4, background: 'var(--panel)', borderRadius: 2, width: `${pct}%`, transition: 'width .4s' }} />
+              {/* --ink, não --panel: a barra corre sobre --surface, e no
+                  tema escuro --panel É --surface. A barra de progresso do
+                  teste de nivelamento simplesmente não aparecia. */}
+              <div style={{ height: 4, background: 'var(--ink)', borderRadius: 2, width: `${pct}%`, transition: 'width .4s' }} />
             </div>
             <span style={{ fontSize: 12, color: 'var(--ink3)' }}>{totalAnswered} / {TOTAL_DE_QUESTOES}</span>
           </div>
@@ -653,7 +659,11 @@ function CourseLink({ studentId, isEN }: { studentId: string; isEN: boolean }) {
         <button
           type="submit"
           disabled={!ready || saving}
-          style={{ width: '100%', padding: '.7rem 1rem', background: !ready || saving ? 'rgba(255,255,255,.2)' : 'var(--surface)', border: 'none', borderRadius: 9, color: !ready || saving ? 'rgba(255,255,255,.6)' : 'var(--panel)', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: !ready || saving ? 'default' : 'pointer' }}
+          /* Este botão mora DENTRO do painel escuro, então ele quer ser
+             claro com texto escuro nos dois temas: --on-panel é claro em
+             ambos, --surface só no tema claro (no escuro é o próprio
+             painel, e o botão desaparecia inteiro). */
+          style={{ width: '100%', padding: '.7rem 1rem', background: !ready || saving ? 'rgba(255,255,255,.2)' : 'var(--on-panel)', border: 'none', borderRadius: 9, color: !ready || saving ? 'rgba(255,255,255,.6)' : 'var(--panel)', fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: !ready || saving ? 'default' : 'pointer' }}
         >
           {saving ? label('Criando...', 'Creating...') : label('Criar conta e começar →', 'Create account and start →')}
         </button>
@@ -697,5 +707,5 @@ const fieldStyle: React.CSSProperties = {
   color: 'var(--on-panel)',
   fontSize: 14,
   fontFamily: 'inherit',
-  outline: 'none',
+ 
 }

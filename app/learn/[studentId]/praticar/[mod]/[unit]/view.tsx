@@ -385,7 +385,7 @@ export function PracticeView({
             disabled={checked}
             className={checked ? (right ? 'lk-pop' : 'lk-shake') : undefined}
             autoFocus
-            style={{ width: '100%', padding: '.85rem 1rem', fontSize: 16, borderRadius: 12, fontFamily: 'inherit', background: checked ? (right ? 'var(--ok-bg)' : 'var(--bad-bg)') : 'var(--surface)', border: `1.5px solid ${checked ? (right ? 'var(--green)' : 'var(--red)') : 'var(--border)'}`, outline: 'none' }}
+            style={{ width: '100%', padding: '.85rem 1rem', fontSize: 16, borderRadius: 12, fontFamily: 'inherit', background: checked ? (right ? 'var(--ok-bg)' : 'var(--bad-bg)') : 'var(--surface)', border: `1.5px solid ${checked ? (right ? 'var(--green)' : 'var(--red)') : 'var(--border)'}` }}
           />
         )}
 
@@ -466,7 +466,8 @@ function BigPlayer({ text, lang, voice, ready, label, again }: {
           padding: '1.4rem 2.2rem', borderRadius: 18, cursor: ready ? 'pointer' : 'wait',
           border: `1.5px solid ${speaking ? 'var(--ink)' : 'var(--border)'}`,
           background: speaking ? 'var(--panel)' : 'var(--paper)',
-          color: speaking ? 'var(--surface)' : 'var(--ink2)',
+          /* --on-panel: --surface é --panel no tema escuro. */
+          color: speaking ? 'var(--on-panel)' : 'var(--ink2)',
           fontFamily: 'inherit', transition: 'background .15s, color .15s, border-color .15s',
         }}
       >
@@ -509,7 +510,7 @@ function TokenBoard({ tokens, picked, onPick, onUnpick, onClear, checked, right,
               key={`${tokenIndex}-${at}`}
               onClick={() => onUnpick(at)}
               disabled={checked}
-              style={{ ...chip, background: 'var(--surface)', borderColor: 'var(--panel)', cursor: checked ? 'default' : 'pointer' }}
+              style={{ ...chip, background: 'var(--surface)', borderColor: 'var(--ink)', cursor: checked ? 'default' : 'pointer' }}
             >
               {tokens[tokenIndex]}
             </button>

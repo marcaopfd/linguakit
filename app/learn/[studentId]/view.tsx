@@ -163,7 +163,19 @@ export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
   // The chrome follows the learner's own language: the opposite of the course.
   const t = uiStrings(isEN ? 'en-US' : 'pt-BR')
   const completedSet = new Set(student.lessons.map(l => chaveDaUnidade(l.moduleId, l.unitIndex)))
-  const lvlColor = student.testResult ? (levelTone(student.testResult.level).ink) : 'var(--ink)'
+  /*
+   * O SELO DO NÍVEL, que era ilegível no tema claro.
+   *
+   * Ele mora no cabeçalho, que é --panel: escuro nos DOIS temas. A cor do
+   * nível (`levelTone().ink`) é escura no tema claro — azul-petróleo #1d5560
+   * para A1 — então era texto escuro sobre fundo quase preto: 1,6 de
+   * contraste. Justo o número que a pessoa abre o portal para conferir.
+   *
+   * O par bg/ink de lib/levels existe exatamente para isto: é desenhado
+   * para ser um chip legível em qualquer tema. Usar o par inteiro em vez de
+   * só o ink resolve nos dois, e de graça dá ao selo a cara de selo.
+   */
+  const lvl = student.testResult ? levelTone(student.testResult.level) : null
 
   const totalUnits = modules.reduce((s, m) => s + m.units.length, 0)
   /**
@@ -221,7 +233,7 @@ export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
               </h1>
               {student.testResult && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginTop: '.7rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 18, fontWeight: 700, color: lvlColor, background: 'color-mix(in srgb, var(--on-panel) 12%, transparent)', borderRadius: 8, padding: '.15rem .65rem' }}>
+                  <span style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 18, fontWeight: 700, color: lvl?.ink ?? 'var(--on-panel)', background: lvl?.bg ?? 'color-mix(in srgb, var(--on-panel) 12%, transparent)', borderRadius: 8, padding: '.15rem .65rem' }}>
                     {student.testResult.level}
                   </span>
                   <span style={{ fontSize: 13, color: 'color-mix(in srgb, var(--on-panel) 58%, transparent)' }}>

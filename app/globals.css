@@ -42,6 +42,10 @@
   --gold-light: #f8efd2;
   --red: #c0392b;
   --red-light: #fdecea;
+  /* O que se escreve SOBRE o vermelho. Faltava, e o único botão vermelho do
+     projeto (apagar aluno) usava --on-panel: claro sobre vermelho escuro dá
+     4,8 no tema claro, e claro sobre vermelho claro dá 2,8 no escuro. */
+  --on-red: #ffffff;
 
   --ok-bg: #e9f6ea;
   --ok-border: #b9e0bd;
@@ -102,6 +106,7 @@
     --gold-light: #2d2715;
     --red: #e07264;
     --red-light: #3a201d;
+    --on-red: #12150f;
 
     --ok-bg: #18301c;
     --ok-border: #2f5a33;
@@ -125,24 +130,67 @@
   :root:not([data-theme="light"]) { color-scheme: dark; }
 }
 
-/* Um botão desligado deve parecer desligado, não desaparecer. Todos escrevem
-   a cor no style inline, pensando no estado ligado, e no estado desligado isso
-   deixava "Conferir" em creme sobre cinza-claro: razão de contraste 1,27, ou
-   seja, invisível. O !important é o que vence o inline, e a regra é simples o
-   bastante para não ter exceção: rótulo de botão desligado é texto apagado. */
-button:disabled { color: var(--ink3) !important; }
+/* Um botão desligado deve parecer desligado, não desaparecer.
+
+   A REGRA ERA !important, E ISSO QUEBRAVA OUTRA COISA. Em dois lugares o
+   botão desligado é a RESPOSTA JÁ CONFERIDA: a opção do exercício e a
+   alternativa do quiz de música ficam disabled depois de respondidas, e é
+   justamente aí que elas vestem verde ou vermelho. O !important vence o
+   inline, então vencia também esses dois — a pessoa respondia, a cor da
+   correção aparecia no fundo e o texto virava cinza por cima.
+   
+   Sem o !important a regra passa a ser o que devia ser desde o começo: um
+   PADRÃO para quem não disse nada, perdendo de qualquer cor escrita no
+   inline. Os quatro botões que dependiam dela (criar conta, entrar, login e
+   começar o teste) foram consertados na fonte, com a cor do rótulo seguindo
+   o estado junto com a do fundo — que é o único jeito de não depender de
+   uma regra global para não ficar invisível. */
+button:disabled { color: var(--ink3); }
+
+/* ─── O foco do teclado ───────────────────────────────────────────────────
+   NÃO HAVIA NENHUMA REGRA DE FOCO, e sete campos do projeto desligavam o
+   anel do navegador no style inline. Juntos, isso significa que quem navega
+   de Tab — por preferência, por teclado quebrado, por leitor de tela ou
+   porque está com uma mão ocupada — atravessava o curso inteiro sem nunca
+   saber onde estava. Para quem usa mouse não muda nada: :focus-visible só
+   aparece quando o navegador entende que o foco veio do teclado.
+
+   OS SETE FORAM REMOVIDOS NA FONTE, e não vencidos com !important. Estilo
+   inline ganha de qualquer seletor, então a única alternativa seria um
+   !important aqui — e um anel de foco que nem o autor da tela consegue
+   ajustar é tão ruim quanto não ter anel. Com o inline fora, esta regra
+   vale, e quem precisar de outro desenho muda esta linha.
+
+   O anel é desenhado com outline e offset, e não com box-shadow, porque
+   outline não entra no layout e por isso não empurra vizinho nenhum. Dois
+   pixels de --ink mais dois de folga leem nos dois temas, e currentColor
+   não serve: num botão de fundo escuro ele desenharia o anel na cor do
+   próprio rótulo, por cima do próprio rótulo. */
+:where(button, [role="button"], a, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+
+/* Sobre o painel escuro, --ink é escuro no tema claro e desapareceria. */
+:where([data-sobre-painel]) :where(button, [role="button"], a, input):focus-visible {
+  outline-color: var(--on-panel);
+}
 
 * { box-sizing: border-box; }
 
+/* As fontes são Bricolage Grotesque e Inter, carregadas por next/font em
+   app/layout.tsx e aplicadas por --font-display e --font-ui. Aqui havia
+   'DM Sans' no body e uma classe .font-display com 'Fraunces' — duas fontes
+   que o projeto não carrega e nunca carregou. A do body nunca valeu, porque
+   o <body> tem fontFamily inline; a classe nunca foi usada em nenhum
+   arquivo. Ficar não fazia mal nenhum, exceto para quem tivesse DM Sans
+   instalada na própria máquina: aí o site aparecia numa fonte que ninguém
+   escolheu. */
 body {
   background: var(--cream);
   color: var(--ink);
-  font-family: 'DM Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
-}
-
-.font-display {
-  font-family: 'Fraunces', serif;
 }
 
 /* ─── A camada de toque ───────────────────────────────────────────────────

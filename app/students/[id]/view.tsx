@@ -66,7 +66,11 @@ export function StudentDetailView({ ptModules, enModules }: { ptModules: ModuleS
   const isEN = (student.course ?? student.testResult?.course) === 'en'
   const modules = isEN ? enModules : ptModules
   const completedSet = new Set(student.lessons.map(l => `${l.moduleId}-${l.unitIndex}`))
-  const lvlColor = student.testResult ? (levelTone(student.testResult.level).ink) : 'var(--ink3)'
+  /* O par bg/ink, e não só o ink: este selo fica no cabeçalho --panel,
+     que é escuro nos dois temas, e no tema claro a cor do nível é escura.
+     Era texto escuro sobre quase preto. Ver o comentário igual em
+     app/learn/[studentId]/view.tsx. */
+  const lvl = student.testResult ? levelTone(student.testResult.level) : null
 
   const unitTitle = (moduleId: string, unitIndex: number) => {
     const mod = modules.find(m => m.id === moduleId)
@@ -97,7 +101,7 @@ export function StudentDetailView({ ptModules, enModules }: { ptModules: ModuleS
             <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap' }}>
               {student.testResult ? (
                 <>
-                  <span style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 18, fontWeight: 700, color: lvlColor, background: 'rgba(255,255,255,.12)', borderRadius: 8, padding: '.1rem .6rem' }}>
+                  <span style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 18, fontWeight: 700, color: lvl?.ink ?? 'var(--on-panel)', background: lvl?.bg ?? 'rgba(255,255,255,.12)', borderRadius: 8, padding: '.1rem .6rem' }}>
                     {student.testResult.level}
                   </span>
                   <span style={{ fontSize: 13, color: 'rgba(255,255,255,.55)' }}>{student.testResult.levelName}</span>

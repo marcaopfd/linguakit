@@ -177,12 +177,21 @@ function SignupPageInner() {
                   <button
                     key={c.id}
                     type="button"
+                    /* Dois botões que são uma escolha: sem aria-pressed, o
+                       leitor de tela anuncia "Inglês, botão" nos dois e não
+                       diz qual está marcado. */
+                    aria-pressed={active}
                     onClick={() => setCourse(c.id)}
                     style={{
                       flex: 1, padding: '.85rem .6rem', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit',
                       textAlign: 'center', background: active ? 'var(--surface)' : 'var(--paper)',
                       border: `1.5px solid ${active ? c.accent : 'var(--border)'}`,
-                      boxShadow: active ? `0 0 0 3px ${c.accent}22` : 'none',
+                      /* `${c.accent}22` não é cor: c.accent é `var(--lvl-a1-ink)`,
+                         e "var(--x)22" é valor inválido — a sombra inteira era
+                         descartada e o cartão escolhido não tinha realce
+                         nenhum além da borda de 1,5px. color-mix faz o que o
+                         "22" queria fazer. */
+                      boxShadow: active ? `0 0 0 3px color-mix(in srgb, ${c.accent} 13%, transparent)` : 'none',
                     }}
                   >
                     <div style={{ fontSize: 24, marginBottom: '.25rem' }}>{c.flag}</div>
@@ -212,7 +221,9 @@ function SignupPageInner() {
             disabled={!ready || loading}
             style={{
               width: '100%', padding: '.9rem', borderRadius: 10, border: 'none', fontSize: 15, fontWeight: 600,
-              fontFamily: 'inherit', color: 'var(--on-panel)', background: !ready || loading ? 'var(--border)' : 'var(--panel)',
+              fontFamily: 'inherit',
+              color: !ready || loading ? 'var(--ink3)' : 'var(--on-panel)',
+              background: !ready || loading ? 'var(--border)' : 'var(--panel)',
               cursor: !ready || loading ? 'default' : 'pointer',
             }}
           >
@@ -236,7 +247,7 @@ const labelStyle: React.CSSProperties = { display: 'block', fontSize: 13, fontWe
 function inputStyle(invalid = false): React.CSSProperties {
   return {
     width: '100%', border: `1.5px solid ${invalid ? 'var(--red)' : 'var(--border)'}`, borderRadius: 10,
-    padding: '.7rem .85rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)', outline: 'none',
+    padding: '.7rem .85rem', fontSize: 15, fontFamily: 'inherit', background: 'var(--surface)',
   }
 }
 

@@ -51,7 +51,7 @@ export function DashboardView({ ptModules, enModules }: { ptModules: ModuleSumma
       {/* Tab bar */}
       <div style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', display: 'flex' }}>
         {(['courses', 'students'] as const).map(tab => (
-          <button key={tab} onClick={() => setActiveTab(tab)} style={{ flex: 1, padding: '.85rem', fontSize: 14, fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', borderBottom: activeTab === tab ? '2px solid var(--ink)' : '2px solid transparent', color: activeTab === tab ? 'var(--panel)' : 'var(--ink3)' }}>
+          <button key={tab} onClick={() => setActiveTab(tab)} style={{ flex: 1, padding: '.85rem', fontSize: 14, fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', borderBottom: activeTab === tab ? '2px solid var(--ink)' : '2px solid transparent', color: activeTab === tab ? 'var(--ink)' : 'var(--ink3)' }}>
             {tab === 'courses' ? '📚 Cursos' : '👥 Alunos'}
           </button>
         ))}

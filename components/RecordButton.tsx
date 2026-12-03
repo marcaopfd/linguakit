@@ -173,7 +173,11 @@ export function RecordButton({ labels, onError }: Props) {
             flexShrink: 0, width: 22, height: 22, borderRadius: '50%',
             border: '1px solid var(--gold)',
             background: playing ? 'var(--gold)' : 'var(--gold-light)',
-            color: 'var(--ink)', fontSize: 10, fontFamily: 'inherit', cursor: 'pointer',
+            /* Tocando, o fundo é --gold, que no tema escuro é claro (#d6c06a)
+               — e --ink também é claro lá. O ícone sumia exatamente durante a
+               reprodução. --on-accent é escuro nos dois temas. */
+            color: playing ? 'var(--on-accent)' : 'var(--ink)',
+            fontSize: 10, fontFamily: 'inherit', cursor: 'pointer',
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
           }}
         >

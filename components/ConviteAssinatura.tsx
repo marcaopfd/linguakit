@@ -70,7 +70,9 @@ export function ConviteAssinatura({ studentId, aluno, numeros: n }: {
           display: inline-flex; align-items: center; justify-content: center;
           min-height: 48px; padding: .7rem 1.3rem; border-radius: 999px;
           background: var(--accent); color: var(--on-accent);
-          font-size: 14.5; font-weight: 700; text-decoration: none;
+          /* 14.5 sem unidade é declaração inválida: o navegador descartava
+             a linha e o botão herdava o tamanho do texto ao redor. */
+          font-size: 14.5px; font-weight: 700; text-decoration: none;
           transition: transform 160ms var(--saida), box-shadow 220ms var(--saida);
         }
         @media (hover: hover) and (pointer: fine) {
