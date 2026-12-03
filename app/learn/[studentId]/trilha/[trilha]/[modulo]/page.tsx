@@ -3,7 +3,9 @@ import { accentTag } from '@/lib/accents'
 import { prisma, withDb } from '@/lib/db'
 import { Paywall } from '@/components/Paywall'
 import { motivoDoBloqueio, venceuEm } from '@/lib/plano'
-import { trilhaPorId } from '@/lib/trilhas'
+import { resumoDaTrilha, resumoDoModulo, trilhaPorId } from '@/lib/trilhas'
+import { EN_MODULES } from '@/lib/curriculum-en'
+import { toCourseIndex } from '@/lib/curriculum-index'
 import { LicoesDoModulo } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
 
@@ -43,8 +45,8 @@ export default async function ModuloDaTrilhaPage({
   return (
     <LicoesDoModulo
       studentId={studentId}
-      trilha={trilha}
-      modulo={modulo}
+      trilha={resumoDaTrilha(trilha, toCourseIndex(EN_MODULES))}
+      modulo={resumoDoModulo(modulo)}
       feitas={student.lessons.filter(l => l.moduleId === modulo.id).map(l => l.unitIndex)}
       lang={accentTag(curso, student.accent)}
     />

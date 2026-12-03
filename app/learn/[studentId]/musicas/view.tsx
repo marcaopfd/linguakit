@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Icon } from '@/components/Icon'
 import { NavInferior } from '@/components/NavInferior'
 import { levelTone } from '@/lib/levels'
-import { FAMILIAS, musicaLivre, musicasDa, type Musica } from '@/lib/musicas'
+import { FAMILIAS, resumosDa, type MusicaResumo } from '@/lib/musicas/resumo'
 import { uiStrings } from '@/lib/ui-strings'
 
 /**
@@ -21,9 +21,18 @@ import { uiStrings } from '@/lib/ui-strings'
  * é aqui que os dois passam a precisar da mesma frase — e é aí que ela sobe
  * para o `uiStrings`.
  */
-export function ListaDeMusicas({ studentId, assinante }: {
+export function ListaDeMusicas({ studentId, assinante, musicas: catalogo }: {
   studentId: string
   assinante: boolean
+  /**
+   * A vitrine das quarenta músicas: artista, nome, nível, tamanho do trecho
+   * e se abre sem pagar. Nada do conteúdo da aula.
+   *
+   * Antes esta tela importava `musicasDa` do servidor — e por ser componente
+   * de cliente, levava as quarenta aulas inteiras, com gabarito das oitenta
+   * perguntas, para o JavaScript de quem só queria ver a lista.
+   */
+  musicas: MusicaResumo[]
 }) {
   const t = uiStrings('en-US')
   const [trilha, setTrilha] = useState('viagem')
@@ -57,7 +66,7 @@ export function ListaDeMusicas({ studentId, assinante }: {
 
       <main style={{ maxWidth: 620, margin: '0 auto', padding: '1.25rem 1rem 0' }}>
         {FAMILIAS.map(familia => {
-          const musicas = musicasDa(familia.id)
+          const musicas = resumosDa(catalogo, familia.id)
           if (!musicas.length) return null
           return (
             <section key={familia.id} style={{ marginBottom: '1.6rem' }}>
@@ -71,7 +80,7 @@ export function ListaDeMusicas({ studentId, assinante }: {
                     key={m.videoId}
                     studentId={studentId}
                     musica={m}
-                    aberta={assinante || musicaLivre(m)}
+                    aberta={assinante || m.livre}
                   />
                 ))}
               </div>
@@ -87,7 +96,7 @@ export function ListaDeMusicas({ studentId, assinante }: {
 
 function CartaoDaMusica({ studentId, musica, aberta }: {
   studentId: string
-  musica: Musica
+  musica: MusicaResumo
   aberta: boolean
 }) {
   const cor = levelTone(musica.nivel)

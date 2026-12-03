@@ -1,9 +1,22 @@
+import 'server-only'
+
 import cenas from '../trilhas/cenas.json'
 import { CONTEUDO } from './conteudo'
 import type { CenaBruta, Familia, Musica, PerguntaMusica } from './tipos'
+import type { MusicaResumo } from './resumo'
 import { girar, girosDoBloco } from '../girar'
 
 export type { Familia, Musica, PerguntaMusica } from './tipos'
+export type { MusicaResumo } from './resumo'
+export { FAMILIAS, duracaoDoTrecho } from './resumo'
+
+/**
+ * ESTE MÓDULO NÃO PODE ENTRAR NO NAVEGADOR — daí o `server-only`.
+ *
+ * `MUSICAS` traz as quarenta aulas inteiras, com gabarito. Trinta e seis
+ * delas são pagas. A tela da lista usa `./resumo`; a tela de uma música
+ * recebe a aula do servidor, depois de `podeAbrir`.
+ */
 
 /**
  * As músicas prontas: a cena conferida (vídeo, canal, corte, nível) casada
@@ -27,25 +40,12 @@ const TODAS: Musica[] = (cenas as CenaBruta[])
 
 export const MUSICAS = TODAS
 
-/** A ordem em que as famílias aparecem na tela, com o nome que o aluno lê. */
-export const FAMILIAS: { id: Familia; nome: string; sub: string }[] = [
-  { id: 'pop', nome: 'Pop', sub: 'Letra simples e muito repetida. Comece por aqui.' },
-  { id: 'classico', nome: 'Clássicos', sub: 'O que toca em qualquer bar do mundo há cinquenta anos.' },
-  { id: 'rap-antigo', nome: 'Rap old school', sub: 'Anos 80 e 90: pronúncia marcada, mais fácil de acompanhar.' },
-  { id: 'rap-atual', nome: 'Rap atual', sub: 'Rápido e cheio de gíria. O teste final do ouvido.' },
-]
-
 export function musicasDa(familia: Familia): Musica[] {
   return MUSICAS.filter(m => m.familia === familia)
 }
 
 export function musica(videoId: string): Musica | null {
   return MUSICAS.find(m => m.videoId === videoId) ?? null
-}
-
-/** Quantos segundos dura o trecho escolhido. Aparece no cartão. */
-export function duracaoDoTrecho(m: Musica): number {
-  return m.fim - m.inicio
 }
 
 /**
@@ -80,4 +80,24 @@ export function opcoesDaMusica(
     certa: p.resposta,
   })))
   return perguntas.map((p, i) => girar(p.opcoes, giros[i]))
+}
+
+/**
+ * A lista de músicas em vitrine, já com o `livre` resolvido.
+ *
+ * O `livre` é decidido AQUI e não na tela: é uma regra de cobrança, e regra
+ * de cobrança não se calcula no navegador de quem paga.
+ */
+export function resumoDasMusicas(): MusicaResumo[] {
+  return MUSICAS.map(m => ({
+    videoId: m.videoId,
+    artista: m.artista,
+    nome: m.nome,
+    familia: m.familia,
+    nivel: m.nivel,
+    linguagem: m.linguagem,
+    inicio: m.inicio,
+    fim: m.fim,
+    livre: musicaLivre(m),
+  }))
 }

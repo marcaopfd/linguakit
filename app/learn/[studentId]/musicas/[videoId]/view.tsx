@@ -6,7 +6,7 @@ import { Icon } from '@/components/Icon'
 import { SceneClip } from '@/components/SceneClip'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
 import { levelTone } from '@/lib/levels'
-import { MUSICAS, opcoesDaMusica, type Musica } from '@/lib/musicas'
+import type { Musica } from '@/lib/musicas/tipos'
 
 
 /**
@@ -20,17 +20,23 @@ import { MUSICAS, opcoesDaMusica, type Musica } from '@/lib/musicas'
  *
  * Nada toca sozinho. O play é do aluno, aqui e em todo o resto do curso.
  */
-export function AulaDeMusica({ studentId, musica }: {
+export function AulaDeMusica({ studentId, musica, proxima, naTela }: {
   studentId: string
+  /** ESTA aula, inteira — o servidor já conferiu o direito a ela. */
   musica: Musica
+  /** Para onde vai o botão "Próxima". Só o que o link precisa. */
+  proxima: { videoId: string } | null
+  /**
+   * As alternativas já giradas. Sem isso a resposta certa é a primeira nas
+   * oitenta perguntas do acervo — ver lib/girar.ts.
+   *
+   * Giradas no servidor porque `opcoesDaMusica` mora no módulo que carrega
+   * as quarenta aulas, e importá-lo daqui traria o acervo pago junto.
+   */
+  naTela: { item: string; original: number }[][]
 }) {
   const cor = levelTone(musica.nivel)
   const { voice, ready } = useVoice('en-US')
-  const indice = MUSICAS.findIndex(m => m.videoId === musica.videoId)
-  const proxima = MUSICAS[indice + 1] ?? null
-  // As alternativas giradas. Sem isso a resposta certa é a primeira nas
-  // oitenta perguntas do acervo. Ver lib/girar.ts.
-  const naTela = opcoesDaMusica(musica.videoId, musica.perguntas)
 
   // As respostas escritas vêm do banco, numa consulta por música — e não uma
   // por tarefa. Enquanto não chegam, os campos não se semeiam: aparecer vazio

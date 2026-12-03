@@ -5,6 +5,7 @@ import { toCourseIndex } from '@/lib/curriculum-index'
 import { prisma, withDb } from '@/lib/db'
 import { numerosDoProduto } from '@/lib/numeros'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
+import { resumoDasTrilhas } from '@/lib/trilhas'
 import { LearnView } from './view'
 
 export default async function Page({ params }: { params: Promise<{ studentId: string }> }) {
@@ -41,13 +42,20 @@ export default async function Page({ params }: { params: Promise<{ studentId: st
   // Contado aqui, e nao no navegador: numerosDoProduto() le as musicas e as
   // trilhas inteiras, e importar isso de um componente de cliente mandaria os
   // arquivos grandes junto — o mesmo motivo de toCourseIndex existir.
-  const { musicas } = numerosDoProduto()
+  const numeros = numerosDoProduto()
+
+  // A vitrine das trilhas, montada aqui pelo mesmo motivo: `TRILHAS` traz as
+  // dezoito pastas de conteúdo pago, e a home é um componente de cliente.
+  // Ver lib/trilhas/resumo.ts.
+  const enIndice = toCourseIndex(EN_MODULES)
 
   return (
     <LearnView
       ptModules={toCourseIndex(MODULES)}
-      enModules={toCourseIndex(EN_MODULES)}
-      musicas={musicas}
+      enModules={enIndice}
+      musicas={numeros.musicas}
+      trilhas={resumoDasTrilhas(enIndice)}
+      numeros={numeros}
     />
   )
 }

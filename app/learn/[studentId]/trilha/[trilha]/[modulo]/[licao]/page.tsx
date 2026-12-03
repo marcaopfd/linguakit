@@ -3,7 +3,10 @@ import { accentTag } from '@/lib/accents'
 import { prisma, withDb } from '@/lib/db'
 import { Paywall } from '@/components/Paywall'
 import { motivoDoBloqueio, podeAbrir, venceuEm } from '@/lib/plano'
-import { trilhaPorId } from '@/lib/trilhas'
+import { resumoDaTrilha, resumoDoModulo, trilhaPorId } from '@/lib/trilhas'
+import { simulacaoPorId, type Simulacao } from '@/lib/trilhas/simulacoes'
+import { EN_MODULES } from '@/lib/curriculum-en'
+import { toCourseIndex } from '@/lib/curriculum-index'
 import { PlayerDaLicao } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
 
@@ -58,12 +61,27 @@ export default async function LicaoPage({
     ? licao
     : { ...licao, blocos: licao.blocos.filter(b => b.tipo !== 'simulacao') }
 
+  // As simulações DESTA lição, resolvidas aqui.
+  //
+  // O `simulador.tsx` é componente de cliente e importava `simulacaoPorId`
+  // direto — o que empacotava as seis conversas pagas, com gabarito, no
+  // JavaScript servido a qualquer visitante. Agora atravessa só o que esta
+  // lição usa, e só depois do `podeAbrir` logo acima: se o bloco foi
+  // retirado, nem o dicionário chega.
+  const simulacoes: Record<string, Simulacao> = {}
+  for (const bloco of licaoServida.blocos) {
+    if (bloco.tipo !== 'simulacao') continue
+    const sim = simulacaoPorId(bloco.simulacaoId)
+    if (sim) simulacoes[bloco.simulacaoId] = sim
+  }
+
   return (
     <PlayerDaLicao
       studentId={studentId}
-      trilha={trilha}
-      modulo={modulo}
+      trilha={resumoDaTrilha(trilha, toCourseIndex(EN_MODULES))}
+      modulo={resumoDoModulo(modulo)}
       licao={licaoServida}
+      simulacoes={simulacoes}
       posicao={posicao}
       ultima={posicao >= modulo.licoes.length - 1}
       lang={accentTag(curso, student.accent)}

@@ -5,8 +5,7 @@ import { Icon } from '@/components/Icon'
 import { NavInferior } from '@/components/NavInferior'
 import type { ModuleSummary } from '@/lib/curriculum-index'
 import { levelTone } from '@/lib/levels'
-import { caminhoDoModulo, modulosDa, type Trilha } from '@/lib/trilhas'
-import { tamanhoDoKit } from '@/lib/trilhas/kit'
+import { caminhoDoModulo, type TrilhaResumo } from '@/lib/trilhas/resumo'
 import { uiStrings } from '@/lib/ui-strings'
 
 /**
@@ -17,9 +16,14 @@ import { uiStrings } from '@/lib/ui-strings'
  * inteiro para saber onde está indo — esconder o que vem depois é o que faz
  * um curso parecer que acabou.
  */
-export function MapaDaTrilha({ studentId, trilha, niveis, lessons, assinante }: {
+export function MapaDaTrilha({ studentId, trilha, niveis, lessons, assinante, frasesNoKit }: {
   studentId: string
-  trilha: Trilha
+  trilha: TrilhaResumo
+  /**
+   * Quantas frases o kit de bolso tem. Contado no servidor: `tamanhoDoKit`
+   * varre as lições inteiras, e chamá-lo daqui traria a trilha paga junto.
+   */
+  frasesNoKit: number
   niveis: ModuleSummary[]
   lessons: { moduleId: string; unitIndex: number }[]
   /** Quem não assina vê o cadeado do segundo módulo em diante. */
@@ -27,8 +31,7 @@ export function MapaDaTrilha({ studentId, trilha, niveis, lessons, assinante }: 
 }) {
   // No curso de inglês quem lê a interface é brasileiro.
   const t = uiStrings('en-US')
-  const modulos = modulosDa(trilha, niveis)
-  const frasesNoKit = tamanhoDoKit(trilha)
+  const modulos = trilha.modulos
   const temKit = frasesNoKit > 0
   const tom = levelTone(trilha.tom)
 

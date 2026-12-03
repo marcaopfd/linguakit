@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { Paywall } from '@/components/Paywall'
 import { prisma, withDb } from '@/lib/db'
-import { musica, musicaLivre } from '@/lib/musicas'
+import { MUSICAS, musica, musicaLivre, opcoesDaMusica } from '@/lib/musicas'
 import { motivoDoBloqueio, venceuEm } from '@/lib/plano'
 import { AulaDeMusica } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
@@ -39,5 +39,18 @@ export default async function MusicaPage({
     return <Paywall studentId={studentId} oQue={`${m.artista} — ${m.nome}`} motivo={bloqueio} venceuEm={venceuEm(student)} />
   }
 
-  return <AulaDeMusica studentId={studentId} musica={m} />
+  // A próxima música e o giro das alternativas, resolvidos aqui: as duas
+  // coisas moram no módulo que carrega as quarenta aulas pagas, e a tela é
+  // um componente de cliente.
+  const indice = MUSICAS.findIndex(x => x.videoId === m.videoId)
+  const seguinte = MUSICAS[indice + 1]
+
+  return (
+    <AulaDeMusica
+      studentId={studentId}
+      musica={m}
+      proxima={seguinte ? { videoId: seguinte.videoId } : null}
+      naTela={opcoesDaMusica(m.videoId, m.perguntas)}
+    />
+  )
 }

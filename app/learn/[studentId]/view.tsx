@@ -12,6 +12,8 @@ import { TrilhasHome } from '@/components/TrilhasHome'
 import { CartaoRetomar, GradeDeAtalhos } from '@/components/PainelAtalhos'
 import { atalhosDoAluno, chaveDaUnidade, proximaUnidade } from '@/lib/atalhos'
 import type { ModuleSummary } from '@/lib/curriculum-index'
+import type { TrilhaResumo } from '@/lib/trilhas/resumo'
+import type { NumerosDoProduto } from '@/lib/numeros-tipos'
 import { uiStrings, type UiStrings } from '@/lib/ui-strings'
 
 type StudentData = {
@@ -45,7 +47,13 @@ type Attempt = {
 }
 
 
-export function LearnView({ ptModules, enModules, musicas }: { ptModules: ModuleSummary[]; enModules: ModuleSummary[]; musicas: number }) {
+export function LearnView({ ptModules, enModules, musicas, trilhas, numeros }: {
+  ptModules: ModuleSummary[]
+  enModules: ModuleSummary[]
+  musicas: number
+  trilhas: TrilhaResumo[]
+  numeros: NumerosDoProduto
+}) {
   const { studentId } = useParams<{ studentId: string }>()
   const [student, setStudent] = useState<StudentData | null>(null)
   const [attempts, setAttempts] = useState<Attempt[]>([])
@@ -253,7 +261,14 @@ export function LearnView({ ptModules, enModules, musicas }: { ptModules: Module
 
       {/* As trilhas, só no curso de inglês: é lá que elas existem. */}
       {isEN && (
-        <TrilhasHome studentId={studentId} niveis={modules} lessons={student.lessons} t={t} />
+        <TrilhasHome
+          studentId={studentId}
+          trilhas={trilhas}
+          niveis={modules}
+          lessons={student.lessons}
+          quantasMusicas={musicas}
+          t={t}
+        />
       )}
 
       {/* O convite para assinar vem LOGO DEPOIS das trilhas, e não no rodapé:
@@ -266,6 +281,7 @@ export function LearnView({ ptModules, enModules, musicas }: { ptModules: Module
           <ConviteAssinatura
             studentId={studentId}
             aluno={{ plan: student.plan, planStatus: student.planStatus, renewsAt: student.renewsAt }}
+            numeros={numeros}
           />
         </div>
       )}

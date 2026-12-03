@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { ModuleSummary } from '@/lib/curriculum-index'
-import { MUSICAS } from '@/lib/musicas'
 import { levelTone } from '@/lib/levels'
-import { TRILHAS, concluidosNa, modulosDa, trilhaPorId, type Trilha } from '@/lib/trilhas'
+import { concluidosNa, type TrilhaResumo } from '@/lib/trilhas/resumo'
 import { uiStrings } from '@/lib/ui-strings'
 
 const CHAVE = 'lk_trilha'
@@ -20,11 +19,20 @@ const CHAVE = 'lk_trilha'
  *
  * A escolha mora neste navegador por enquanto. Vai para o banco junto com a
  * conta, que é quando passa a valer entre aparelhos.
+ *
+ * AS TRILHAS CHEGAM PRONTAS, do servidor, e em resumo. Antes esta tela
+ * importava `TRILHAS` direto — e como ela é um componente de cliente, o Next
+ * empacotava as dezoito pastas de conteúdo pago num chunk de 129 KB servido
+ * a todo aluno que abrisse `/learn/<id>`, pagante ou não. O cadeado estava
+ * na tela e o conteúdo, no bolso de quem passasse por ela.
  */
-export function TrilhasHome({ studentId, niveis, lessons, t }: {
+export function TrilhasHome({ studentId, trilhas, niveis, lessons, quantasMusicas, t }: {
   studentId: string
+  /** A vitrine: nome, promessa e a lista de módulos sem os blocos. */
+  trilhas: TrilhaResumo[]
   niveis: ModuleSummary[]
   lessons: { moduleId: string; unitIndex: number }[]
+  quantasMusicas: number
   t: ReturnType<typeof uiStrings>
 }) {
   const [escolhida, setEscolhida] = useState<string | null>(null)
@@ -44,8 +52,8 @@ export function TrilhasHome({ studentId, niveis, lessons, t }: {
   // trilha escolhida é pior do que meio segundo de espera.
   if (!lido) return null
 
-  const trilha = escolhida ? trilhaPorId(escolhida) : undefined
-  const disponiveis = TRILHAS.filter(x => x.disponivel)
+  const trilha = escolhida ? trilhas.find(x => x.id === escolhida) : undefined
+  const disponiveis = trilhas.filter(x => x.disponivel)
 
   if (!trilha) {
     return (
@@ -69,18 +77,18 @@ export function TrilhasHome({ studentId, niveis, lessons, t }: {
     )
   }
 
-  const modulos = modulosDa(trilha, niveis)
+  const modulos = trilha.modulos
   const unidadesPorModulo = new Map(niveis.map(n => [n.id, n.units.length]))
-  const feitos = concluidosNa(trilha, modulos, lessons, unidadesPorModulo)
-  const geral = trilhaPorId('geral')!
+  const feitos = concluidosNa(modulos, lessons, unidadesPorModulo)
+  const geral = trilhas.find(x => x.id === 'geral')
   const pct = modulos.length ? Math.round((feitos / modulos.length) * 100) : 0
 
   // Separadas de propósito: o que dá para abrir hoje vira cartão, o que ainda
   // não existe vira uma linha. Antes as duas "em breve" eram dois cartões do
   // mesmo tamanho das trilhas de verdade — metade da seção anunciava o que
   // não dá para fazer.
-  const outrasAbertas = TRILHAS.filter(x => x.disponivel && x.id !== trilha.id && x.id !== 'geral')
-  const emBreve = TRILHAS.filter(x => !x.disponivel)
+  const outrasAbertas = trilhas.filter(x => x.disponivel && x.id !== trilha.id && x.id !== 'geral')
+  const emBreve = trilhas.filter(x => !x.disponivel)
 
   return (
     <section className="tr" style={{ padding: '1.5rem 1.25rem 0', maxWidth: 620, margin: '0 auto' }}>
@@ -174,7 +182,7 @@ export function TrilhasHome({ studentId, niveis, lessons, t }: {
       {/* Inglês Geral e Músicas deixaram de ser linha fina: são o que a pessoa
           abre quando a trilha dela acaba, e mereciam o mesmo peso. */}
       <div className="tr-dupla" style={{ marginTop: '.65rem' }}>
-        {trilha.id !== 'geral' && (
+        {trilha.id !== 'geral' && geral && (
           <Link href={`/learn/${studentId}/trilha/geral`} className="tr-cartao" style={cartao()}>
             <span style={{ fontSize: 24 }}>{geral.emoji}</span>
             <div style={{ fontSize: 14.5, fontWeight: 700, marginTop: '.5rem', letterSpacing: '-0.012em' }}>
@@ -192,7 +200,7 @@ export function TrilhasHome({ studentId, niveis, lessons, t }: {
             Músicas
           </div>
           <div style={{ fontSize: 12, color: 'var(--ink3)', lineHeight: 1.45, marginTop: '.2rem' }}>
-            {MUSICAS.length} para ouvir, entender e interpretar
+            {quantasMusicas} para ouvir, entender e interpretar
           </div>
         </Link>
       </div>
@@ -248,7 +256,7 @@ function cartao(): React.CSSProperties {
   }
 }
 
-function estiloEscolha(_: Trilha): React.CSSProperties {
+function estiloEscolha(_: TrilhaResumo): React.CSSProperties {
   return {
     display: 'flex', alignItems: 'center', gap: '.8rem', textAlign: 'left',
     width: '100%', minHeight: 76, padding: '1rem',

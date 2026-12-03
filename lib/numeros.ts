@@ -1,6 +1,9 @@
+import 'server-only'
+
 import { MUSICAS } from './musicas'
 import { SIMULACOES } from './trilhas/simulacoes'
 import { TRILHAS, type Trilha } from './trilhas'
+import type { NumerosDoProduto } from './numeros-tipos'
 import { MODULES } from './curriculum'
 
 /**
@@ -14,19 +17,7 @@ import { MODULES } from './curriculum'
  * Contando do conteúdo, a página só pode prometer o que existe.
  */
 
-export type NumerosDoProduto = {
-  /** Trilhas com conteúdo escrito (as "em breve" não entram). */
-  trilhas: number
-  modulos: number
-  licoes: number
-  /** Frases en/pt escritas à mão, com a armadilha quando há uma. */
-  frases: number
-  /** Exercícios de prática dentro das lições de trilha. */
-  exercicios: number
-  /** Conversas com personagem, sem IA. */
-  conversas: number
-  musicas: number
-}
+export type { NumerosDoProduto } from './numeros-tipos'
 
 function contarTrilha(trilha: Trilha) {
   let licoes = 0

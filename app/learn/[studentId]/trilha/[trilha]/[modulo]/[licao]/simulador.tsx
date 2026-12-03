@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Caramelo } from '@/components/Caramelo'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
-import { ehMissao, estrelas, estrelasPorEstrategia, precoApos, simulacaoPorId, type Opcao } from '@/lib/trilhas/simulacoes'
+import { ehMissao, estrelas, estrelasPorEstrategia, precoApos, type Opcao, type Simulacao } from '@/lib/trilhas/simulacoes-regras'
 import { botaoPrincipal } from './view'
 
 /**
@@ -14,13 +14,23 @@ import { botaoPrincipal } from './view'
  * uma exigência. No fim o aluno vê quanto pagou, quanto era a meta, que
  * estratégias usou e como teria dito melhor as frases fracas.
  */
-export function Simulador({ simulacaoId, lang, audio, onSeguir }: {
-  simulacaoId: string
+export function Simulador({ sim, lang, audio, onSeguir }: {
+  /**
+   * A conversa, entregue pelo servidor.
+   *
+   * Antes esta tela recebia só o `simulacaoId` e buscava o resto com
+   * `simulacaoPorId` — o que trazia as SEIS simulações pagas para dentro do
+   * JavaScript de qualquer visitante, com cada resposta do vendedor e cada
+   * "como teria soado melhor". Agora chega uma, e só depois de `podeAbrir`.
+   *
+   * Indefinida quando o bloco foi retirado da lição por falta de plano: a
+   * tela segue adiante em vez de quebrar.
+   */
+  sim: Simulacao | undefined
   lang: string
   audio: ReturnType<typeof useVoice>
   onSeguir: () => void
 }) {
-  const sim = simulacaoPorId(simulacaoId)
   const [turno, setTurno] = useState(0)
   const [escolhidas, setEscolhidas] = useState<Opcao[]>([])
   const [acabou, setAcabou] = useState(false)

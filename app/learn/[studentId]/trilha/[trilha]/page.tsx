@@ -3,7 +3,8 @@ import { EN_MODULES } from '@/lib/curriculum-en'
 import { toCourseIndex } from '@/lib/curriculum-index'
 import { prisma, withDb } from '@/lib/db'
 import { assinaturaValendo } from '@/lib/plano'
-import { trilhaPorId } from '@/lib/trilhas'
+import { resumoDaTrilha, trilhaPorId } from '@/lib/trilhas'
+import { tamanhoDoKit } from '@/lib/trilhas/kit'
 import { MapaDaTrilha } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
 
@@ -41,11 +42,14 @@ export default async function TrilhaPage({
   const trilha = trilhaPorId(trilhaId)
   if (!isEN || !trilha || !trilha.disponivel) notFound()
 
+  const niveis = toCourseIndex(EN_MODULES)
+
   return (
     <MapaDaTrilha
       studentId={studentId}
-      trilha={trilha}
-      niveis={toCourseIndex(EN_MODULES)}
+      trilha={resumoDaTrilha(trilha, niveis)}
+      niveis={niveis}
+      frasesNoKit={tamanhoDoKit(trilha)}
       lessons={student.lessons}
       assinante={assinaturaValendo(student)}
     />

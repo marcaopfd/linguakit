@@ -11,7 +11,9 @@ import { SpeakButton, useVoice } from '@/components/SpeakButton'
 import type { DrillItem } from '@/lib/drill'
 import { girarPratica, isCorrect } from '@/lib/drill'
 import { speak } from '@/lib/speak'
-import type { Bloco, Cena, Licao, ModuloTrilha, Trilha } from '@/lib/trilhas'
+import type { Bloco, Cena, Licao } from '@/lib/trilhas/tipos'
+import type { ModuloResumo, TrilhaResumo } from '@/lib/trilhas/resumo'
+import type { Simulacao } from '@/lib/trilhas/simulacoes-regras'
 import { Simulador } from './simulador'
 import { uiStrings } from '@/lib/ui-strings'
 import { girar, giroPorChave } from '@/lib/girar'
@@ -27,11 +29,21 @@ import { girar, giroPorChave } from '@/lib/girar'
  * barra em cima dizendo quanto falta. Errar mostra a resposta e o porquê, e
  * segue — nada trava a lição.
  */
-export function PlayerDaLicao({ studentId, trilha, modulo, licao, posicao, ultima, lang }: {
+export function PlayerDaLicao({ studentId, trilha, modulo, licao, simulacoes, posicao, ultima, lang }: {
   studentId: string
-  trilha: Trilha
-  modulo: ModuloTrilha
+  /** A vitrine da trilha e do módulo: só o que o cabeçalho desenha. */
+  trilha: TrilhaResumo
+  modulo: ModuloResumo
+  /** ESTA lição, inteira — o servidor já conferiu o direito a ela. */
   licao: Licao
+  /**
+   * As simulações desta lição, resolvidas no servidor.
+   *
+   * Antes o `simulador` importava `simulacaoPorId` e carregava as seis
+   * conversas pagas no navegador de qualquer um. Agora chega só a que esta
+   * lição usa, e só quando `podeAbrir` disse que sim.
+   */
+  simulacoes: Record<string, Simulacao>
   posicao: number
   ultima: boolean
   lang: string
@@ -126,7 +138,7 @@ export function PlayerDaLicao({ studentId, trilha, modulo, licao, posicao, ultim
         )}
 
         {tela.tipo === 'simulacao' && (
-          <Simulador simulacaoId={tela.simulacaoId} lang={lang} audio={audio} onSeguir={avancar} />
+          <Simulador sim={simulacoes[tela.simulacaoId]} lang={lang} audio={audio} onSeguir={avancar} />
         )}
 
         {tela.tipo === 'resumo' && (

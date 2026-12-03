@@ -1,9 +1,26 @@
+import 'server-only'
+
 import type { ModuleSummary } from '../curriculum-index'
 import { MODULOS_MORAR_FORA } from './morar-fora'
 import type { ModuloTrilha, Trilha, TrilhaId } from './tipos'
 import { MODULOS_VIAGEM } from './viagem'
+import type { ModuloResumo, TrilhaResumo } from './resumo'
 
 export * from './tipos'
+export type { LicaoResumo, ModuloResumo, TrilhaResumo } from './resumo'
+
+/**
+ * ESTE MÓDULO NÃO PODE ENTRAR NO NAVEGADOR — daí o `server-only`.
+ *
+ * `TRILHAS` carrega as dezoito pastas de conteúdo pago: cada frase em
+ * inglês, cada armadilha, cada exercício com gabarito. Enquanto este arquivo
+ * era importável do cliente, `components/TrilhasHome.tsx` importava `TRILHAS`
+ * e o Next empacotava as trilhas inteiras num chunk de 129 KB servido em
+ * `/learn/<id>` — a primeira tela de todo aluno, pagante ou não.
+ *
+ * Quem desenha tela usa `./resumo`, que é a vitrine. O conteúdo de uma lição
+ * atravessa uma de cada vez, e só depois de `podeAbrir`.
+ */
 
 /**
  * As trilhas do curso de inglês.
@@ -114,6 +131,47 @@ export function concluidosNa(
     const feitas = new Set(lessons.filter(l => l.moduleId === mod.id).map(l => l.unitIndex))
     return feitas.size >= total
   }).length
+}
+
+/**
+ * A vitrine de uma trilha: o que a tela precisa, sem o que se paga para ler.
+ *
+ * Corta `blocos` de cada lição, que é onde mora o conteúdo. O que sobra —
+ * título, "Você consegue…", minutos — é o que o aluno já lê de graça no
+ * mapa do módulo.
+ */
+export function resumoDaTrilha(trilha: Trilha, niveis: ModuleSummary[]): TrilhaResumo {
+  return {
+    id: trilha.id,
+    nome: trilha.nome,
+    promessa: trilha.promessa,
+    emoji: trilha.emoji,
+    tom: trilha.tom,
+    ritmo: trilha.ritmo,
+    disponivel: trilha.disponivel,
+    modulos: modulosDa(trilha, niveis).map(resumoDoModulo),
+  }
+}
+
+export function resumoDoModulo(modulo: ModuloTrilha): ModuloResumo {
+  return {
+    id: modulo.id,
+    numero: modulo.numero,
+    nome: modulo.nome,
+    consegue: modulo.consegue,
+    emoji: modulo.emoji,
+    licoes: modulo.licoes.map(l => ({
+      id: l.id,
+      titulo: l.titulo,
+      consegue: l.consegue,
+      minutos: l.minutos,
+    })),
+  }
+}
+
+/** Todas as trilhas em vitrine, para a home do aluno. */
+export function resumoDasTrilhas(niveis: ModuleSummary[]): TrilhaResumo[] {
+  return TRILHAS.map(t => resumoDaTrilha(t, niveis))
 }
 
 export type { TrilhaId }

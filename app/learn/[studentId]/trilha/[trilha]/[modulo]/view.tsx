@@ -2,13 +2,13 @@
 
 import Link from 'next/link'
 import { NavInferior } from '@/components/NavInferior'
-import type { ModuloTrilha, Trilha } from '@/lib/trilhas'
+import type { ModuloResumo, TrilhaResumo } from '@/lib/trilhas/resumo'
 import { uiStrings } from '@/lib/ui-strings'
 
 export function LicoesDoModulo({ studentId, trilha, modulo, feitas, lang }: {
   studentId: string
-  trilha: Trilha
-  modulo: ModuloTrilha
+  trilha: TrilhaResumo
+  modulo: ModuloResumo
   feitas: number[]
   lang: string
 }) {

@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { prisma, withDb } from '@/lib/db'
 import { assinaturaValendo } from '@/lib/plano'
+import { resumoDasMusicas } from '@/lib/musicas'
 import { ListaDeMusicas } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
 
@@ -37,5 +38,11 @@ export default async function MusicasPage({
   const curso = student.course ?? student.testResult?.course
   if (curso !== 'en') notFound()
 
-  return <ListaDeMusicas studentId={studentId} assinante={assinaturaValendo(student)} />
+  return (
+    <ListaDeMusicas
+      studentId={studentId}
+      assinante={assinaturaValendo(student)}
+      musicas={resumoDasMusicas()}
+    />
+  )
 }

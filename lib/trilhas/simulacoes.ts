@@ -1,82 +1,28 @@
+import 'server-only'
+
+import type { Simulacao } from './simulacoes-regras'
+
 /**
  * As simulações: uma conversa com uma pessoa que resiste.
  *
  * Sem IA, de propósito. Uma árvore escrita à mão não improvisa, mas também
- * não custa nada por aluno, funciona com o celular no modo avião e nunca
- * responde uma bobagem às três da manhã. O vendedor tem um preço mínimo que
- * ele não fura e reage à estratégia que o aluno usa — que é o que a conversa
- * precisa ter para ensinar barganha.
+ * não custa nada por aluno e nunca responde uma bobagem às três da manhã. O
+ * vendedor tem um preço mínimo que ele não fura e reage à estratégia que o
+ * aluno usa — que é o que a conversa precisa ter para ensinar barganha.
  *
- * O preço é a nota: no fim o aluno vê quanto pagou, qual era a meta, que
- * estratégias usou e como teria dito melhor cada frase fraca que escolheu.
+ * ESTE ARQUIVO NÃO PODE ENTRAR NO NAVEGADOR, e o `server-only` lá em cima é
+ * o que garante: são seis conversas pagas, com cada resposta do vendedor e
+ * cada "como teria soado melhor". Até agora o `simulador.tsx`, que é um
+ * componente de cliente, importava `simulacaoPorId` daqui — e levava as seis
+ * inteiras para dentro do navegador de quem não pagou. Quem precisa de uma
+ * simulação recebe o objeto do servidor, já conferido o direito.
+ *
+ * Os tipos e as funções de nota moram em `simulacoes-regras.ts`, que pode ir
+ * para o navegador porque não traz conteúdo nenhum.
  */
 
-export type Opcao = {
-  en: string
-  pt: string
-  /** Quanto esta jogada tira do preço. Zero quando não funciona. */
-  corta: number
-  /** O nome da estratégia, para a tela do fim. */
-  estrategia?: string
-  /** O que o vendedor responde. */
-  resposta: string
-  respostaPt: string
-  /** Como teria soado melhor, quando a escolha foi fraca. */
-  melhor?: string
-  /** Fecha o negócio pelo preço que estiver na mesa. */
-  fecha?: boolean
-  /** O "walk away": sair andando. Ele chama de volta com o melhor preço. */
-  saiEmbora?: boolean
-}
-
-export type Turno = {
-  /** O que o vendedor diz antes de o aluno escolher. */
-  fala: string
-  falaPt: string
-  opcoes: Opcao[]
-}
-
-export type Simulacao = {
-  id: string
-  personagem: string
-  papel: string
-  /** O que o aluno tem de conseguir, em português. */
-  missao: string
-  /**
-   * Como esta conversa se mede.
-   *
-   * Barganha, táxi, aluguel e salário têm um número na mesa e o placar é esse
-   * número. Uma entrevista de cozinha não tem: o que se mede ali é quantas
-   * jogadas certas a pessoa fez — falar da experiência, perguntar do horário,
-   * dizer que pode começar já. As duas conversas usam o mesmo motor; só o
-   * placar muda.
-   */
-  placar?: 'preco' | 'missao'
-  /** Quantas jogadas certas a missão pede. Só para placar de missão. */
-  precisaDe?: number
-  precoInicial: number
-  /** Abaixo disto ele não vende, aconteça o que acontecer. */
-  precoMinimo: number
-  meta: number
-  moeda: string
-  turnos: Turno[]
-}
-
-/** Conversa medida em jogadas certas, não em dinheiro. */
-export function ehMissao(sim: Simulacao): boolean {
-  return sim.placar === 'missao'
-}
-
-/**
- * A nota de uma conversa de missão: quantas estratégias o aluno usou contra
- * quantas a missão pedia.
- */
-export function estrelasPorEstrategia(sim: Simulacao, usadas: number): number {
-  const precisa = sim.precisaDe ?? sim.turnos.length
-  if (usadas >= precisa) return 3
-  if (usadas >= Math.ceil(precisa / 2)) return 2
-  return 1
-}
+export type { Opcao, Turno, Simulacao } from './simulacoes-regras'
+export { ehMissao, estrelasPorEstrategia, precoApos, estrelas } from './simulacoes-regras'
 
 export const SIMULACOES: Simulacao[] = [
   {
@@ -700,26 +646,4 @@ export const SIMULACOES: Simulacao[] = [
 
 export function simulacaoPorId(id: string): Simulacao | undefined {
   return SIMULACOES.find(s => s.id === id)
-}
-
-/** O preço nunca passa do mínimo do vendedor, por mais bem que o aluno jogue. */
-export function precoApos(sim: Simulacao, cortes: number[]): number {
-  const bruto = cortes.reduce((p, c) => p - c, sim.precoInicial)
-  return Math.max(sim.precoMinimo, bruto)
-}
-
-/**
- * Quantas estrelas o aluno levou: bater a meta vale duas, chegar ao fundo do
- * vendedor vale três.
- *
- * A folga para a terceira estrela é proporcional ao tamanho da negociação, e
- * não um valor fixo. Com os vinte fixos de antes, quem jogasse MAL numa
- * conversa de dezesseis libras de diferença levava três estrelas — a folga
- * era maior que a negociação inteira.
- */
-export function estrelas(sim: Simulacao, preco: number): number {
-  const folga = (sim.precoInicial - sim.precoMinimo) * 0.1
-  if (preco <= sim.precoMinimo + folga) return 3
-  if (preco <= sim.meta) return 2
-  return 1
 }

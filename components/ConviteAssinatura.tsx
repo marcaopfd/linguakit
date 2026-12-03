@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Icon } from '@/components/Icon'
-import { numerosDoProduto } from '@/lib/numeros'
+import type { NumerosDoProduto } from '@/lib/numeros-tipos'
 import { assinaturaValendo, type AlunoComPlano } from '@/lib/plano'
 import { PRECOS, emReais, descontoDoAnual } from '@/lib/precos'
 
@@ -22,12 +22,17 @@ import { PRECOS, emReais, descontoDoAnual } from '@/lib/precos'
  *     Nada aqui é digitado à mão, então este cartão não envelhece sozinho
  *     quando o curso crescer ou o preço mudar.
  */
-export function ConviteAssinatura({ studentId, aluno }: {
+export function ConviteAssinatura({ studentId, aluno, numeros: n }: {
   studentId: string
   aluno: AlunoComPlano
+  /**
+   * Contados no servidor. Antes esta tela chamava `numerosDoProduto()`
+   * direto — e como ela é um componente de cliente, a contagem arrastava as
+   * trilhas, as simulações e as músicas inteiras para o JavaScript público.
+   */
+  numeros: NumerosDoProduto
 }) {
   const valendo = assinaturaValendo(aluno)
-  const n = numerosDoProduto()
 
   // Quem já tem plano recebe uma linha discreta, não um anúncio.
   if (valendo) {
