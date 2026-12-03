@@ -162,7 +162,7 @@ describe('a volta da Kiwify', () => {
   })
 
   it('descobre quem voltou pelo cookie, já que a Kiwify não manda parâmetro', () => {
-    expect(pagina).toContain('readStudentIdFromToken')
+    expect(pagina).toContain('sessaoDoToken')
     expect(pagina).toContain('STUDENT_COOKIE')
   })
 

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { LIMITE_PERGUNTA, limparPergunta, recadoDoProblema } from '@/lib/duvidas'
 import { callerKey, tooManyAccounts, noteAccountCreated } from '@/lib/rate-limit'
-import { podeAgirComo, readStudentId } from '@/lib/student-auth'
+import { podeAgirComo, sessaoDoAluno } from '@/lib/student-auth'
 
 /**
  * Onde o aluno manda uma dúvida.
@@ -35,10 +35,15 @@ export async function POST(req: NextRequest) {
 
     const aluno = await withDb(() => prisma.student.findUnique({
       where: { id: studentId },
-      select: { password: true },
+      select: { password: true, sessionVersion: true },
     }))
     if (!aluno) return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
-    if (!podeAgirComo({ sessao: readStudentId(req), studentId, temSenha: aluno.password !== null })) {
+    if (!podeAgirComo({
+      sessao: sessaoDoAluno(req),
+      studentId,
+      temSenha: aluno.password !== null,
+      geracaoAtual: aluno.sessionVersion,
+    })) {
       return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
     }
 
@@ -77,10 +82,15 @@ export async function GET(req: NextRequest) {
   try {
     const aluno = await withDb(() => prisma.student.findUnique({
       where: { id: studentId },
-      select: { password: true },
+      select: { password: true, sessionVersion: true },
     }))
     if (!aluno) return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
-    if (!podeAgirComo({ sessao: readStudentId(req), studentId, temSenha: aluno.password !== null })) {
+    if (!podeAgirComo({
+      sessao: sessaoDoAluno(req),
+      studentId,
+      temSenha: aluno.password !== null,
+      geracaoAtual: aluno.sessionVersion,
+    })) {
       return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
     }
 

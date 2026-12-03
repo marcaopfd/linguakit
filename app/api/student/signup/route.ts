@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     } catch { /* a conta vale mais que o plano; ele se recupera na Conta */ }
 
     const res = NextResponse.json({ ok: true, studentId: student.id, plano: pago?.plan ?? null, codigo })
-    if (!setStudentCookie(res, student.id)) {
+    if (!setStudentCookie(res, student.id, student.sessionVersion)) {
       return NextResponse.json({ error: 'Servidor sem SESSION_SECRET configurado.' }, { status: 500 })
     }
     return res

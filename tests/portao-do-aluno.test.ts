@@ -101,23 +101,25 @@ describe('o portão do aluno', () => {
   })
 })
 
+const sessao = (studentId: string, geracao = 1) => ({ studentId, geracao })
+
 describe('quem não pode ser trancado para fora', () => {
   it('quem não tem senha entra pelo link, sempre', () => {
     // Quem chegou pelo teste de nível não tem conta. O link /learn/<id> é a
     // única credencial que existe, e tirá-la tiraria o curso de quem está
     // estudando hoje.
-    expect(podeAgirComo({ sessao: null, studentId: 'a1', temSenha: false })).toBe(true)
-    expect(podeAgirComo({ sessao: 'outro', studentId: 'a1', temSenha: false })).toBe(true)
+    expect(podeAgirComo({ sessao: null, studentId: 'a1', temSenha: false, geracaoAtual: 1 })).toBe(true)
+    expect(podeAgirComo({ sessao: sessao('outro'), studentId: 'a1', temSenha: false, geracaoAtual: 1 })).toBe(true)
   })
 
   it('quem tem senha e sessão entra', () => {
-    expect(podeAgirComo({ sessao: 'a1', studentId: 'a1', temSenha: true })).toBe(true)
+    expect(podeAgirComo({ sessao: sessao('a1'), studentId: 'a1', temSenha: true, geracaoAtual: 1 })).toBe(true)
   })
 
   it('quem tem senha e não tem sessão não entra pelo link', () => {
     // É o ponto inteiro: o link circula, o que a pessoa escreve é dela.
-    expect(podeAgirComo({ sessao: null, studentId: 'a1', temSenha: true })).toBe(false)
-    expect(podeAgirComo({ sessao: 'outro', studentId: 'a1', temSenha: true })).toBe(false)
+    expect(podeAgirComo({ sessao: null, studentId: 'a1', temSenha: true, geracaoAtual: 1 })).toBe(false)
+    expect(podeAgirComo({ sessao: sessao('outro'), studentId: 'a1', temSenha: true, geracaoAtual: 1 })).toBe(false)
   })
 
   it('a página do portal manda essa pessoa para /entrar, e não para uma tela quebrada', () => {

@@ -66,18 +66,22 @@ export async function POST(req: NextRequest) {
 
     // Senha nova e código novo na mesma escrita: o antigo morre aqui.
     const proximo = gerarCodigo()
-    await withDb(() => prisma.student.update({
+    const nova = await withDb(() => prisma.student.update({
       where: { id: student.id },
       data: {
         password: hashPassword(senha),
         recoveryCode: hashDoCodigo(proximo),
         recoveryCodeAt: new Date(),
+        // E as sessões antigas também. Quem recupera a senha costuma estar
+        // recuperando a CONTA: se alguém entrou, o cookie dele morre aqui.
+        sessionVersion: { increment: 1 },
       },
+      select: { sessionVersion: true },
     }))
     noteSuccess(chave)
 
     const res = NextResponse.json({ ok: true, studentId: student.id, codigo: proximo })
-    if (!setStudentCookie(res, student.id)) {
+    if (!setStudentCookie(res, student.id, nova.sessionVersion)) {
       return NextResponse.json({ error: 'Servidor sem SESSION_SECRET configurado.' }, { status: 500 })
     }
     return res

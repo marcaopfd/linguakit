@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { prisma, withDb } from '@/lib/db'
 import { aplicarPagamentoPendente } from '@/lib/pagamento'
 import { assinaturaValendo } from '@/lib/plano'
-import { readStudentIdFromToken, STUDENT_COOKIE } from '@/lib/student-auth'
+import { sessaoDoToken, STUDENT_COOKIE } from '@/lib/student-auth'
 import { DeVolta } from './view'
 
 /**
@@ -42,16 +42,22 @@ export const metadata: Metadata = {
  * não deu certo.
  */
 export default async function ObrigadoPage() {
-  const token = (await cookies()).get(STUDENT_COOKIE)?.value
-  const studentId = readStudentIdFromToken(token)
+  const sessao = sessaoDoToken((await cookies()).get(STUDENT_COOKIE)?.value)
 
-  if (!studentId) return <DeVolta estado="sem-sessao" />
+  if (!sessao) return <DeVolta estado="sem-sessao" />
 
   const student = await withDb(() => prisma.student.findUnique({
-    where: { id: studentId },
-    select: { id: true, email: true, plan: true, planStatus: true, renewsAt: true },
+    where: { id: sessao.studentId },
+    select: {
+      id: true, email: true, plan: true, planStatus: true, renewsAt: true,
+      sessionVersion: true,
+    },
   }))
-  if (!student) return <DeVolta estado="sem-sessao" />
+  // Cookie de geração vencida é cookie derrubado por uma troca de senha, e
+  // esta tela libera acesso pago: trata como quem não tem sessão.
+  if (!student || sessao.geracao < student.sessionVersion) {
+    return <DeVolta estado="sem-sessao" />
+  }
 
   // Já valendo: o webhook chegou antes da pessoa. É o caso comum.
   if (assinaturaValendo(student)) {

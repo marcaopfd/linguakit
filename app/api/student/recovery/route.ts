@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { callerKey, isLockedOut, noteFailure, noteSuccess } from '@/lib/rate-limit'
 import { gerarCodigo, hashDoCodigo } from '@/lib/recovery'
-import { readStudentId, verifyPassword } from '@/lib/student-auth'
+import { podeAgirComo, sessaoDoAluno, verifyPassword } from '@/lib/student-auth'
 
 /**
  * Gera um código de recuperação novo e o devolve UMA vez.
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   try {
     const student = await withDb(() => prisma.student.findUnique({
       where: { id: studentId },
-      select: { id: true, email: true, password: true },
+      select: { id: true, email: true, password: true, sessionVersion: true },
     }))
     if (!student) return NextResponse.json({ error: 'Aluno não encontrado.' }, { status: 404 })
     if (!student.email) {
@@ -46,7 +46,15 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const temSessao = readStudentId(req) === studentId
+    // Sessão de geração vencida não gera código novo: um código de
+    // recuperação é a chave da conta inteira, e o cookie de quem foi
+    // derrubado por uma troca de senha não pode pedir outra chave.
+    const temSessao = podeAgirComo({
+      sessao: sessaoDoAluno(req),
+      studentId,
+      temSenha: true,
+      geracaoAtual: student.sessionVersion,
+    })
     const senhaConfere = typeof senha === 'string' && verifyPassword(senha, student.password)
     if (!temSessao && !senhaConfere) {
       await noteFailure(chave)

@@ -32,26 +32,46 @@ function sign(payload: string, secret: string): string {
 }
 
 /**
- * Session token: "<studentId>.<expiresAt>.<hmac>". Stateless, so there is no
- * session table to keep, and tampering with the id or the expiry invalidates
- * the signature.
+ * A sessão que um cookie carrega: quem, e de que geração.
+ *
+ * `geracao` é a coluna `sessionVersion` do aluno no momento em que o token
+ * foi emitido. Quem autoriza compara as duas — ver `podeAgirComo`.
  */
-export function createStudentToken(studentId: string): string | null {
+export type SessaoDoAluno = { studentId: string; geracao: number }
+
+/** A geração de um token antigo, de antes de este campo existir. */
+export const PRIMEIRA_GERACAO = 1
+
+/**
+ * Session token: "<studentId>.<expiresAt>.<geracao>.<hmac>". Stateless, so
+ * there is no session table to keep, and tampering with the id, the expiry or
+ * the generation invalidates the signature.
+ *
+ * A GERAÇÃO é o que faz a troca de senha derrubar as sessões antigas. Sem
+ * ela, um token assinado valia os noventa dias inteiros aconteça o que
+ * acontecer: quem copiasse o cookie seguia entrando depois da troca, e a
+ * pessoa trocou a senha justamente porque desconfiou de alguém.
+ */
+export function createStudentToken(
+  studentId: string,
+  geracao: number = PRIMEIRA_GERACAO,
+): string | null {
   const secret = process.env.SESSION_SECRET
   if (!secret) return null
-  const payload = `${studentId}.${Date.now() + MAX_AGE_SECONDS * 1000}`
+  const payload = `${studentId}.${Date.now() + MAX_AGE_SECONDS * 1000}.${geracao}`
   return `${payload}.${sign(payload, secret)}`
 }
 
-export function readStudentId(req: NextRequest): string | null {
-  return readStudentIdFromToken(req.cookies.get(STUDENT_COOKIE)?.value ?? null)
+/** A sessão deste pedido, ou null se não há cookie válido. */
+export function sessaoDoAluno(req: NextRequest): SessaoDoAluno | null {
+  return sessaoDoToken(req.cookies.get(STUDENT_COOKIE)?.value ?? null)
 }
 
 /**
- * The same check, for a Server Component, which reads the cookie through
- * `await cookies()` instead of a request object.
+ * A mesma leitura, para um Server Component, que lê o cookie por
+ * `await cookies()` em vez de um objeto de pedido.
  */
-export function readStudentIdFromToken(token: string | null | undefined): string | null {
+export function sessaoDoToken(token: string | null | undefined): SessaoDoAluno | null {
   const secret = process.env.SESSION_SECRET
   if (!secret) return null
   if (!token) return null
@@ -65,11 +85,33 @@ export function readStudentIdFromToken(token: string | null | undefined): string
   const actual = Buffer.from(signature)
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null
 
-  const [studentId, expiresAt] = payload.split('.')
+  // Exatamente duas ou três partes. Aceitar o que sobra depois seria ler
+  // "1.5" como geração 1 e descartar o resto em silêncio — assinado, isso
+  // nunca vem de fora, e justamente por isso é um descuido que ninguém
+  // descobre. O id é um cuid, que não tem ponto.
+  const partes = payload.split('.')
+  if (partes.length < 2 || partes.length > 3) return null
+  const [studentId, expiresAt, geracao] = partes
   if (!studentId || !expiresAt) return null
   if (Number(expiresAt) < Date.now()) return null
 
-  return studentId
+  // Token emitido antes de a geração existir conta como a primeira. É o que
+  // faz o deploy não desconectar ninguém: a proteção começa a valer na
+  // primeira troca de senha, que é quando ela é pedida.
+  const n = geracao === undefined ? PRIMEIRA_GERACAO : Number(geracao)
+  if (!Number.isInteger(n) || n < 1) return null
+
+  return { studentId, geracao: n }
+}
+
+/** Só o id, para quem não autoriza nada com ele. */
+export function readStudentId(req: NextRequest): string | null {
+  return sessaoDoAluno(req)?.studentId ?? null
+}
+
+/** Só o id, a partir do token. */
+export function readStudentIdFromToken(token: string | null | undefined): string | null {
+  return sessaoDoToken(token)?.studentId ?? null
 }
 
 /**
@@ -86,18 +128,36 @@ export function readStudentIdFromToken(token: string | null | undefined): string
  * dela. Para quem NÃO tem senha, o link é tudo o que existe: exigir sessão
  * tiraria o acesso de quem está estudando hoje.
  *
- * Pura de propósito: quem chama busca `temSenha` no banco e passa aqui, para
- * esta regra poder ser testada sem subir servidor.
+ * E a sessão tem GERAÇÃO. `geracaoAtual` é o `sessionVersion` do aluno no
+ * banco; a sessão carrega a geração de quando foi emitida. Trocar a senha
+ * incrementa a coluna, e todo cookie emitido antes para de casar — é o que
+ * faz "trocar a senha" significar "derrubar quem estava dentro". Os quatro
+ * campos são obrigatórios de propósito: um chamador que esquecesse a geração
+ * conferiria a sessão sem conferir se ela ainda vale, e um portão que parece
+ * fechado é pior do que um aberto. Assim o `tsc` cobra.
+ *
+ * `>=` e não `==`: o cookie novo sai na MESMA resposta que incrementa a
+ * coluna, e uma leitura de réplica atrasada devolveria o número antigo. Com
+ * `==` a pessoa que acabou de trocar a senha seria desconectada por isso.
+ * Geração maior só pode ter saído daqui — ela viaja assinada.
+ *
+ * Pura de propósito: quem chama busca `temSenha` e `geracaoAtual` no banco e
+ * passa aqui, para esta regra poder ser testada sem subir servidor.
  */
 export function podeAgirComo(
-  { sessao, studentId, temSenha }: { sessao: string | null; studentId: string; temSenha: boolean },
+  { sessao, studentId, temSenha, geracaoAtual }: {
+    sessao: SessaoDoAluno | null
+    studentId: string
+    temSenha: boolean
+    geracaoAtual: number
+  },
 ): boolean {
-  if (sessao && sessao === studentId) return true
+  if (sessao && sessao.studentId === studentId && sessao.geracao >= geracaoAtual) return true
   return !temSenha
 }
 
-export function setStudentCookie(res: NextResponse, studentId: string): boolean {
-  const token = createStudentToken(studentId)
+export function setStudentCookie(res: NextResponse, studentId: string, geracao: number): boolean {
+  const token = createStudentToken(studentId, geracao)
   if (!token) return false
   res.cookies.set(STUDENT_COOKIE, token, {
     httpOnly: true,

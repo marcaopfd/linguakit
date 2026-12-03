@@ -53,7 +53,10 @@ describe('trocar o nome', () => {
     // Trocar o sotaque muda a voz da lição; isto muda como a pessoa é
     // chamada. Para quem tem senha, o link /learn/<id> não basta.
     expect(rota).toContain('podeAgirComo')
-    expect(rota).toContain('readStudentId(req)')
+    expect(rota).toContain('sessaoDoAluno(req)')
+    // E a geração da sessão, senão o cookie derrubado por uma troca de senha
+    // ainda renomearia a conta.
+    expect(rota).toContain('geracaoAtual: aluno.sessionVersion')
   })
 
   it('limpa antes de gravar', () => {

@@ -1,0 +1,18 @@
+-- A geração da sessão de cada aluno.
+--
+-- O problema: a sessão do aluno é um token assinado e SEM ESTADO
+-- ("<id>.<vencimento>.<assinatura>"). Isso é bom — não há tabela de sessão
+-- para manter — e tem um custo: não existia nada no servidor para dizer
+-- "este token não vale mais". Trocar a senha não derrubava sessão nenhuma.
+-- Quem copiasse o cookie entrava por noventa dias, e a pessoa que trocou a
+-- senha porque desconfiou não ganhou nada com isso.
+--
+-- A correção é um contador por conta, que entra assinado no token. O
+-- servidor compara o número do token com o da coluna; a troca de senha
+-- incrementa a coluna e todos os tokens anteriores param de casar.
+--
+-- COMEÇA EM 1, e token antigo (que não traz o número) é lido como 1 de
+-- propósito: ninguém que está estudando hoje é desconectado pelo deploy. A
+-- proteção passa a valer da primeira troca de senha em diante, que é
+-- exatamente quando ela é pedida.
+ALTER TABLE "Student" ADD COLUMN "sessionVersion" INTEGER NOT NULL DEFAULT 1;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { limparNome } from '@/lib/nome'
-import { podeAgirComo, readStudentId } from '@/lib/student-auth'
+import { podeAgirComo, sessaoDoAluno } from '@/lib/student-auth'
 
 /**
  * Trocar o nome que aparece na saudação.
@@ -28,10 +28,15 @@ export async function POST(req: NextRequest) {
 
     const aluno = await withDb(() => prisma.student.findUnique({
       where: { id: studentId },
-      select: { password: true },
+      select: { password: true, sessionVersion: true },
     }))
     if (!aluno) return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
-    if (!podeAgirComo({ sessao: readStudentId(req), studentId, temSenha: aluno.password !== null })) {
+    if (!podeAgirComo({
+      sessao: sessaoDoAluno(req),
+      studentId,
+      temSenha: aluno.password !== null,
+      geracaoAtual: aluno.sessionVersion,
+    })) {
       return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
     }
 

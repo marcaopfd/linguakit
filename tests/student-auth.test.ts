@@ -107,7 +107,7 @@ describe('session token', () => {
 describe('setStudentCookie', () => {
   it('sets an httpOnly cookie and reports success', () => {
     const res = NextResponse.json({ ok: true })
-    expect(setStudentCookie(res, 'student-123')).toBe(true)
+    expect(setStudentCookie(res, 'student-123', 1)).toBe(true)
     const cookie = res.cookies.get(STUDENT_COOKIE)
     expect(cookie?.value).toBeTruthy()
     expect(res.headers.get('set-cookie')).toContain('HttpOnly')
@@ -116,7 +116,7 @@ describe('setStudentCookie', () => {
   it('reports failure when SESSION_SECRET is unset, rather than setting an unsigned cookie', () => {
     delete process.env.SESSION_SECRET
     const res = NextResponse.json({ ok: true })
-    expect(setStudentCookie(res, 'student-123')).toBe(false)
+    expect(setStudentCookie(res, 'student-123', 1)).toBe(false)
     expect(res.cookies.get(STUDENT_COOKIE)?.value).toBeFalsy()
   })
 })
@@ -140,7 +140,12 @@ describe('email handling', () => {
 
 describe('podeAgirComo', () => {
   const com = (sessao: string | null, temSenha: boolean) =>
-    podeAgirComo({ sessao, studentId: 'aluno-1', temSenha })
+    podeAgirComo({
+      sessao: sessao === null ? null : { studentId: sessao, geracao: 1 },
+      studentId: 'aluno-1',
+      temSenha,
+      geracaoAtual: 1,
+    })
 
   it('deixa passar quem está na sessão daquele aluno', () => {
     expect(com('aluno-1', true)).toBe(true)

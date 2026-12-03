@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
     noteSuccess(key)
     const res = NextResponse.json({ ok: true, studentId: student.id })
-    if (!setStudentCookie(res, student.id)) {
+    if (!setStudentCookie(res, student.id, student.sessionVersion)) {
       return NextResponse.json({ error: 'Servidor sem SESSION_SECRET configurado.' }, { status: 500 })
     }
     return res

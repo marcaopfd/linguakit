@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     const optedIn = newsletter === true
     // Mesma regra do cadastro: o código nasce junto com a conta.
     const codigo = gerarCodigo()
-    await withDb(() => prisma.student.update({
+    const comConta = await withDb(() => prisma.student.update({
       where: { id: studentId },
       data: {
         email: cleanEmail,
@@ -55,7 +55,12 @@ export async function POST(req: NextRequest) {
         recoveryCodeAt: new Date(),
         newsletter: optedIn,
         newsletterAt: optedIn ? new Date() : null,
+        // A conta passa a ter senha, então o link /learn/<id> deixa de
+        // bastar. Subir a geração aqui fecha as sessões que o link abriu
+        // antes disso — inclusive num aparelho que não é mais desta pessoa.
+        sessionVersion: { increment: 1 },
       },
+      select: { sessionVersion: true },
     }))
 
     // O mesmo encontro do cadastro: quem fez o teste, pagou, e só depois pôs
@@ -67,7 +72,7 @@ export async function POST(req: NextRequest) {
     } catch { /* recuperável em "já paguei e não liberou" */ }
 
     const res = NextResponse.json({ ok: true, studentId, plano: pago?.plan ?? null, codigo })
-    if (!setStudentCookie(res, studentId)) {
+    if (!setStudentCookie(res, studentId, comConta.sessionVersion)) {
       return NextResponse.json({ error: 'Servidor sem SESSION_SECRET configurado.' }, { status: 500 })
     }
     return res

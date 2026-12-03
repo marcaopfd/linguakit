@@ -79,8 +79,11 @@ describe('as rotas de senha e recuperação', () => {
     // O /learn/<id> abre o curso. Se ele também trocasse a senha, um link
     // compartilhado sem pensar viraria a conta de outra pessoa.
     for (const [nome, fonte] of [['password', senha], ['recovery', novoCodigo]] as const) {
-      expect(fonte, nome).toContain('readStudentId(req)')
+      expect(fonte, nome).toContain('sessaoDoAluno(req)')
       expect(fonte, nome).toContain('verifyPassword')
+      // A sessão vale pela geração em vigor: cookie de antes de uma troca de
+      // senha não troca a senha de novo nem pede código novo.
+      expect(fonte, nome).toContain('geracaoAtual: student.sessionVersion')
     }
   })
 

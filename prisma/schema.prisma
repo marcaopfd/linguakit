@@ -31,6 +31,20 @@ model Student {
   /// tal dia" e para saber que o antigo não vale mais.
   recoveryCodeAt DateTime?
 
+  /// A geração da sessão desta conta. Viaja assinada dentro do cookie, e um
+  /// token de geração anterior deixa de valer.
+  ///
+  /// Sem isto, trocar a senha não derrubava nada: a sessão é um token
+  /// assinado e sem estado, então o cookie que alguém copiou antes da troca
+  /// continuava entrando por noventa dias. A pessoa trocava a senha
+  /// justamente porque desconfiava — e não acontecia nada.
+  ///
+  /// Começa em 1 e sobe a cada troca ou recuperação de senha. Token antigo
+  /// sem este campo é lido como geração 1, que é o padrão: ninguém que está
+  /// logado hoje é derrubado pelo deploy, e a proteção já vale da primeira
+  /// troca em diante.
+  sessionVersion Int       @default(1)
+
   /// Explicit newsletter consent, with the moment it was given.
   newsletter   Boolean   @default(false)
   newsletterAt DateTime?

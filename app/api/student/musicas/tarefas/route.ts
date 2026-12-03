@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { MUSICAS, musicaLivre } from '@/lib/musicas'
 import { podeAbrir } from '@/lib/plano'
-import { podeAgirComo, readStudentId } from '@/lib/student-auth'
+import { podeAgirComo, sessaoDoAluno } from '@/lib/student-auth'
 
 /**
  * As respostas escritas das tarefas de uma música.
@@ -46,11 +46,16 @@ function musicaETarefa(videoId: unknown, indice: unknown): { ok: true } | { ok: 
 async function recusa(req: NextRequest, studentId: string, videoId: string): Promise<NextResponse | null> {
   const aluno = await withDb(() => prisma.student.findUnique({
     where: { id: studentId },
-    select: { password: true, plan: true, planStatus: true, renewsAt: true },
+    select: { password: true, sessionVersion: true, plan: true, planStatus: true, renewsAt: true },
   }))
   if (!aluno) return NextResponse.json({ error: 'Sem acesso a estas respostas.' }, { status: 403 })
 
-  if (!podeAgirComo({ sessao: readStudentId(req), studentId, temSenha: aluno.password !== null })) {
+  if (!podeAgirComo({
+    sessao: sessaoDoAluno(req),
+    studentId,
+    temSenha: aluno.password !== null,
+    geracaoAtual: aluno.sessionVersion,
+  })) {
     return NextResponse.json({ error: 'Sem acesso a estas respostas.' }, { status: 403 })
   }
 

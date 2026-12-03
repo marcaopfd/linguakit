@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
-import { STUDENT_COOKIE, podeAgirComo, readStudentId, readStudentIdFromToken } from '@/lib/student-auth'
+import { STUDENT_COOKIE, podeAgirComo, sessaoDoAluno, sessaoDoToken } from '@/lib/student-auth'
 
 /**
  * O portão do aluno, numa chamada.
@@ -30,11 +30,11 @@ export async function negarSeNaoForOAluno(
   req: NextRequest,
   studentId: string,
 ): Promise<NextResponse | null> {
-  let aluno: { password: string | null } | null
+  let aluno: { password: string | null; sessionVersion: number } | null
   try {
     aluno = await withDb(() => prisma.student.findUnique({
       where: { id: studentId },
-      select: { password: true },
+      select: { password: true, sessionVersion: true },
     }))
   } catch {
     // Banco fora do ar não é permissão concedida.
@@ -46,9 +46,10 @@ export async function negarSeNaoForOAluno(
   if (!aluno) return recusa()
 
   if (podeAgirComo({
-    sessao: readStudentId(req),
+    sessao: sessaoDoAluno(req),
     studentId,
     temSenha: aluno.password !== null,
+    geracaoAtual: aluno.sessionVersion,
   })) {
     return null
   }
@@ -87,11 +88,11 @@ function recusa(): NextResponse {
 export async function precisaEntrarNaConta(studentId: string): Promise<boolean> {
   const token = (await cookies()).get(STUDENT_COOKIE)?.value ?? null
 
-  let aluno: { password: string | null } | null
+  let aluno: { password: string | null; sessionVersion: number } | null
   try {
     aluno = await withDb(() => prisma.student.findUnique({
       where: { id: studentId },
-      select: { password: true },
+      select: { password: true, sessionVersion: true },
     }))
   } catch {
     // Banco fora do ar: deixa a página seguir e falhar como já falhava. Mandar
@@ -101,8 +102,9 @@ export async function precisaEntrarNaConta(studentId: string): Promise<boolean> 
   if (!aluno) return false
 
   return !podeAgirComo({
-    sessao: readStudentIdFromToken(token),
+    sessao: sessaoDoToken(token),
     studentId,
     temSenha: aluno.password !== null,
+    geracaoAtual: aluno.sessionVersion,
   })
 }
