@@ -47,10 +47,22 @@ export function frasesDoKit(trilha: Trilha, limite = TAMANHO_DO_KIT): GrupoDoKit
   const ordenadas = candidatas
     .map((c, i) => ({ ...c, i }))
     .sort((a, b) => a.prioridade - b.prioridade || a.i - b.i)
-    .slice(0, limite)
 
+  /*
+   * Tira as repetidas ANTES de cortar em cinquenta, e não depois.
+   *
+   * A mesma frase aparece em mais de uma lição de propósito — "How much is
+   * it?" serve na loja e na barganha. Na ordem antiga, as duas cópias
+   * ocupavam duas das cinquenta vagas e uma delas era descartada em
+   * seguida: o kit prometia cinquenta frases e entregava quarenta e nove.
+   *
+   * Hoje nenhuma das duas trilhas repete nada dentro do corte, então isto
+   * não muda nenhum arquivo agora — e é justamente por isso que vale
+   * arrumar: a próxima frase repetida entraria calada.
+   */
   const porModulo = new Map<string, Frase[]>()
   for (const { moduloId, frase } of ordenadas) {
+    if (escolhidas.size >= limite) break
     const chave = frase.en.toLowerCase()
     if (escolhidas.has(chave)) continue
     escolhidas.add(chave)

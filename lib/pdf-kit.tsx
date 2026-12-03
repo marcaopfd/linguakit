@@ -1,4 +1,5 @@
-import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
+import { Document, Page, View, StyleSheet } from '@react-pdf/renderer'
+import { T } from './pdf-texto'
 import type { GrupoDoKit } from './trilhas/kit'
 import { SITE_HOST } from './site'
 
@@ -54,31 +55,43 @@ export function KitDeBolsoPDF({ trilha, promessa, grupos }: {
     <Document title={`LinguaKit — Kit de bolso: ${trilha}`}>
       <Page size="A5" style={S.page} wrap>
         <View style={S.capa}>
-          <Text style={S.capaSelo}>KIT DE BOLSO</Text>
-          <Text style={S.capaTitulo}>{trilha}</Text>
-          <Text style={S.capaSub}>
+          <T style={S.capaSelo}>KIT DE BOLSO</T>
+          <T style={S.capaTitulo}>{trilha}</T>
+          <T style={S.capaSub}>
             {promessa}{'\n'}
             {total} frases para consultar sem internet — as que mais se erram na hora,
             e as que abrem cada conversa.
-          </Text>
+          </T>
         </View>
 
         {grupos.map(grupo => (
-          <View key={grupo.modulo} style={S.grupo} wrap={false}>
-            <Text style={S.grupoTitulo}>{grupo.modulo}</Text>
+          /*
+           * O GRUPO PODE VIRAR A PÁGINA; o cartão de frase, não.
+           *
+           * Com `wrap={false}` no grupo inteiro, um módulo mais gordo que
+           * uma A5 não tem para onde ir: o que passa da página é cortado, e
+           * some sem aviso. Hoje o maior grupo tem nove frases e ainda cabe
+           * — mas isso é sorte do conteúdo, e o conteúdo cresce.
+           *
+           * O `minPresenceAhead` é o que impede o efeito colateral: sem ele,
+           * um título de módulo poderia ficar sozinho no pé da página, com
+           * as frases dele na seguinte.
+           */
+          <View key={grupo.modulo} style={S.grupo}>
+            <T style={S.grupoTitulo} minPresenceAhead={60}>{grupo.modulo}</T>
             {grupo.frases.map(frase => (
               <View key={frase.en} style={S.frase} wrap={false}>
-                <Text style={S.en}>{frase.en}</Text>
-                <Text style={S.pt}>{frase.pt}</Text>
-                {frase.armadilha && <Text style={S.armadilha}>{frase.armadilha}</Text>}
+                <T style={S.en}>{frase.en}</T>
+                <T style={S.pt}>{frase.pt}</T>
+                {frase.armadilha && <T style={S.armadilha}>{frase.armadilha}</T>}
               </View>
             ))}
           </View>
         ))}
 
         <View style={S.rodape} fixed>
-          <Text style={S.rodapeTexto}>LinguaKit · {SITE_HOST}</Text>
-          <Text
+          <T style={S.rodapeTexto}>LinguaKit · {SITE_HOST}</T>
+          <T
             style={S.rodapeTexto}
             render={({ pageNumber, totalPages }) => `${pageNumber}/${totalPages}`}
           />

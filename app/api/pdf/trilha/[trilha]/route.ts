@@ -68,6 +68,13 @@ export async function GET(
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${nome}"`,
+      /*
+       * `private`: o kit é do plano pago, e a rota acima já cobra isso. Num
+       * cache compartilhado — um proxy, a borda — ele seria servido a quem
+       * recebesse um 402 aqui. Uma hora cobre o segundo toque no botão sem
+       * segurar uma correção de frase até amanhã.
+       */
+      'Cache-Control': 'private, max-age=3600',
     },
   })
 }

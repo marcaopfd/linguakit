@@ -1,7 +1,12 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   ACCENTS, DEFAULT_ACCENT, accentTag, courseLang, findAccent, isKnownAccent,
 } from '@/lib/accents'
+import { uiStrings } from '@/lib/ui-strings'
+
+const ler = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8')
 
 describe('courseLang', () => {
   it('reads the English course, and treats anything else as Portuguese', () => {
@@ -103,5 +108,32 @@ describe('the catalogue itself', () => {
     expect(findAccent('en-IE')?.place).toBe('Irlanda')
     expect(findAccent('pt-PT')?.place).toBe('Portugal')
     expect(findAccent('en-ZZ')).toBeUndefined()
+  })
+})
+
+describe('o seletor de sotaque quando não há o que escolher', () => {
+  // A página de vendas promete ouvir o curso "no sotaque do lugar para onde
+  // você vai". Num aparelho com uma voz só, o seletor sumia calado: a pessoa
+  // procurava o que lhe foi prometido, não achava, e concluía que o produto
+  // não cumpre — sem saber que a falta é do aparelho.
+  const fonte = ler('components/AccentPicker.tsx')
+
+  it('não some calado quando o aparelho tem menos de dois sotaques', () => {
+    expect(fonte).not.toMatch(/available\.length < 2\)\s*return null/)
+    expect(fonte).toContain('accentNoSpeech')
+    expect(fonte).toContain('accentOnlyOne')
+  })
+
+  it('as duas frases existem nos dois idiomas, e dizem o que fazer', () => {
+    // `uiStrings(lang)` recebe o idioma ENSINADO e devolve o idioma que o
+    // aluno lê — quem estuda inglês lê em português, e vice-versa.
+    for (const lang of ['en', 'pt'] as const) {
+      const t = uiStrings(lang)
+      expect(t.accentNoSpeech.length, lang).toBeGreaterThan(40)
+      expect(t.accentOnlyOne('Irlanda'), lang).toContain('Irlanda')
+      // Ambas apontam uma saída: outro aparelho, ou outro navegador.
+      expect(`${t.accentNoSpeech} ${t.accentOnlyOne('x')}`.toLowerCase(), lang)
+        .toMatch(/chrome|outro|another/)
+    }
   })
 })

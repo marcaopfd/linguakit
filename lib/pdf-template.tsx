@@ -1,7 +1,9 @@
 import {
-  Document, Page, Text, View, StyleSheet, Font,
+  Document, Page, View, StyleSheet,
 } from '@react-pdf/renderer'
 import { Module, Unit } from './curriculum'
+import { girar, girosDoBloco } from './girar'
+import { T } from './pdf-texto'
 import { SITE_HOST } from './site'
 
 // ── Styles ──────────────────────────────────────────────────────────────────
@@ -64,169 +66,255 @@ const S = StyleSheet.create({
   footerText: { fontSize: 7.5, color: '#8a8578' },
 })
 
+// ── As palavras da folha ─────────────────────────────────────────────────────
+
+/**
+ * Os títulos do PDF, no idioma de quem LÊ.
+ *
+ * O arquivo saía inteiro em inglês — "Learning Objectives", "Common
+ * Mistakes", "Answer:" — para os dois cursos. Quem estuda inglês aqui é
+ * brasileiro e está no módulo A1: a folha que ele imprime para estudar
+ * offline vinha rotulada num idioma que ele ainda não lê. (Nos dados, "pt" é
+ * sempre o idioma ENSINADO e "en" o do aluno; ver o topo de curriculum-en.)
+ *
+ * Quem faz o curso de português lê inglês, e para esse os títulos em inglês
+ * já estavam certos — por isso os dois conjuntos, e não uma tradução só.
+ */
+const PALAVRAS = {
+  /** Curso de inglês: quem lê é brasileiro. */
+  en: {
+    objetivos: 'Objetivos desta unidade',
+    vocabulario: 'Vocabulário',
+    gramatica: 'Gramática',
+    erros: 'Erros comuns',
+    dialogo: 'Diálogo',
+    exercicios: 'Exercícios',
+    cultura: 'Nota cultural',
+    resposta: 'Resposta:',
+    unidadeDe: (i: number, n: number) => `Unidade ${i} de ${n}`,
+    subtitulo: 'Diálogo e exercícios',
+    errado: 'Errado:',
+    certo: 'Certo:',
+    pagina: (p: number, total: number) => `p. ${p} de ${total}`,
+  },
+  /** Curso de português: quem lê é estrangeiro. */
+  pt: {
+    objetivos: 'Learning objectives',
+    vocabulario: 'Vocabulary',
+    gramatica: 'Grammar',
+    erros: 'Common mistakes',
+    dialogo: 'Dialogue',
+    exercicios: 'Exercises',
+    cultura: 'Cultural note',
+    resposta: 'Answer:',
+    unidadeDe: (i: number, n: number) => `Unit ${i} of ${n}`,
+    subtitulo: 'Dialogue and exercises',
+    errado: 'Wrong:',
+    certo: 'Right:',
+    pagina: (p: number, total: number) => `p. ${p} of ${total}`,
+  },
+} as const
+
 // ── Component ────────────────────────────────────────────────────────────────
 
 interface Props {
   mod: Module
   unit: Unit
   unitIndex: number
+  /** O curso: 'en' é o de inglês, lido por brasileiros. */
+  course: 'en' | 'pt'
 }
 
-export function UnitPDF({ mod, unit, unitIndex }: Props) {
+/**
+ * A unidade em papel.
+ *
+ * Três decisões que não se veem no código:
+ *
+ *   - NENHUM EMOJI, e nenhum caractere fora do Latin-1. A Helvetica do PDF
+ *     não os desenha e os descarta calada — ver lib/pdf-texto.tsx, onde isso
+ *     está medido. Todo texto passa por `<T>`, que peneira.
+ *   - A DICA DO PROFESSOR fica fora. Ela é escrita para quem dá aula
+ *     ("Remind students that...") e este arquivo é baixado pelo aluno, de
+ *     dentro da lição dele. Para voltar, basta um `teacher` nas props.
+ *   - AS ALTERNATIVAS GIRAM com as mesmas sementes da tela (ver
+ *     components/LessonPageView.tsx e lib/girar.ts), porque o papel e a tela
+ *     mostram o mesmo exercício: em ordens diferentes, quem estuda nos dois
+ *     acha que está vendo outro item.
+ */
+export function UnitPDF({ mod, unit, unitIndex, course }: Props) {
+  const p = PALAVRAS[course]
+  const rodape = (titulo: string) => (
+    <View style={S.footer} fixed>
+      <T
+        style={S.footerText}
+        render={({ pageNumber, totalPages }) => `${titulo} (${p.pagina(pageNumber, totalPages)})`}
+      />
+      <T style={S.footerText}>by Marcos · {SITE_HOST}</T>
+    </View>
+  )
+
   return (
     <Document title={`LinguaKit — ${mod.label} Unit ${unitIndex + 1}: ${unit.title}`} author="LinguaKit by Marcos">
 
-      {/* ── PAGE 1: Vocab + Grammar + Mistakes ── */}
+      {/* ── PÁGINA 1: vocabulário, gramática e erros comuns ── */}
       <Page size="A4" style={S.page}>
-        {/* Header */}
         <View style={S.header}>
           <View>
-            <Text style={S.headerTitle}>🇧🇷 LinguaKit</Text>
-            <Text style={S.headerSub}>{mod.label} · {mod.name} · Unit {unitIndex + 1} of {mod.units.length}</Text>
-            <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 14, marginTop: 4 }}>{unit.emoji} {unit.title}</Text>
-            <Text style={{ fontSize: 9, color: '#8a8578', marginTop: 2 }}>{unit.sub} · {unit.duration}</Text>
+            <T style={S.headerTitle}>LinguaKit</T>
+            <T style={S.headerSub}>{mod.label} · {mod.name} · {p.unidadeDe(unitIndex + 1, mod.units.length)}</T>
+            <T style={{ fontFamily: 'Helvetica-Bold', fontSize: 14, marginTop: 4 }}>{unit.title}</T>
+            <T style={{ fontSize: 9, color: '#8a8578', marginTop: 2 }}>{unit.sub} · {unit.duration}</T>
           </View>
-          <Text style={S.headerBadge}>{mod.label}</Text>
+          <T style={S.headerBadge}>{mod.label}</T>
         </View>
 
-        {/* Objectives */}
-        <Text style={S.sectionLabel}>🎯 Learning Objectives</Text>
+        <T style={S.sectionLabel}>{p.objetivos}</T>
         <View style={{ backgroundColor: '#d8f3dc', borderRadius: 5, padding: '6 10', marginBottom: 4 }}>
           {unit.objectives.map((obj, i) => (
-            <Text key={i} style={{ fontSize: 9, color: '#2d6a4f', marginBottom: 2 }}>✓  {obj}</Text>
+            <T key={i} style={{ fontSize: 9, color: '#2d6a4f', marginBottom: 2 }}>-  {obj}</T>
           ))}
         </View>
 
-        {/* Vocabulary */}
-        <Text style={S.sectionLabel}>📖 Vocabulary</Text>
+        <T style={S.sectionLabel}>{p.vocabulario}</T>
         <View style={S.vocabGrid}>
           {unit.vocabulary.map((v, i) => (
             <View key={i} style={S.vocabCard}>
-              <Text style={S.vocabPt}>{v.pt}</Text>
-              <Text style={S.vocabEn}>{v.en}</Text>
-              <Text style={S.vocabEx}>{v.ex}</Text>
-              <Text style={S.vocabExEn}>{v.exEn}</Text>
+              <T style={S.vocabPt}>{v.pt}</T>
+              <T style={S.vocabEn}>{v.en}</T>
+              <T style={S.vocabEx}>{v.ex}</T>
+              <T style={S.vocabExEn}>{v.exEn}</T>
             </View>
           ))}
           {unit.extraVocab?.map((v, i) => (
             <View key={`ex-${i}`} style={[S.vocabCard, { borderStyle: 'dashed', borderColor: '#c9a84c' }]}>
-              <Text style={S.vocabPt}>{v.pt}</Text>
-              <Text style={S.vocabEn}>{v.en}</Text>
-              <Text style={S.vocabEx}>{v.ex}</Text>
-              <Text style={S.vocabExEn}>{v.exEn}</Text>
+              <T style={S.vocabPt}>{v.pt}</T>
+              <T style={S.vocabEn}>{v.en}</T>
+              <T style={S.vocabEx}>{v.ex}</T>
+              <T style={S.vocabExEn}>{v.exEn}</T>
             </View>
           ))}
         </View>
 
-        {/* Grammar */}
-        <Text style={S.sectionLabel}>⚙️ Grammar — {unit.grammar.title}</Text>
+        <T style={S.sectionLabel}>{p.gramatica} — {unit.grammar.title}</T>
         <View style={S.grammarBox}>
           <View style={S.grammarHeader}>
-            <Text style={S.grammarHeaderTitle}>{unit.grammar.title}</Text>
-            <Text style={S.grammarHeaderSub}>{unit.grammar.explain}</Text>
+            <T style={S.grammarHeaderTitle}>{unit.grammar.title}</T>
+            <T style={S.grammarHeaderSub}>{unit.grammar.explain}</T>
           </View>
           <View style={S.grammarBody}>
-            <Text style={S.grammarStructure}>{unit.grammar.structure}</Text>
-            {[...unit.grammar.examples, ...(unit.grammar.extendedExamples ?? [])].map((ex, i) => (
-              <View key={i} style={[S.grammarExRow, i === unit.grammar.examples.length + (unit.grammar.extendedExamples?.length ?? 0) - 1 ? { borderBottomWidth: 0 } : {}]}>
-                <Text style={S.grammarExPt}>{ex.pt}</Text>
-                <Text style={S.grammarExEn}>{ex.en}</Text>
+            {/* A estrutura é onde moram as setas: "Eu + sou -> Eu sou". */}
+            <T style={S.grammarStructure}>{unit.grammar.structure}</T>
+            {[...unit.grammar.examples, ...(unit.grammar.extendedExamples ?? [])].map((ex, i, todos) => (
+              <View key={i} style={[S.grammarExRow, i === todos.length - 1 ? { borderBottomWidth: 0 } : {}]}>
+                <T style={S.grammarExPt}>{ex.pt}</T>
+                <T style={S.grammarExEn}>{ex.en}</T>
               </View>
             ))}
           </View>
         </View>
 
-        {/* Common mistakes */}
         {unit.commonMistakes && unit.commonMistakes.length > 0 && (
           <>
-            <Text style={S.sectionLabel}>⚠️ Common Mistakes</Text>
+            <T style={S.sectionLabel}>{p.erros}</T>
             {unit.commonMistakes.map((m, i) => (
               <View key={i} style={S.mistakeRow}>
-                <Text style={S.mistakeWrong}>✗  {m.wrong}</Text>
-                <Text style={S.mistakeCorrect}>✓  {m.correct}</Text>
-                {(m.note || m.en) && <Text style={S.mistakeNote}>{m.note ?? m.en}</Text>}
+                {/* Era ✓ e ✗. Os dois viram byte de controle na Helvetica:
+                    o aluno via duas frases parecidas sem saber qual é qual. */}
+                <T style={S.mistakeWrong}>{p.errado} {m.wrong}</T>
+                <T style={S.mistakeCorrect}>{p.certo} {m.correct}</T>
+                {(m.note || m.en) && <T style={S.mistakeNote}>{m.note ?? m.en}</T>}
               </View>
             ))}
           </>
         )}
 
-        <View style={S.footer} fixed>
-          <Text style={S.footerText}>LinguaKit — {mod.label} · {unit.title} (p. 1)</Text>
-          <Text style={S.footerText}>by Marcos · {SITE_HOST}</Text>
-        </View>
+        {rodape(`LinguaKit — ${mod.label} · ${unit.title}`)}
       </Page>
 
-      {/* ── PAGE 2: Dialogue + Exercises + Culture ── */}
+      {/* ── PÁGINA 2: diálogo, exercícios e nota cultural ── */}
       <Page size="A4" style={S.page}>
         <View style={S.header}>
           <View>
-            <Text style={S.headerTitle}>🇧🇷 LinguaKit</Text>
-            <Text style={S.headerSub}>{mod.label} · {unit.title} — Dialogue & Exercises</Text>
+            <T style={S.headerTitle}>LinguaKit</T>
+            <T style={S.headerSub}>{mod.label} · {unit.title} — {p.subtitulo}</T>
           </View>
-          <Text style={S.headerBadge}>{mod.label}</Text>
+          <T style={S.headerBadge}>{mod.label}</T>
         </View>
 
-        {/* Dialogue */}
-        <Text style={S.sectionLabel}>💬 Dialogue — {unit.dialogue.scene}</Text>
+        <T style={S.sectionLabel}>{p.dialogo} — {unit.dialogue.scene}</T>
         <View style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: '#e2ddd4', borderRadius: 6, padding: '8 10', marginBottom: 4 }}>
-          <Text style={{ fontSize: 8, color: '#8a8578', fontStyle: 'italic', marginBottom: 7 }}>📍 {unit.dialogue.scene}</Text>
+          <T style={{ fontSize: 8, color: '#8a8578', fontStyle: 'italic', marginBottom: 7 }}>{unit.dialogue.scene}</T>
           {unit.dialogue.lines.map((line, i) => (
             <View key={i} style={S.dialogueLine}>
               <View style={[S.dialogueAvatar, line.sp === 'b' ? S.dialogueAvatarB : {}]} />
               <View style={{ flex: 1 }}>
-                <Text style={S.dialoguePt}>{line.pt}</Text>
-                <Text style={S.dialogueEn}>{line.en}</Text>
+                <T style={S.dialoguePt}>{line.pt}</T>
+                <T style={S.dialogueEn}>{line.en}</T>
               </View>
             </View>
           ))}
         </View>
 
-        {/* Exercises */}
-        <Text style={S.sectionLabel}>✏️ Exercises</Text>
-        {[...unit.exercises, ...(unit.extraExercises ?? [])].map((ex, ei) => (
-          <View key={ei} style={S.exBlock}>
-            <Text style={S.exType}>{ex.type}</Text>
-            <Text style={S.exInstruction}>{ex.instruction}</Text>
-            {ex.items.map((item, ii) => (
-              <View key={ii} style={{ marginBottom: 5 }}>
-                <Text style={S.exItem}>{ii + 1}.  {item.q}</Text>
-                {item.opts ? (
-                  <View style={S.exOptRow}>
-                    {item.opts.map((opt, oi) => (
-                      <Text key={oi} style={S.exOpt}>{opt}</Text>
-                    ))}
-                  </View>
-                ) : (
-                  <Text style={{ fontSize: 9, color: '#8a8578', marginLeft: 14, marginTop: 2 }}>
-                    Answer: _______________________________________________
-                  </Text>
-                )}
-              </View>
-            ))}
-          </View>
+        <T style={S.sectionLabel}>{p.exercicios}</T>
+        {unit.exercises.map((ex, ei) => (
+          <Bloco key={`c${ei}`} ex={ex} prefixo={`c${ei}`} resposta={p.resposta} />
+        ))}
+        {unit.extraExercises?.map((ex, ei) => (
+          <Bloco key={`x${ei}`} ex={ex} prefixo={`x${ei}`} resposta={p.resposta} />
         ))}
 
-        {/* Cultural note */}
-        <Text style={S.sectionLabel}>🇧🇷 Cultural Note</Text>
+        <T style={S.sectionLabel}>{p.cultura}</T>
         <View style={S.cultureBox}>
-          <Text style={S.cultureTitle}>{unit.culture.title}</Text>
-          <Text style={S.cultureText}>{unit.culture.text}</Text>
+          <T style={S.cultureTitle}>{unit.culture.title}</T>
+          <T style={S.cultureText}>{unit.culture.text}</T>
         </View>
 
-        {/* Teacher tip */}
-        {unit.teacherTip && (
-          <View style={S.tipBox}>
-            <Text style={S.tipLabel}>📋 Teacher Tip</Text>
-            <Text style={S.tipText}>{unit.teacherTip}</Text>
-          </View>
-        )}
-
-        <View style={S.footer} fixed>
-          <Text style={S.footerText}>LinguaKit — {mod.label} · {unit.title} (p. 2)</Text>
-          <Text style={S.footerText}>by Marcos · {SITE_HOST}</Text>
-        </View>
+        {rodape(`LinguaKit — ${mod.label} · ${unit.title}`)}
       </Page>
 
     </Document>
+  )
+}
+
+/**
+ * Um bloco de exercícios, com as alternativas na MESMA ordem da tela.
+ *
+ * O prefixo (`c0`, `x1`) e a chave de cada item são os de
+ * components/LessonPageView.tsx. Mudar um lado sem o outro faz o papel e a
+ * tela discordarem — e aí o aluno marca "b" no papel, abre o app, e "b" é
+ * outra coisa.
+ */
+function Bloco({ ex, prefixo, resposta }: {
+  ex: Unit['exercises'][number]
+  prefixo: string
+  resposta: string
+}) {
+  const giros = girosDoBloco(ex.items.map((item, ii) => ({
+    chave: `${prefixo}-${ii}-${item.q}`,
+    total: Array.isArray(item.opts) ? item.opts.length : 0,
+    certa: typeof item.ans === 'number' ? item.ans : 0,
+  })))
+
+  return (
+    <View style={S.exBlock}>
+      <T style={S.exType}>{ex.type}</T>
+      <T style={S.exInstruction}>{ex.instruction}</T>
+      {ex.items.map((item, ii) => (
+        <View key={ii} style={{ marginBottom: 5 }}>
+          <T style={S.exItem}>{ii + 1}.  {item.q}</T>
+          {item.opts ? (
+            <View style={S.exOptRow}>
+              {girar(item.opts, giros[ii]).map(({ item: opt, original }) => (
+                <T key={original} style={S.exOpt}>{opt}</T>
+              ))}
+            </View>
+          ) : (
+            <T style={{ fontSize: 9, color: '#8a8578', marginLeft: 14, marginTop: 2 }}>
+              {resposta} _______________________________________________
+            </T>
+          )}
+        </View>
+      ))}
+    </View>
   )
 }

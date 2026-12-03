@@ -200,6 +200,8 @@ export type UiStrings = {
   accentHint: string
   accentMissing: (places: string) => string
   accentNotSaved: string
+  accentOnlyOne: (place: string) => string
+  accentNoSpeech: string
 
   // Prática ao vivo (conversa)
   liveTitle: string
@@ -413,6 +415,8 @@ const EN: UiStrings = {
   accentHint: 'Pick where you are headed. Every word, example and dialogue is then read in that accent.',
   accentMissing: places => `Not on this device: ${places}. Another phone or computer may have them.`,
   accentNotSaved: 'The accent played, but could not be saved. It will reset when you come back.',
+  accentOnlyOne: place => `This device has one Portuguese voice only (${place}), so there is nothing to choose here. Another phone or computer may have the others.`,
+  accentNoSpeech: 'This browser does not read out loud, so the course is silent here. Chrome, Safari and Edge do — and there you can pick the accent too.',
 
   liveTitle: 'Live practice',
   liveSub: 'A real situation. You take one side and choose what you say.',
@@ -622,6 +626,8 @@ const PT: UiStrings = {
   accentHint: 'Escolha para onde você vai. Todas as palavras, exemplos e diálogos passam a ser falados nesse sotaque.',
   accentMissing: places => `Neste aparelho não tem: ${places}. Outro celular ou computador pode ter.`,
   accentNotSaved: 'O sotaque tocou, mas não deu para salvar. Ele volta ao normal quando você voltar.',
+  accentOnlyOne: place => `Este aparelho só tem uma voz de inglês (${place}), então não há o que escolher aqui. Outro celular ou computador pode ter as outras.`,
+  accentNoSpeech: 'Este navegador não lê em voz alta, então o curso fica mudo aqui. Chrome, Safari e Edge leem — e neles você também escolhe o sotaque.',
 
   liveTitle: 'Prática ao vivo',
   liveSub: 'Uma situação real. Você assume um lado e escolhe o que diz.',

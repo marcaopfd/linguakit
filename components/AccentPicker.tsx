@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Icon } from '@/components/Icon'
-import { ACCENTS, accentTag, courseLang, type Accent } from '@/lib/accents'
+import { ACCENTS, accentTag, courseLang, findAccent, type Accent } from '@/lib/accents'
 import { loadVoices, pickVoice, speak, speechSupported } from '@/lib/speak'
 import type { UiStrings } from '@/lib/ui-strings'
 
@@ -85,7 +85,27 @@ export function AccentPicker({ studentId, course, current, t }: {
 
   // Until the voice list has loaded there is nothing honest to show.
   if (available === null) return null
-  if (available.length < 2) return null
+
+  /*
+   * Sumir calado era a resposta errada para as duas faltas.
+   *
+   * A página de vendas promete ouvir o curso "no sotaque do lugar para onde
+   * você vai", e esta é a tela onde isso se escolhe. Quando o aparelho tem
+   * uma voz só — ou nenhuma —, o seletor simplesmente não existia: a pessoa
+   * procurava uma coisa que lhe foi prometida e concluía que o produto não
+   * cumpre, sem nunca saber que a falta é do aparelho e que outro resolve.
+   *
+   * Dizer custa duas linhas e devolve a ela a chance de agir.
+   */
+  if (available.length < 2) {
+    return (
+      <Aviso titulo={t.accentTitle}>
+        {available.length === 0
+          ? t.accentNoSpeech
+          : t.accentOnlyOne(findAccent(available[0])?.place ?? available[0])}
+      </Aviso>
+    )
+  }
 
   const missing = options.filter(o => !available.includes(o.tag))
 
@@ -134,6 +154,18 @@ export function AccentPicker({ studentId, course, current, t }: {
       {failed && (
         <div style={{ fontSize: 12, color: 'var(--red)', marginTop: '.5rem' }}>{t.accentNotSaved}</div>
       )}
+    </div>
+  )
+}
+
+/** A mesma moldura do seletor, para quando não há o que escolher. */
+function Aviso({ titulo, children }: { titulo: string, children: React.ReactNode }) {
+  return (
+    <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '1rem 1.1rem', marginBottom: '1.25rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 13.5, fontWeight: 700, marginBottom: '.2rem' }}>
+        <Icon name="headphones" size={16} /> {titulo}
+      </div>
+      <div style={{ fontSize: 12.5, color: 'var(--ink3)', lineHeight: 1.5 }}>{children}</div>
     </div>
   )
 }
