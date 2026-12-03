@@ -137,3 +137,28 @@ export async function mayReadCourse(req: NextRequest): Promise<boolean> {
   }))
   return Boolean(student)
 }
+
+/**
+ * O mesmo portão, para um Server Component.
+ *
+ * Por que existe, se o `proxy.ts` já barra /painel e /students: a doc do
+ * próprio Next diz que o proxy é checagem OTIMISTA, e que cada rota sensível
+ * confere por conta — está citado em `mayReadCourse`, logo acima. As rotas
+ * de API já conferem com `requireTeacher`; as PÁGINAS não conferiam nenhuma,
+ * e dependiam inteiramente de o `matcher` do proxy continuar casando. Um
+ * ajuste no matcher, uma rota nova fora da lista de prefixos, ou um rewrite
+ * que não passe pelo proxy, e as telas do painel — com o nome, o e-mail e o
+ * histórico de cada aluno — ficam abertas sem nada quebrar visivelmente.
+ *
+ * Lança o `redirect`, como o `precisaEntrarNaConta` do lado do aluno: numa
+ * página o certo é mandar para o login, não devolver JSON.
+ */
+export async function precisaSerProfessor(de: string): Promise<void> {
+  const { cookies } = await import('next/headers')
+  const { redirect } = await import('next/navigation')
+
+  const biscoito = (await cookies()).get('lk_session')?.value
+  if (await sessaoDeProfessorValida(biscoito, process.env.SESSION_SECRET)) return
+
+  redirect(`/login?from=${encodeURIComponent(de)}`)
+}

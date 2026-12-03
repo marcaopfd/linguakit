@@ -120,3 +120,47 @@ describe('os cabeçalhos de segurança estão configurados', () => {
     expect(config).toContain('poweredByHeader: false')
   })
 })
+
+describe('trocar a senha exige a senha atual de quem já tem uma', () => {
+  /**
+   * Antes a sessão bastava. Isso transformava um cookie emprestado — o
+   * celular destravado, o computador da biblioteca — numa tomada de conta
+   * permanente: trocava a senha e o dono perdia o acesso sem nunca ter dado
+   * a senha a ninguém.
+   */
+  const rota = readFileSync(join(raiz, 'app/api/student/password/route.ts'), 'utf-8')
+
+  it('a sessão sozinha não autoriza quem já tem senha', () => {
+    // A regra antiga, que não pode voltar: bastava `temSessao`.
+    expect(rota).not.toContain('if (!temSessao && !senhaConfere)')
+    expect(rota).toContain('const temSenha = student.password !== null')
+    expect(rota).toContain('temSenha ? senhaConfere : (temSessao || senhaConfere)')
+  })
+
+  it('quem ainda não tem senha continua podendo criar a primeira', () => {
+    // Sem isto o cadastro quebraria: não há segredo anterior para provar.
+    expect(rota).toMatch(/temSessao \|\| senhaConfere/)
+  })
+
+  it('a tela manda a senha atual junto', () => {
+    const tela = readFileSync(join(raiz, 'app/learn/[studentId]/conta/view.tsx'), 'utf-8')
+    expect(tela).toContain('JSON.stringify({ studentId, atual, nova })')
+  })
+})
+
+describe('as páginas do painel conferem por conta própria', () => {
+  /**
+   * O proxy barra /painel e /students, mas a doc do Next diz que ele é
+   * checagem OTIMISTA. As rotas de API já conferiam; as páginas dependiam
+   * inteiramente de o matcher continuar casando.
+   */
+  for (const arquivo of [
+    'app/painel/page.tsx',
+    'app/painel/duvidas/page.tsx',
+    'app/students/[id]/page.tsx',
+  ]) {
+    it(`${arquivo} chama precisaSerProfessor`, () => {
+      expect(readFileSync(join(raiz, arquivo), 'utf-8')).toContain('await precisaSerProfessor(')
+    })
+  }
+})

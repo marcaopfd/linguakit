@@ -1,3 +1,4 @@
+import { precisaSerProfessor } from '@/lib/auth'
 import { prisma, withDb } from '@/lib/db'
 import { ResponderDuvidas } from './view'
 
@@ -11,6 +12,10 @@ import { ResponderDuvidas } from './view'
 export const dynamic = 'force-dynamic'
 
 export default async function PainelDuvidasPage() {
+  // O proxy já barra, mas a doc do Next diz que ele é checagem otimista.
+  // Ver lib/auth.ts.
+  await precisaSerProfessor('/painel/duvidas')
+
   const duvidas = await withDb(() => prisma.question.findMany({
     orderBy: [{ answeredAt: 'asc' }, { createdAt: 'asc' }],
     take: 200,

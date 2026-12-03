@@ -1,0 +1,15 @@
+# O que nunca deve subir junto com o site.
+#
+# O `backups/` já está no .gitignore, e o deploy vem do GitHub — então hoje
+# ele não chega à Vercel por esse caminho. Isto aqui é o segundo cadeado,
+# para o dia em que alguém rodar `vercel` da própria pasta: aí o que sobe é o
+# diretório, não o commit, e o .gitignore não vale nada. Os dumps têm nome,
+# e-mail e histórico de cada aluno.
+backups/
+
+# Mesma lógica. As chaves do banco, da Kiwify e do Resend.
+.env
+.env.*
+
+# Pastas de trabalho que não fazem parte do site.
+.tmp-scripts/

@@ -43,9 +43,27 @@ export async function POST(req: NextRequest) {
     const temSessao = readStudentId(req) === studentId
     const senhaConfere = typeof atual === 'string' && verifyPassword(atual, student.password)
 
-    if (!temSessao && !senhaConfere) {
+    /**
+     * QUEM JÁ TEM SENHA PRECISA DIZÊ-LA, mesmo com a sessão na mão.
+     *
+     * Antes a sessão bastava, e isso transformava um cookie emprestado numa
+     * tomada de conta permanente: quem pegasse o celular destravado, ou o
+     * computador da biblioteca que ficou logado, trocava a senha e o dono
+     * perdia o acesso — sem nunca ter dado a senha a ninguém. Pedir a atual
+     * é o que separa "entrou na sessão" de "é o dono".
+     *
+     * Quem ainda NÃO tem senha continua passando só com a sessão ou com o
+     * link: é o cadastro, o momento em que ele está criando a primeira. Não
+     * há segredo anterior para provar.
+     */
+    const temSenha = student.password !== null
+    const autorizado = temSenha ? senhaConfere : (temSessao || senhaConfere)
+
+    if (!autorizado) {
       await noteFailure(chave)
-      return NextResponse.json({ error: 'Senha atual incorreta.' }, { status: 401 })
+      return NextResponse.json({
+        error: temSenha ? 'Senha atual incorreta.' : 'Sem acesso a esta conta.',
+      }, { status: 401 })
     }
 
     await withDb(() => prisma.student.update({
