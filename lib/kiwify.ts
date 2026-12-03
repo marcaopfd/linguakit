@@ -117,3 +117,31 @@ export function chaveDaEntrega(aviso: AvisoDaKiwify, evento: string): string | n
   const id = aviso.order_id ?? aviso.subscription_id
   return id ? `${id}:${evento}` : null
 }
+
+/**
+ * Os NOMES dos campos que o aviso trouxe. Sem valor nenhum.
+ *
+ * Existe por um impasse real: a documentação da Kiwify não diz como o produto
+ * vem no aviso, e o painel dela não mostrou a entrega de teste. Então quem
+ * responde é o próprio aviso, quando chegar um de verdade.
+ *
+ * SÓ NOMES, nunca valores, e isto é o ponto da função: um aviso de verdade
+ * carrega nome, e-mail, telefone e CPF de quem comprou, e log de servidor não
+ * é lugar para nada disso. `Customer: [email, full_name]` me diz o formato do
+ * payload sem dizer quem é a pessoa.
+ *
+ * Um nível de aninhamento basta: é onde a Kiwify põe tudo que importa
+ * (`Customer`, `Subscription`, `Product`).
+ */
+export function camposDoAviso(aviso: unknown): string {
+  if (!aviso || typeof aviso !== 'object') return '(sem corpo)'
+  const partes: string[] = []
+  for (const [chave, valor] of Object.entries(aviso as Record<string, unknown>)) {
+    if (valor && typeof valor === 'object' && !Array.isArray(valor)) {
+      partes.push(`${chave}:{${Object.keys(valor as object).join(',')}}`)
+    } else {
+      partes.push(chave)
+    }
+  }
+  return partes.join(' ')
+}

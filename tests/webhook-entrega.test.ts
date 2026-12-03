@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { chaveDaEntrega, idDoProduto, produtosAceitos } from '@/lib/kiwify'
+import { camposDoAviso, chaveDaEntrega, idDoProduto, produtosAceitos } from '@/lib/kiwify'
 import { semComentarios } from './sem-comentarios'
 
 const ler = (f: string) => readFileSync(join(process.cwd(), f), 'utf-8')
@@ -172,5 +172,44 @@ describe('de qual produto veio a compra', () => {
     // A ordem importa: conferir produto em corpo não assinado seria confiar
     // num JSON que qualquer um escreve.
     expect(codigo.indexOf('assinaturaConfere(')).toBeLessThan(codigo.indexOf('produtosAceitos()'))
+  })
+})
+
+describe('a anotação que responde a pergunta do produto', () => {
+  /**
+   * A doc da Kiwify não diz como o produto vem, e o painel de testes dela não
+   * mostrou a entrega. Então quem responde é o próprio aviso, quando chegar um
+   * de verdade.
+   */
+  it('diz os nomes dos campos, inclusive os de dentro', () => {
+    expect(camposDoAviso({ order_id: 'p1', Customer: { email: 'a@b.c', cpf: '000' } }))
+      .toBe('order_id Customer:{email,cpf}')
+  })
+
+  it('NUNCA põe valor nenhum no log', () => {
+    /**
+     * Esta é a razão da função existir em vez de um JSON.stringify: um aviso
+     * de verdade carrega nome, e-mail, telefone e CPF de quem comprou, e log
+     * de servidor não é lugar para nada disso.
+     */
+    const anotado = camposDoAviso({
+      order_id: 'pedido-secreto',
+      Customer: { email: 'ana@exemplo.com', cpf: '12345678900', full_name: 'Ana' },
+    })
+    for (const valor of ['pedido-secreto', 'ana@exemplo.com', '12345678900', 'Ana']) {
+      expect(anotado, valor).not.toContain(valor)
+    }
+  })
+
+  it('aguenta corpo estranho sem quebrar o webhook', () => {
+    expect(camposDoAviso(null)).toBe('(sem corpo)')
+    expect(camposDoAviso('texto')).toBe('(sem corpo)')
+    expect(camposDoAviso({ lista: [1, 2] })).toBe('lista')
+  })
+
+  it('só anota quando o produto NÃO foi achado', () => {
+    // Achado, a pergunta já está respondida; anotar sempre seria ruído em
+    // toda venda.
+    expect(codigo).toContain('if (!produto) console.log')
   })
 })

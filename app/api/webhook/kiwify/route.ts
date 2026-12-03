@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma, withDb } from '@/lib/db'
-import { type AvisoDaKiwify, chaveDaEntrega, idDoProduto, produtosAceitos } from '@/lib/kiwify'
+import { type AvisoDaKiwify, camposDoAviso, chaveDaEntrega, idDoProduto, produtosAceitos } from '@/lib/kiwify'
 import { normaliseEmail } from '@/lib/student-auth'
 import { enviar } from '@/lib/email'
 import { acessoLiberado } from '@/lib/emails/acesso-liberado'
@@ -127,6 +127,16 @@ export async function POST(req: NextRequest) {
   // De qual produto veio. Ver `produtosAceitos` para por que isto nunca barra
   // uma venda por causa de um palpite.
   const produto = idDoProduto(aviso)
+  /*
+   * Quando não achamos o produto, anotamos os NOMES dos campos que vieram —
+   * nunca os valores, que trazem o nome, o e-mail e o CPF de quem comprou.
+   *
+   * É a pergunta que a documentação não responde e que o painel de testes da
+   * Kiwify não mostrou. Uma linha no log, e a primeira venda de verdade diz de
+   * uma vez por todas como o produto chega — ou que ele não chega.
+   */
+  if (!produto) console.log('[kiwify] campos do aviso:', camposDoAviso(aviso))
+
   const aceitos = produtosAceitos()
   if (aceitos.length && produto && !aceitos.includes(produto)) {
     // 200: é venda de outro produto dele, não é erro nosso, e 500 faria a
