@@ -16,7 +16,7 @@ import { porOrigem, totais } from '@/lib/atribuicao'
  * assinante. Com o tamanho desta base, a soma em memória custa nada.
  */
 export async function GET(req: NextRequest) {
-  const negado = requireTeacher(req)
+  const negado = await requireTeacher(req)
   if (negado) return negado
 
   try {

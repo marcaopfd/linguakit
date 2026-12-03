@@ -11,7 +11,7 @@ import { requireTeacher } from '@/lib/auth'
  */
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const negado = requireTeacher(req)
+  const negado = await requireTeacher(req)
   if (negado) return negado
 
   const { id } = await params
@@ -69,7 +69,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 /** Apagar. É como o spam sai, e como uma pessoa pede para a dúvida dela sumir. */
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const negado = requireTeacher(req)
+  const negado = await requireTeacher(req)
   if (negado) return negado
 
   const { id } = await params

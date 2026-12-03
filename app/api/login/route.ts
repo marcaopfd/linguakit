@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { callerKey, isLockedOut, noteFailure, noteSuccess } from '@/lib/rate-limit'
+import { DURACAO_DA_SESSAO, emitirSessaoDeProfessor, igualEmTempoConstante } from '@/lib/auth'
 
 export async function POST(req: NextRequest) {
   const { password } = await req.json()
@@ -15,19 +16,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 })
   }
 
-  if (password !== process.env.TEACHER_PASSWORD) {
+  // Em tempo constante: `!==` sai no primeiro byte diferente, e a diferença
+  // de tempo deixa adivinhar a senha caractere a caractere. O limite de
+  // tentativas acima já torna isso difícil; as duas coisas juntas tornam
+  // inútil.
+  if (typeof password !== 'string' || !igualEmTempoConstante(password, process.env.TEACHER_PASSWORD)) {
     await noteFailure(key)
     return NextResponse.json({ error: 'Wrong password' }, { status: 401 })
   }
 
   noteSuccess(key)
 
+  // O cookie leva um token ASSINADO, não o segredo. Ver lib/auth.ts: o
+  // cookie era o próprio SESSION_SECRET, e quem o lesse uma vez levava a
+  // chave do servidor em vez de uma credencial descartável.
   const res = NextResponse.json({ ok: true })
-  res.cookies.set('lk_session', process.env.SESSION_SECRET, {
+  res.cookies.set('lk_session', await emitirSessaoDeProfessor(process.env.SESSION_SECRET), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 30, // 30 days
+    maxAge: DURACAO_DA_SESSAO / 1000,
     path: '/',
   })
   return res

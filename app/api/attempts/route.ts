@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
 
 /** The teacher's view of what a student has answered. */
 export async function GET(req: NextRequest) {
-  const denied = requireTeacher(req)
+  const denied = await requireTeacher(req)
   if (denied) return denied
 
   const studentId = req.nextUrl.searchParams.get('studentId')

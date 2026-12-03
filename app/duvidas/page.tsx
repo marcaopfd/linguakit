@@ -1,3 +1,4 @@
+import { jsonLdSeguro } from '@/lib/json-ld'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PaginaLegal } from '@/components/PaginaLegal'
@@ -67,7 +68,7 @@ export default async function DuvidasPage() {
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }}
         />
       )}
       <PaginaLegal

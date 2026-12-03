@@ -12,7 +12,7 @@ import { pagamentosSemDono } from '@/lib/pagamento'
  * Só o professor vê: a lista é feita de e-mails de quem comprou.
  */
 export async function GET(req: NextRequest) {
-  const denied = requireTeacher(req)
+  const denied = await requireTeacher(req)
   if (denied) return denied
 
   try {

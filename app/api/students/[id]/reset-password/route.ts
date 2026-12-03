@@ -20,7 +20,7 @@ function temporaryPassword(): string {
  * this handler must do its own teacher check.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = requireTeacher(req)
+  const denied = await requireTeacher(req)
   if (denied) return denied
 
   const { id } = await params

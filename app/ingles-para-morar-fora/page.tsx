@@ -1,3 +1,4 @@
+import { jsonLdSeguro } from '@/lib/json-ld'
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
@@ -183,7 +184,7 @@ export default function LandingPage() {
       <EstilosDaLanding />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }}
       />
 
       {/* A barra flutuante chega quando o herói sai. Enquanto o botão do

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
-import { MUSICAS } from '@/lib/musicas'
+import { MUSICAS, musicaLivre } from '@/lib/musicas'
+import { podeAbrir } from '@/lib/plano'
 import { podeAgirComo, readStudentId } from '@/lib/student-auth'
 
 /**
@@ -12,7 +13,12 @@ import { podeAgirComo, readStudentId } from '@/lib/student-auth'
  *   2. o quê — a música tem que existir em lib/musicas e o índice tem que ser
  *      uma tarefa daquela música, senão qualquer par inventado criaria linha;
  *   3. quanto — texto cortado no servidor, porque `maxLength` no textarea é
- *      sugestão para quem usa a tela, não limite para quem usa curl.
+ *      sugestão para quem usa a tela, não limite para quem usa curl;
+ *   4. se pode — `podeAbrir`. Faltava: a rota conferia QUEM era, nunca se
+ *      aquela pessoa tinha direito àquela música. Trinta e seis das quarenta
+ *      são do plano, e um aluno grátis podia usar o caderno delas por curl.
+ *      O 402 é de propósito: "existe, mas é pago" é a verdade, e 404 aqui
+ *      mentiria sobre uma música que a lista mostra para todo mundo.
  */
 
 /** Resposta de uma tarefa. Generoso para quem escreve, finito para o banco. */
@@ -29,14 +35,33 @@ function musicaETarefa(videoId: unknown, indice: unknown): { ok: true } | { ok: 
   return { ok: true }
 }
 
-/** A mesma pergunta das duas pontas: esta pessoa pode mexer neste aluno? */
-async function autorizado(req: NextRequest, studentId: string): Promise<boolean> {
+/**
+ * As duas perguntas das duas pontas: é esta pessoa, e ela pode abrir esta
+ * música?
+ *
+ * Devolve o código da recusa em vez de um booleano, porque as duas negativas
+ * são diferentes: 403 é "você não é esse aluno" e 402 é "você é, mas isso é
+ * do plano".
+ */
+async function recusa(req: NextRequest, studentId: string, videoId: string): Promise<NextResponse | null> {
   const aluno = await withDb(() => prisma.student.findUnique({
     where: { id: studentId },
-    select: { password: true },
+    select: { password: true, plan: true, planStatus: true, renewsAt: true },
   }))
-  if (!aluno) return false
-  return podeAgirComo({ sessao: readStudentId(req), studentId, temSenha: aluno.password !== null })
+  if (!aluno) return NextResponse.json({ error: 'Sem acesso a estas respostas.' }, { status: 403 })
+
+  if (!podeAgirComo({ sessao: readStudentId(req), studentId, temSenha: aluno.password !== null })) {
+    return NextResponse.json({ error: 'Sem acesso a estas respostas.' }, { status: 403 })
+  }
+
+  const musica = MUSICAS.find(m => m.videoId === videoId)
+  if (!musica) return NextResponse.json({ error: 'Música não existe.' }, { status: 404 })
+
+  if (!podeAbrir(aluno, { tipo: 'musica', livre: musicaLivre(musica) })) {
+    return NextResponse.json({ error: 'Esta música faz parte do plano completo.' }, { status: 402 })
+  }
+
+  return null
 }
 
 export async function GET(req: NextRequest) {
@@ -48,9 +73,8 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    if (!await autorizado(req, studentId)) {
-      return NextResponse.json({ error: 'Sem acesso a estas respostas.' }, { status: 403 })
-    }
+    const negado = await recusa(req, studentId, videoId)
+    if (negado) return negado
 
     const notas = await withDb(() => prisma.musicNote.findMany({
       where: { studentId, videoId },
@@ -85,9 +109,8 @@ export async function POST(req: NextRequest) {
     // que a pessoa acabou de digitar na tela.
     const limpo = texto.slice(0, LIMITE)
 
-    if (!await autorizado(req, studentId)) {
-      return NextResponse.json({ error: 'Sem acesso a estas respostas.' }, { status: 403 })
-    }
+    const negado = await recusa(req, studentId, videoId as string)
+    if (negado) return negado
 
     await withDb(() => prisma.musicNote.upsert({
       where: { studentId_videoId_taskIndex: { studentId, videoId: videoId as string, taskIndex: indice as number } },

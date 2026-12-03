@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { sessaoDeProfessorValida } from './lib/auth'
 
 /**
  * Paths reachable without a teacher session.
@@ -74,7 +75,7 @@ const PROTECTED_PREFIXES = [
   '/module',
 ]
 
-export function proxy(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
   // Always allow public paths and static assets
@@ -100,8 +101,8 @@ export function proxy(req: NextRequest) {
     return NextResponse.next()
   }
 
-  const session = req.cookies.get('lk_session')?.value
-  if (session && session === process.env.SESSION_SECRET) {
+  // O cookie leva um token assinado, não o segredo. Ver lib/auth.ts.
+  if (await sessaoDeProfessorValida(req.cookies.get('lk_session')?.value, process.env.SESSION_SECRET)) {
     return NextResponse.next()
   }
 

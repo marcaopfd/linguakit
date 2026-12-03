@@ -1,6 +1,7 @@
 'use client'
 
 import Script from 'next/script'
+import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import {
   CHAVE_DO_CONSENTIMENTO,
@@ -25,6 +26,16 @@ import {
  * baixado do facebook.net, e só isso já entrega o IP da pessoa a quem ela
  * ainda não autorizou nada.
  *
+ * ONDE ELE NÃO ENTRA: nas telas privadas. `fbq('track','PageView')` manda a
+ * URL da página para o Meta, e a URL do portal é `/learn/<id>` — esse id é a
+ * CREDENCIAL do aluno, o "hoje este link é o seu único jeito de voltar".
+ * Mandá-lo para o Meta é entregar a chave do curso de cada aluno a um
+ * terceiro, e qualquer um com o registro na mão entraria na conta. O mesmo
+ * vale para o painel do professor e para a tela de login. Em `/learn`,
+ * `/painel`, `/students` e `/login` o script não carrega — não é "não
+ * dispara evento": não carrega, porque só baixar do facebook.net já entrega
+ * o IP e o Referer.
+ *
  * O QUE O PIXEL NÃO VÊ, e vale saber antes de confiar no painel do Meta: a
  * compra acontece no domínio da Kiwify, fora daqui. O último evento que
  * este pixel enxerga é `InitiateCheckout` — o clique para pagar. Quem sabe
@@ -40,9 +51,13 @@ declare global {
   }
 }
 
+/** As telas onde o rastreador não entra. Ver o comentário acima. */
+const PRIVADAS = ['/learn', '/painel', '/students', '/login']
+
 export function PixelDoMeta() {
   const [estado, setEstado] = useState<Estado>('nao-perguntado')
   const [montado, setMontado] = useState(false)
+  const caminho = usePathname()
 
   useEffect(() => {
     setMontado(true)
@@ -66,6 +81,10 @@ export function PixelDoMeta() {
   // sem banner. Sem `montado`, nada desenha no servidor — o banner não pode
   // piscar para quem já respondeu.
   if (!ID || !montado) return null
+
+  // Nem script nem banner numa tela privada: perguntar sobre cookie de
+  // anúncio no meio da aula também não faz sentido.
+  if (PRIVADAS.some(p => caminho === p || caminho?.startsWith(p + '/'))) return null
 
   return (
     <>

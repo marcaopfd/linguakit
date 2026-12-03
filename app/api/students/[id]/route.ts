@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // /students/<id>, que precisa ler a conta de QUALQUER aluno. Guardar só
   // pela régua do aluno trancaria o professor para fora da própria
   // ferramenta.
-  if (!isTeacher(req)) {
+  if (!(await isTeacher(req))) {
     const negado = await negarSeNaoForOAluno(req, id)
     if (negado) return negado
   }
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = requireTeacher(req)
+  const denied = await requireTeacher(req)
   if (denied) return denied
 
   const { id } = await params

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, Suspense } from 'react'
+import { destinoSeguro } from '@/lib/destino'
 import { useSearchParams, useRouter } from 'next/navigation'
 
 function LoginForm() {
@@ -9,7 +10,7 @@ function LoginForm() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
-  const from = searchParams.get('from') || '/painel'
+  const from = destinoSeguro(searchParams.get('from'))
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

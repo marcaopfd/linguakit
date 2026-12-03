@@ -8,7 +8,7 @@ import {
 } from '@/lib/placement-test'
 
 export async function GET(req: NextRequest) {
-  const denied = requireTeacher(req)
+  const denied = await requireTeacher(req)
   if (denied) return denied
 
   try {
