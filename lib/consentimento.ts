@@ -23,6 +23,19 @@
 export const CHAVE_DO_CONSENTIMENTO = 'lk_consentimento'
 
 /**
+ * O aviso de "quero responder de novo".
+ *
+ * A terceira regra lá de cima — dá para mudar de ideia depois — estava só na
+ * prosa da política: ela mandava a pessoa limpar o armazenamento do navegador
+ * pelas configurações, o que na prática ninguém faz, e que de quebra apaga o
+ * login. Revogar tem que ser tão fácil quanto consentir (art. 8º, §5º).
+ *
+ * O botão da política apaga a escolha e dispara isto; o banner escuta e
+ * reaparece, sem recarregar a página.
+ */
+export const EVENTO_DE_REVISAO = 'lk:rever-consentimento'
+
+/**
  * A versão do que está sendo consentido.
  *
  * Se um dia entrar outra ferramenta de rastreamento, este número sobe e todo

@@ -28,6 +28,24 @@ export const LEGAL = {
   localidade: 'Dublin, Irlanda',
 
   /**
+   * CPF ou CNPJ de quem vende, e o endereço comercial.
+   *
+   * O Decreto 7.962/2013, art. 2º, I e II, manda o site de comércio
+   * eletrônico trazer em local de destaque o nome empresarial e o número de
+   * inscrição no CPF ou CNPJ, e o endereço físico e eletrônico. Não é
+   * recomendação: é a regra que o Procon cobra, e ela existe para que o
+   * consumidor saiba contra quem reclamar.
+   *
+   * Vêm do ambiente, e não do código, porque são dados pessoais do
+   * responsável e este repositório é lido por mais gente do que o site. Nulos
+   * até alguém preencher: a página omite a linha em vez de mostrar um
+   * "[preencher]" para o cliente — mas a omissão é uma pendência legal, não
+   * um estado final.
+   */
+  documento: process.env.LINGUAKIT_DOCUMENTO ?? null,
+  enderecoComercial: process.env.LINGUAKIT_ENDERECO ?? null,
+
+  /**
    * O e-mail de contato. Enquanto for nulo, as páginas dizem que o canal
    * ainda está sendo montado em vez de apontar para um endereço que não
    * existe. Vem de LINGUAKIT_SUPORTE, a mesma variável que a tela de "já
@@ -49,7 +67,7 @@ export const LEGAL = {
    * A data que aparece como "atualizado em". Mexeu no texto, mexa aqui —
    * uma política com data velha é uma política em que ninguém confia.
    */
-  atualizadoEm: '2026-11-25',
+  atualizadoEm: '2026-12-03',
 } as const
 
 /** A data no formato que o leitor brasileiro espera. */
@@ -60,4 +78,22 @@ export function dataPorExtenso(iso: string): string {
     'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
   ]
   return `${dia} de ${meses[mes - 1]} de ${ano}`
+}
+
+/**
+ * A identificação do fornecedor, nas linhas que o Decreto 7.962/2013 pede.
+ *
+ * Devolve só o que existe. Enquanto `LINGUAKIT_DOCUMENTO` e
+ * `LINGUAKIT_ENDERECO` não estiverem no ambiente, a lista vem curta — e é
+ * isso que a página mostra, porque inventar um CNPJ é pior do que não ter.
+ */
+export function identificacaoDoFornecedor(): { rotulo: string; valor: string }[] {
+  const linhas: { rotulo: string; valor: string }[] = [
+    { rotulo: 'Responsável', valor: LEGAL.responsavel },
+  ]
+  if (LEGAL.documento) linhas.push({ rotulo: 'CPF/CNPJ', valor: LEGAL.documento })
+  if (LEGAL.enderecoComercial) linhas.push({ rotulo: 'Endereço', valor: LEGAL.enderecoComercial })
+  else linhas.push({ rotulo: 'Localidade', valor: LEGAL.localidade })
+  if (LEGAL.email) linhas.push({ rotulo: 'E-mail', valor: LEGAL.email })
+  return linhas
 }

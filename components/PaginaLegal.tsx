@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { dataPorExtenso, LEGAL } from '@/lib/legal'
+import { dataPorExtenso, identificacaoDoFornecedor, LEGAL } from '@/lib/legal'
 
 /**
  * O formato das quatro páginas legais.
@@ -67,9 +67,38 @@ export function PaginaLegal({ titulo, resumo, children }: {
         {children}
 
         <hr style={{ border: 0, borderTop: '1px solid var(--border)', margin: '3rem 0 1.5rem' }} />
+        <IdentificacaoDoFornecedor />
         <RodapeLegal />
       </main>
     </div>
+  )
+}
+
+/**
+ * Quem está vendendo, com nome, documento e endereço.
+ *
+ * Decreto 7.962/2013, art. 2º: o site de comércio eletrônico tem que trazer
+ * em local de destaque o nome e o CPF/CNPJ de quem vende, e o endereço
+ * físico e eletrônico. Fica no pé das quatro páginas legais porque é onde o
+ * consumidor vai procurar — e porque assim ele é um só, e não quatro textos
+ * que podem discordar.
+ *
+ * Enquanto o documento e o endereço não estiverem no ambiente, aparece o que
+ * existe. A linha curta não cumpre o decreto; ela só evita que o site minta
+ * enquanto a pendência não é resolvida.
+ */
+export function IdentificacaoDoFornecedor() {
+  const linhas = identificacaoDoFornecedor()
+  return (
+    <p style={{ fontSize: 12.5, color: 'var(--ink3)', lineHeight: 1.9, marginBottom: '1rem' }}>
+      {linhas.map(({ rotulo, valor }, i) => (
+        <span key={rotulo}>
+          {i > 0 && <span style={{ margin: '0 .4rem' }}>·</span>}
+          <span style={{ color: 'var(--ink3)' }}>{rotulo}: </span>
+          <span style={{ color: 'var(--ink2)' }}>{valor}</span>
+        </span>
+      ))}
+    </p>
   )
 }
 

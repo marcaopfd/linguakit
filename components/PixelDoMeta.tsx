@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   CHAVE_DO_CONSENTIMENTO,
   devePerguntar,
+  EVENTO_DE_REVISAO,
   lerEstado,
   podeRastrear,
   registrar,
@@ -66,6 +67,14 @@ export function PixelDoMeta() {
     } catch {
       /* armazenamento bloqueado: fica em nao-perguntado e nada carrega */
     }
+  }, [])
+
+  // Quem clicou em "alterar minha escolha" na política. O botão já apagou o
+  // registro; aqui o banner só volta a aparecer.
+  useEffect(() => {
+    const rever = () => setEstado('nao-perguntado')
+    window.addEventListener(EVENTO_DE_REVISAO, rever)
+    return () => window.removeEventListener(EVENTO_DE_REVISAO, rever)
   }, [])
 
   const responder = useCallback((resposta: Resposta) => {

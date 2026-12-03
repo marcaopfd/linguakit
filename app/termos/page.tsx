@@ -47,9 +47,17 @@ export default function TermosPage() {
           IELTS e TOEFL, e este curso não prepara para eles.
         </li>
         <li>
-          <strong>Não tem professor.</strong> Ninguém corrige a sua fala nem
-          responde dúvida individual. É material para estudar sozinho, e é
-          assim que ele é vendido.
+          <strong>Não tem aula ao vivo nem correção de pronúncia.</strong> Não
+          há turma, horário, chamada de vídeo nem ninguém ouvindo você falar
+          para corrigir. É material para estudar sozinho, e é assim que ele é
+          vendido.
+        </li>
+        <li>
+          <strong>Dúvida escrita, isso tem.</strong> Quem assina pode mandar
+          dúvida pelo canal de dúvidas dentro do curso, e ela é respondida à
+          mão — por uma pessoa, sem prazo prometido. As respostas ficam
+          publicadas para todo mundo ler, inclusive para quem não assina e
+          para quem deixou o plano acabar.
         </li>
         <li>
           <strong>Não promete prazo de fluência.</strong> O que a gente promete
@@ -61,9 +69,15 @@ export default function TermosPage() {
       <h2>A sua conta</h2>
       <p>
         A conta é sua e pessoal. A senha e o código de recuperação são a chave
-        dela: guarde os dois, não divida com ninguém, e saiba que quem tem o
-        link <code>/learn/&lt;id&gt;</code> consegue abrir o seu curso — trate
-        esse link como privado.
+        dela: guarde os dois e não divida com ninguém.
+      </p>
+      <p>
+        <strong>Antes de você criar uma senha</strong>, o link{' '}
+        <code>/learn/&lt;id&gt;</code> é a única chave que existe — quem tem o
+        link abre o seu curso. É assim que funciona para quem chegou pelo
+        teste de nível e ainda não definiu senha, e por isso esse link deve
+        ser tratado como privado. <strong>Depois que você cria a senha</strong>,
+        o link sozinho deixa de servir: a partir daí é preciso estar logado.
       </p>
       <p>
         Você pode apagar a sua conta quando quiser: <Contato />. A gente apaga,

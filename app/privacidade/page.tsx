@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { BotaoDeCookies } from '@/components/BotaoDeCookies'
 import { Contato, PaginaLegal } from '@/components/PaginaLegal'
 import { LEGAL } from '@/lib/legal'
 
@@ -49,8 +50,17 @@ export default function PrivacidadePage() {
       <h2>Quem é o responsável</h2>
       <p>
         O site é mantido por <strong>{LEGAL.responsavel}</strong>, pessoa
-        física, de {LEGAL.localidade}. Para qualquer assunto desta política,{' '}
-        <Contato />.
+        física, de {LEGAL.localidade}. Ele é o <strong>controlador</strong> dos
+        seus dados, na definição da LGPD: é quem decide o que é guardado e
+        para quê.
+      </p>
+      <p>
+        Ele é também o <strong>encarregado pelo tratamento de dados pessoais</strong>{' '}
+        (o <em>DPO</em> do art. 41 da LGPD) — o canal para o qual você escreve
+        quando quiser exercer um direito, reclamar de alguma coisa, ou quando
+        a ANPD precisar falar com alguém. A operação é de uma pessoa só, e
+        apontar outro nome para esse papel seria inventar um departamento que
+        não existe. Para falar com ele, <Contato />.
       </p>
 
       <h2>O que a gente guarda, e por quê</h2>
@@ -136,14 +146,17 @@ export default function PrivacidadePage() {
           para os fins dele — por isso pedimos antes.
         </li>
         <li>
-          <strong>Para mudar de ideia</strong>, apague os dados deste site no
-          seu navegador (nas configurações, em "dados de sites" ou "cookies e
-          dados"). O aviso volta a aparecer na visita seguinte e você responde
-          de novo. Se um dia entrar outra ferramenta de medição, perguntamos
-          tudo outra vez: o seu "sim" vale para o que estava escrito quando
-          você o deu.
+          <strong>Para mudar de ideia</strong>, use o botão logo abaixo. Ele
+          apaga a escolha guardada neste navegador e o aviso volta na hora,
+          para você responder de novo — sem mexer em configuração nenhuma e
+          sem derrubar o seu login. Se um dia entrar outra ferramenta de
+          medição, perguntamos tudo outra vez: o seu "sim" vale para o que
+          estava escrito quando você o deu.
         </li>
       </ul>
+      <p>
+        <BotaoDeCookies />
+      </p>
       <p>
         A base legal aqui é o seu consentimento (LGPD, art. 7º, I), que é por
         isso que ele pode ser recusado e revogado sem perder nada do curso.
@@ -206,7 +219,14 @@ export default function PrivacidadePage() {
           de acesso, como qualquer servidor.
         </li>
         <li>
-          <strong>Neon</strong> — é onde o banco de dados mora.
+          <strong>Neon</strong> — é onde o banco de dados mora. O servidor
+          fica em São Paulo.
+        </li>
+        <li>
+          <strong>Resend</strong> — é quem entrega os e-mails que o site
+          manda: o aviso de acesso liberado depois da compra, e os avisos de
+          conta. Recebe o seu e-mail e o texto da mensagem. Enquanto não há
+          e-mail a enviar, ela não recebe nada.
         </li>
         <li>
           <strong>{LEGAL.pagamento.nome}</strong> — processa o pagamento e nos
@@ -225,6 +245,35 @@ export default function PrivacidadePage() {
         As fontes do site são servidas do próprio domínio. Elas vêm do Google
         Fonts, mas são baixadas na hora de publicar o site, não quando você o
         visita — o seu navegador não fala com o Google por causa da tipografia.
+      </p>
+
+      <h2>Para fora do Brasil</h2>
+      <p>
+        Parte dos serviços acima fica fora do país, então os seus dados
+        atravessam a fronteira. A LGPD chama isso de{' '}
+        <strong>transferência internacional</strong> (art. 33) e exige que
+        você saiba disso.
+      </p>
+      <ul>
+        <li>
+          <strong>Fica no Brasil:</strong> o banco de dados (Neon, em São
+          Paulo) — ou seja, a sua conta, o seu progresso e as suas respostas.
+          E a {LEGAL.pagamento.nome}, que é brasileira.
+        </li>
+        <li>
+          <strong>Sai do Brasil:</strong> a hospedagem (Vercel) e os registros
+          técnicos de acesso dela; o envio de e-mail (Resend); e, se você
+          aceitou o cookie de anúncio, os eventos que vão para a Meta. O
+          player do YouTube também é do Google. Todas são empresas dos Estados
+          Unidos.
+        </li>
+      </ul>
+      <p>
+        A transferência acontece porque ela é necessária para executar o
+        contrato que você fez com a gente — o site precisa de um servidor, e a
+        compra precisa de um e-mail de confirmação (LGPD, art. 33, II, "c"). No
+        caso do cookie de anúncio, a base é o seu consentimento (art. 33, VIII),
+        e é por isso que ele pode ser recusado sem perder nada.
       </p>
 
       <h2>Por quanto tempo</h2>
@@ -257,9 +306,16 @@ export default function PrivacidadePage() {
 
       <h2>Crianças</h2>
       <p>
-        O site não é feito para menores de 13 anos e não pede idade. Se você é
-        responsável por uma criança que criou conta aqui, <Contato /> e a gente
-        apaga.
+        A LGPD chama de <strong>criança</strong> quem tem menos de 12 anos
+        (art. 14, seguindo o ECA), e o tratamento dos dados dela exige
+        consentimento específico de um dos pais ou do responsável. O site não
+        é feito para crianças, não pede idade e não tem como verificar a de
+        ninguém.
+      </p>
+      <p>
+        Se você é pai, mãe ou responsável por uma criança que criou conta
+        aqui, <Contato /> e a gente apaga a conta e tudo que está ligado
+        a ela.
       </p>
 
       <h2>Quando isto mudar</h2>

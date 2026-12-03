@@ -19,7 +19,7 @@ import { LIMITE_NOME } from '@/lib/nome'
  * com outro e-mail. Esse botão existe porque a alternativa é a pessoa pagar,
  * não receber nada e não ter a quem recorrer dentro do produto.
  */
-export function TelaDaConta({ studentId, nome, email, curso, plano, estado, valendo, renovaEm, suporte, codigoEm }: {
+export function TelaDaConta({ studentId, nome, email, curso, plano, estado, valendo, renovaEm, suporte, codigoEm, newsletter }: {
   studentId: string
   nome: string
   email: string | null
@@ -32,6 +32,8 @@ export function TelaDaConta({ studentId, nome, email, curso, plano, estado, vale
   suporte: string | null
   /** Quando o código de recuperação em vigor foi gerado. Nulo se não há um. */
   codigoEm: string | null
+  /** Se a pessoa aceitou receber novidades por e-mail. */
+  newsletter: boolean
 }) {
   const emPortugues = curso === 'en'
 
@@ -52,6 +54,10 @@ export function TelaDaConta({ studentId, nome, email, curso, plano, estado, vale
 
       <main style={{ maxWidth: 520, margin: '0 auto', padding: '1.25rem 1rem 3rem' }}>
         <MeuNome studentId={studentId} inicial={nome} emPortugues={emPortugues} />
+
+        {email && (
+          <Newsletter studentId={studentId} inicial={newsletter} emPortugues={emPortugues} />
+        )}
 
         {email
           ? <ContaPronta
@@ -532,6 +538,86 @@ function SenhaERecuperacao({ studentId, codigoEm, emPortugues }: {
  * Fica no topo da Conta de propósito — é a coisa mais simples desta tela, e
  * quem veio aqui para arrumar o próprio nome não deveria ter que procurar.
  */
+/**
+ * A caixinha da newsletter, depois do cadastro.
+ *
+ * A política de privacidade prometia, em letras, que "o consentimento da
+ * newsletter você desmarca quando quiser". Não havia onde: a caixinha
+ * aparecia uma vez, no cadastro, e o `sim` ficava no banco para sempre.
+ *
+ * Salva no clique, sem botão de confirmar, porque desmarcar é a parte que
+ * tem que ser fácil (LGPD, art. 8º, §5º): pedir um segundo clique para
+ * revogar, quando dar o consentimento custou um só, é a assimetria que a lei
+ * proíbe. Se a gravação falhar, a caixinha volta sozinha para onde estava —
+ * mostrar "desmarcado" com o banco dizendo o contrário seria a pior saída
+ * das três.
+ */
+function Newsletter({ studentId, inicial, emPortugues }: {
+  studentId: string
+  inicial: boolean
+  emPortugues: boolean
+}) {
+  const [quer, setQuer] = useState(inicial)
+  const [salvando, setSalvando] = useState(false)
+  const [recado, setRecado] = useState<string | null>(null)
+
+  async function trocar(novo: boolean) {
+    setQuer(novo)
+    setSalvando(true)
+    setRecado(null)
+    try {
+      const res = await fetch('/api/student/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId, newsletter: novo }),
+      })
+      if (!res.ok) throw new Error()
+      setRecado(
+        novo
+          ? (emPortugues ? 'Pronto. Você vai receber as novidades.' : 'Done. You will get the updates.')
+          : (emPortugues ? 'Pronto. Você não recebe mais nada por e-mail além do essencial da sua conta.' : 'Done. No more emails beyond what your account needs.'),
+      )
+    } catch {
+      setQuer(!novo)
+      setRecado(emPortugues ? 'Não deu para salvar agora. Tente de novo.' : 'Could not save. Try again.')
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <section
+      style={{
+        background: 'var(--surface)', border: '1px solid var(--border)',
+        borderRadius: 16, padding: '1rem 1.1rem', marginBottom: '1rem',
+      }}
+    >
+      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '.65rem', cursor: 'pointer' }}>
+        <input
+          type="checkbox"
+          checked={quer}
+          disabled={salvando}
+          onChange={e => void trocar(e.target.checked)}
+          style={{ width: 20, height: 20, marginTop: 1, flexShrink: 0, accentColor: 'var(--ink)', cursor: 'pointer' }}
+        />
+        <span style={{ fontSize: 13.5, color: 'var(--ink2)', lineHeight: 1.55 }}>
+          {emPortugues
+            ? 'Quero receber dicas de estudo e novidades do curso por e-mail.'
+            : 'Send me study tips and course news by email.'}
+        </span>
+      </label>
+      <p style={{ fontSize: 11.5, color: 'var(--ink3)', marginTop: '.55rem', lineHeight: 1.5 }}>
+        {emPortugues
+          ? 'Desmarcar vale na hora. Os avisos da sua conta — acesso liberado, recuperação de senha — continuam, porque sem eles a conta não funciona.'
+          : 'Unchecking takes effect right away. Account emails — access granted, password recovery — keep coming, because the account needs them.'}
+      </p>
+      {recado && (
+        <p role="status" style={{ fontSize: 12, color: 'var(--ink2)', marginTop: '.5rem' }}>{recado}</p>
+      )}
+    </section>
+  )
+}
+
 function MeuNome({ studentId, inicial, emPortugues }: {
   studentId: string
   inicial: string

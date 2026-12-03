@@ -29,7 +29,7 @@ export default async function ContaPage({
     where: { id: studentId },
     select: {
       name: true, email: true, course: true, recoveryCodeAt: true,
-      plan: true, planStatus: true, renewsAt: true,
+      plan: true, planStatus: true, renewsAt: true, newsletter: true,
       testResult: { select: { course: true } },
     },
   }))
@@ -50,6 +50,7 @@ export default async function ContaPage({
          não promete um canal que não existe. */
       suporte={process.env.LINGUAKIT_SUPORTE ?? null}
       codigoEm={student.recoveryCodeAt ? student.recoveryCodeAt.toISOString() : null}
+      newsletter={student.newsletter}
     />
   )
 }

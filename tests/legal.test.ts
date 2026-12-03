@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { dataPorExtenso, LEGAL } from '@/lib/legal'
+import { dataPorExtenso, identificacaoDoFornecedor, LEGAL } from '@/lib/legal'
 
 const raiz = join(__dirname, '..')
 const ler = (p: string) => readFileSync(join(raiz, p), 'utf8')
@@ -71,8 +71,50 @@ describe('as páginas legais', () => {
     // O reembolso caro é o que nasce de expectativa que ninguém desfez.
     const termos = ler('app/termos/page.tsx')
     expect(termos).toContain('Não tem certificado')
-    expect(termos).toContain('Não tem professor')
+    expect(termos).toContain('Não tem aula ao vivo nem correção de pronúncia')
     expect(termos).toContain('Não promete prazo de fluência')
+  })
+
+  it('e também não NEGAM o que o produto faz', () => {
+    /**
+     * ESTE TESTE JÁ EXIGIU A FRASE CONTRÁRIA, e vale contar.
+     *
+     * Os Termos diziam "Não tem professor. Ninguém corrige a sua fala nem
+     * responde dúvida individual" — e este teste segurava essa frase no
+     * lugar. Metade dela era verdade e continua sendo: não há aula ao vivo
+     * nem correção de pronúncia. A outra metade deixou de ser no dia em que
+     * o canal de dúvidas entrou no produto, e é vendido: a landing promete
+     * "a dúvida respondida à mão, por mim", e `/api/duvidas` existe, cobra
+     * plano no POST e deixa o GET aberto.
+     *
+     * Contradição entre a página de vendas e os Termos é sempre perigosa, e
+     * nesta direção é a pior das duas: os Termos são o documento que vale,
+     * então o site vendia uma coisa e se comprometia com outra, por escrito.
+     */
+    const termos = ler('app/termos/page.tsx')
+    expect(termos).not.toMatch(/responde dúvida individual/)
+    expect(termos).toMatch(/dúvida/i)
+
+    // E a promessa que sobrou nos Termos é a que o código cumpre.
+    const rota = ler('app/api/duvidas/route.ts')
+    expect(rota).toContain('podeAbrir')
+    expect(rota).toContain('faz parte do plano completo')
+  })
+
+  it('não dizem que o link do curso abre a conta de quem tem senha', () => {
+    /**
+     * Diziam: "quem tem o link /learn/<id> consegue abrir o seu curso",
+     * sem ressalva. `podeAgirComo` termina em `return !temSenha` — o link
+     * sozinho só serve para quem AINDA NÃO criou senha, que é a credencial
+     * de quem chegou pelo teste de nível.
+     *
+     * Dito sem a ressalva, o texto assustava à toa quem tinha feito tudo
+     * certo, e passava a ideia de que criar senha não adianta.
+     */
+    expect(ler('lib/student-auth.ts')).toContain('return !temSenha')
+    const termos = ler('app/termos/page.tsx')
+    expect(termos).toMatch(/Antes de você criar uma senha/)
+    expect(termos).toMatch(/o link sozinho deixa de servir/)
   })
 
   it('dizem os sete dias do Código de Defesa do Consumidor', () => {
@@ -142,13 +184,123 @@ describe('o que a política de privacidade afirma', () => {
   })
 
   it('nomeia quem processa os dados', () => {
-    for (const terceiro of ['Vercel', 'Neon', 'YouTube']) {
+    for (const terceiro of ['Vercel', 'Neon', 'YouTube', 'Resend']) {
       expect(politica, terceiro).toContain(terceiro)
     }
+
+    /**
+     * A Resend faltava, e não por descuido de escrita: ela entrou no produto
+     * depois da política. Ela recebe o E-MAIL do aluno e o texto da mensagem
+     * toda vez que o webhook de pagamento avisa "seu acesso está pronto" —
+     * é operadora de dado pessoal, e a lista de "com quem a gente divide"
+     * existe exatamente para nomear quem é.
+     *
+     * A regra geral: quem recebe dado de aluno tem que estar na lista. Este
+     * teste pega o caso que já aconteceu; o próximo serviço novo vai
+     * depender de alguém lembrar, e é por isso que ele está escrito aqui.
+     */
+    expect(ler('lib/email.ts')).toContain('api.resend.com')
     // O processador de pagamento vem do lib/legal, para a política e os
     // termos nunca citarem plataformas diferentes.
     expect(politica).toContain('LEGAL.pagamento.nome')
     expect(LEGAL.pagamento.nome).toBeTruthy()
+  })
+})
+
+describe('as exigências da LGPD que estavam faltando', () => {
+  const politica = ler('app/privacidade/page.tsx')
+
+  it('diz que os dados atravessam a fronteira, e quais ficam', () => {
+    /**
+     * LGPD art. 33: transferência internacional precisa de base legal e de
+     * transparência. A política não dizia uma palavra sobre isso, e metade
+     * da infraestrutura é americana.
+     *
+     * A parte boa, que a política passou a dizer porque é verdade e foi
+     * conferida na string de conexão: o banco está em `sa-east-1`, São
+     * Paulo. A conta, o progresso e as respostas do aluno não saem do país.
+     */
+    expect(politica).toContain('transferência internacional')
+    expect(politica).toContain('art. 33')
+    expect(politica).toMatch(/São Paulo/)
+  })
+
+  it('nomeia o encarregado, que é o canal do art. 41', () => {
+    expect(politica).toMatch(/encarregado pelo tratamento de dados pessoais/)
+    expect(politica).toContain('art. 41')
+    expect(politica).toContain('ANPD')
+  })
+
+  it('usa a idade que a lei usa, que é 12 e não 13', () => {
+    // Art. 14 da LGPD, seguindo o ECA: criança é quem tem menos de 12.
+    // Treze é o número da COPPA americana, que não vale aqui — e foi de lá
+    // que ele veio, como vem na metade dos sites brasileiros.
+    expect(politica).toMatch(/menos de 12 anos/)
+    expect(politica).not.toMatch(/menores de 13 anos/)
+  })
+
+  it('revogar o cookie é um botão, e não uma instrução', () => {
+    /**
+     * Art. 8º, §5º: o consentimento pode ser revogado por procedimento
+     * gratuito e FACILITADO. A política mandava a pessoa apagar os dados do
+     * site nas configurações do navegador — o que, de quebra, derruba o
+     * login dela. Dar o "sim" custava um clique; tirar custava um passeio
+     * pelas configurações e a conta junto.
+     */
+    expect(politica).toContain('<BotaoDeCookies />')
+    expect(politica).not.toMatch(/apague os dados deste site no/)
+
+    const botao = ler('components/BotaoDeCookies.tsx')
+    expect(botao).toContain('localStorage.removeItem(CHAVE_DO_CONSENTIMENTO)')
+    expect(botao).toContain('new Event(EVENTO_DE_REVISAO)')
+
+    // E o banner escuta: sem isto o botão apaga e nada acontece na tela.
+    expect(ler('components/PixelDoMeta.tsx')).toContain('addEventListener(EVENTO_DE_REVISAO')
+  })
+
+  it('a newsletter se desmarca de verdade, como a política promete', () => {
+    /**
+     * A política dizia "o consentimento da newsletter você desmarca quando
+     * quiser". A caixinha existia só no cadastro; depois dele não havia tela
+     * nem rota. A promessa estava escrita na página que serve de prova de
+     * que a obrigação era conhecida.
+     */
+    expect(politica).toMatch(/newsletter você desmarca quando quiser/)
+
+    const rota = ler('app/api/student/newsletter/route.ts')
+    expect(rota).toContain('podeAgirComo')
+    // Desmarcar apaga a data: um `newsletterAt` de consentimento revogado
+    // não prova nada.
+    expect(rota).toContain('newsletterAt: newsletter ? new Date() : null')
+
+    const tela = ler('app/learn/[studentId]/conta/view.tsx')
+    expect(tela).toContain("fetch('/api/student/newsletter'")
+    expect(tela).toContain('<Newsletter studentId={studentId}')
+  })
+
+  it('a identificação do fornecedor existe, e sai do ambiente', () => {
+    /**
+     * Decreto 7.962/2013, art. 2º, I e II: nome, CPF/CNPJ e endereço em
+     * local de destaque. Vêm do ambiente porque são dados pessoais do
+     * responsável e este repositório é lido por mais gente que o site.
+     *
+     * Enquanto as variáveis não existirem, a linha vem curta — e isso é uma
+     * PENDÊNCIA, não um estado final. Este teste guarda o mecanismo; quem
+     * preenche o valor é o Marcos.
+     */
+    const legal = ler('lib/legal.ts')
+    expect(legal).toContain('process.env.LINGUAKIT_DOCUMENTO')
+    expect(legal).toContain('process.env.LINGUAKIT_ENDERECO')
+    expect(ler('components/PaginaLegal.tsx')).toContain('<IdentificacaoDoFornecedor />')
+  })
+
+  it('e nunca mostra um documento inventado', () => {
+    // Sem a variável, a linha some. CNPJ de mentira numa página legal é
+    // outro problema, e bem maior do que a ausência.
+    delete process.env.LINGUAKIT_DOCUMENTO
+    const linhas = identificacaoDoFornecedor()
+    expect(linhas.some(l => l.rotulo === 'CPF/CNPJ')).toBe(false)
+    expect(linhas[0]).toEqual({ rotulo: 'Responsável', valor: LEGAL.responsavel })
   })
 })
 
