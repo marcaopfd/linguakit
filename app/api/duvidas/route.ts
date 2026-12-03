@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
 import { LIMITE_PERGUNTA, limparPergunta, recadoDoProblema } from '@/lib/duvidas'
+import { podeAbrir } from '@/lib/plano'
 import { callerKey, tooManyAccounts, noteAccountCreated } from '@/lib/rate-limit'
 import { podeAgirComo, sessaoDoAluno } from '@/lib/student-auth'
 
@@ -15,6 +16,13 @@ import { podeAgirComo, sessaoDoAluno } from '@/lib/student-auth'
  *
  * Nada do que entra aqui fica público: `published` nasce falso e só sai disso
  * pela mão do professor, em PATCH.
+ *
+ * E mandar dúvida NOVA é do plano. É a única coisa do produto que custa tempo
+ * humano por aluno, uma a uma: de graça para quem aparecer, ou vira fila que
+ * ninguém responde, ou vira resposta automática — e a tela promete, com todas
+ * as letras, que quem responde é uma pessoa. Ler o que já foi respondido
+ * continua aberto no GET, inclusive para quem deixou o plano acabar: ele
+ * pagou por aquela resposta.
  */
 
 /** Dúvidas por aparelho por hora. Reusa o balde do cadastro, que é o mesmo
@@ -35,7 +43,10 @@ export async function POST(req: NextRequest) {
 
     const aluno = await withDb(() => prisma.student.findUnique({
       where: { id: studentId },
-      select: { password: true, sessionVersion: true },
+      select: {
+        password: true, sessionVersion: true,
+        plan: true, planStatus: true, renewsAt: true,
+      },
     }))
     if (!aluno) return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
     if (!podeAgirComo({
@@ -45,6 +56,16 @@ export async function POST(req: NextRequest) {
       geracaoAtual: aluno.sessionVersion,
     })) {
       return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
+    }
+
+    // Quem é primeiro, plano depois — a mesma ordem do Kit de bolso. Ao
+    // contrário, o 402 contaria a quem tem o link de alguém se aquela pessoa
+    // assina.
+    if (!podeAbrir(aluno, { tipo: 'duvida' })) {
+      return NextResponse.json(
+        { error: 'Responder dúvida à mão faz parte do plano completo.' },
+        { status: 402 },
+      )
     }
 
     const chave = callerKey(req, ESCOPO)

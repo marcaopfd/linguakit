@@ -96,7 +96,7 @@ export function TelaDePlanos({ studentId, nome, email, plano, estado, valendo, r
           <p style={{ fontSize: 14.5, color: 'rgba(242,244,233,.7)', lineHeight: 1.55, marginTop: '.55rem' }}>
             {estado === 'paused'
               ? 'Sua assinatura está pausada. Retome e tudo volta de onde parou.'
-              : 'O curso do A1 ao C2 continua de graça. O plano abre as trilhas de viagem e de mudança, as conversas, o kit de bolso e as quarenta músicas.'}
+              : 'O curso do A1 ao C2 continua de graça. O plano abre as trilhas de viagem e de mudança, as conversas, o kit de bolso, as quarenta músicas — e a dúvida respondida à mão, por mim.'}
           </p>
         </div>
       </header>

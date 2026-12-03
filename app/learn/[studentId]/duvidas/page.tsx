@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { prisma, withDb } from '@/lib/db'
+import { motivoDoBloqueio, venceuEm } from '@/lib/plano'
 import { MinhasDuvidas } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
 
@@ -9,6 +10,11 @@ import { precisaEntrarNaConta } from '@/lib/student-guard'
  * O aluno vê as dele, respondidas ou não. A publicação na página aberta é
  * decisão do professor, e a tela diz isso em vez de deixar a pessoa
  * descobrir que a dúvida dela virou página.
+ *
+ * MANDAR dúvida nova é do plano; LER as que já foram respondidas, não. Por
+ * isso esta página abre para todo mundo e troca apenas o formulário pelo
+ * convite: quem assinou, perguntou e deixou o plano acabar continua lendo o
+ * que pagou para receber — e tirar isso seria cobrar duas vezes.
  */
 export default async function DuvidasDoAlunoPage({
   params,
@@ -25,9 +31,11 @@ export default async function DuvidasDoAlunoPage({
 
   const aluno = await withDb(() => prisma.student.findUnique({
     where: { id: studentId },
-    select: { name: true },
+    select: { name: true, plan: true, planStatus: true, renewsAt: true },
   }))
   if (!aluno) notFound()
+
+  const bloqueio = motivoDoBloqueio(aluno, { tipo: 'duvida' })
 
   const duvidas = await withDb(() => prisma.question.findMany({
     where: { studentId },
@@ -40,6 +48,8 @@ export default async function DuvidasDoAlunoPage({
     <MinhasDuvidas
       studentId={studentId}
       nome={aluno.name}
+      bloqueio={bloqueio}
+      venceuEm={venceuEm(aluno)?.toISOString() ?? null}
       iniciais={duvidas.map(d => ({
         id: d.id,
         texto: d.text,

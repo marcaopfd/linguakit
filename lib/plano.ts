@@ -8,7 +8,8 @@
  * O princípio da divisão: o que já estava construído e pago continua de graça
  * — o teste de nível, as 50 unidades do curso Geral, a palavra do dia, a
  * revisão. O que se cobra é o que ninguém mais tem: as trilhas escritas para
- * quem vai viajar ou morar fora, as conversas, o kit de bolso e as músicas.
+ * quem vai viajar ou morar fora, as conversas, o kit de bolso, as músicas — e
+ * a dúvida respondida à mão.
  *
  * O primeiro módulo de cada trilha fica aberto de propósito. Vender uma trilha
  * que a pessoa nunca abriu é vender uma promessa; depois do módulo 1 ela já
@@ -35,6 +36,20 @@ export type Recurso =
   /** Uma música da seção de Músicas. A primeira de cada família é aberta. */
   | { tipo: 'musica'; livre: boolean }
   /** O curso A1–C2, a palavra do dia, a revisão e o teste. */
+  /**
+   * Mandar uma dúvida nova.
+   *
+   * É a única coisa do produto que custa o MEU tempo por aluno, uma a uma, e
+   * não dá para servir de graça para quantas pessoas aparecerem: ou vira fila
+   * que ninguém responde, ou vira resposta automática — e a tela promete, com
+   * todas as letras, que quem responde é uma pessoa. Promessa que não cabe na
+   * conta é promessa que vai ser quebrada.
+   *
+   * LER a resposta de uma dúvida já mandada não passa por aqui, de propósito:
+   * quem assinou, perguntou e depois deixou o plano acabar pagou por aquela
+   * resposta. Tirá-la seria cobrar duas vezes pela mesma coisa.
+   */
+  | { tipo: 'duvida' }
   | { tipo: 'curso-geral' }
   | { tipo: 'palavra-do-dia' }
   | { tipo: 'revisao' }
@@ -80,6 +95,7 @@ export function podeAbrir(aluno: AlunoComPlano, recurso: Recurso, agora: Date = 
 
     case 'simulacao':
     case 'kit-de-bolso':
+    case 'duvida':
       return assinaturaValendo(aluno, agora)
   }
 }
