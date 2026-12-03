@@ -189,14 +189,44 @@ describe('the front door', () => {
 })
 
 describe('what the scan found', () => {
-  it('keeps the course PDFs behind a teacher or a real student', () => {
-    // They used to answer anyone who guessed the URL, which is the whole
-    // curriculum given away to someone who never made an account.
-    for (const course of ['pt', 'en']) {
-      const route = read(`app/api/pdf/${course}/[mod]/[unit]/route.ts`)
-      expect(stripComments(route), course).toMatch(/mayReadCourse\(req\)/)
+  it('keeps the course PDFs behind a teacher or the student they belong to', () => {
+    /**
+     * Eles respondiam a quem adivinhasse a URL — o currículo inteiro dado a
+     * quem nunca fez conta. O primeiro conserto exigiu `?s=<id>` e conferiu
+     * que o id EXISTIA, e isso era quase nada: um id de aluno, qualquer um,
+     * inclusive colado de um print, abria as cem unidades dos dois cursos.
+     *
+     * Agora vale a régua do resto do portal — para quem tem senha, o link não
+     * basta — e o professor passa por ser professor.
+     */
+    for (const route of [
+      'app/api/pdf/pt/[mod]/[unit]/route.ts',
+      'app/api/pdf/en/[mod]/[unit]/route.ts',
+      'app/api/pdf/trilha/[trilha]/route.ts',
+    ]) {
+      expect(stripComments(read(route)), route).toMatch(/negarSeNaoPuderLerOCurso\(req\)/)
     }
-    expect(stripComments(read('lib/auth.ts'))).toMatch(/export async function mayReadCourse/)
+
+    // A checagem fraca não pode voltar a existir em lugar nenhum.
+    expect(stripComments(read('lib/auth.ts'))).not.toMatch(/mayReadCourse/)
+
+    const guarda = stripComments(read('lib/student-guard.ts'))
+    expect(guarda).toMatch(/export async function negarSeNaoPuderLerOCurso/)
+    expect(guarda).toContain('if (await isTeacher(req)) return null')
+  })
+
+  it('o kit de bolso pergunta QUEM antes de perguntar o PLANO', () => {
+    /**
+     * A ordem invertida fazia duas coisas ruins. Com o id de alguém na mão, o
+     * 402 contava se aquela pessoa assina — dado de cliente entregue a quem só
+     * adivinhou uma URL. E o PROFESSOR, que não manda `?s=`, recebia "faz
+     * parte do plano completo" ao tentar baixar o próprio produto.
+     */
+    const rota = stripComments(read('app/api/pdf/trilha/[trilha]/route.ts'))
+    expect(rota.indexOf('negarSeNaoPuderLerOCurso'))
+      .toBeLessThan(rota.indexOf('podeAbrir('))
+    expect(rota.indexOf('negarSeNaoPuderLerOCurso'))
+      .toBeLessThan(rota.indexOf('402'))
   })
 
   it('never hands the raw internal error back to the caller', () => {

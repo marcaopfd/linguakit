@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
+import { isTeacher } from '@/lib/auth'
 import { prisma, withDb } from '@/lib/db'
 import { STUDENT_COOKIE, podeAgirComo, sessaoDoAluno, sessaoDoToken } from '@/lib/student-auth'
 
@@ -107,4 +108,35 @@ export async function precisaEntrarNaConta(studentId: string): Promise<boolean> 
     temSenha: aluno.password !== null,
     geracaoAtual: aluno.sessionVersion,
   })
+}
+
+/**
+ * Quem pode baixar material do curso em PDF.
+ *
+ * O QUE ERA: `mayReadCourse`, em lib/auth.ts, que perguntava se o id vindo em
+ * `?s=` EXISTIA. Só isso. Então um id de aluno — qualquer um, inclusive o do
+ * próprio curioso, inclusive um colado de um print — abria as cem unidades em
+ * PDF dos dois cursos. A régua certa já estava escrita ao lado, em
+ * `podeAgirComo`: para quem tem senha, o link não basta.
+ *
+ * O PROFESSOR PASSA PRIMEIRO, e por isso esta função existe em vez de uma
+ * chamada direta a `negarSeNaoForOAluno`: ele precisa abrir o material de
+ * qualquer aluno — e, no caso do Kit de bolso, sem aluno nenhum. Antes, como
+ * a rota do kit cobrava plano antes de olhar quem era, o professor nunca
+ * conseguia baixar o próprio produto.
+ *
+ * Devolve a resposta de recusa, ou `null` para seguir — o formato de
+ * `requireTeacher` e de `negarSeNaoForOAluno`.
+ */
+export async function negarSeNaoPuderLerOCurso(
+  req: NextRequest,
+): Promise<NextResponse | null> {
+  if (await isTeacher(req)) return null
+
+  const studentId = new URL(req.url).searchParams.get('s')
+  // 401 e não 403: aqui ninguém se identificou, então o certo é "entre", e não
+  // "você não pode".
+  if (!studentId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  return negarSeNaoForOAluno(req, studentId)
 }

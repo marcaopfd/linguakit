@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { mayReadCourse } from '@/lib/auth'
+import { negarSeNaoPuderLerOCurso } from '@/lib/student-guard'
 import { renderToStream, DocumentProps } from '@react-pdf/renderer'
 import { createElement, JSXElementConstructor, ReactElement } from 'react'
 import { MODULES } from '@/lib/curriculum'
@@ -11,9 +11,11 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ mod: string; unit: string }> },
 ) {
-  if (!(await mayReadCourse(req))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  // Antes bastava o id em `?s=` EXISTIR, o que abria as cem unidades dos dois
+  // cursos para quem tivesse o id de qualquer aluno. Agora vale a mesma régua
+  // do resto do portal: para quem tem senha, o link não basta.
+  const negado = await negarSeNaoPuderLerOCurso(req)
+  if (negado) return negado
 
   const { mod: modId, unit: unitIndexStr } = await params
   const unitIndex = parseInt(unitIndexStr)

@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { renderToStream, DocumentProps } from '@react-pdf/renderer'
 import { createElement, JSXElementConstructor, ReactElement } from 'react'
-import { mayReadCourse } from '@/lib/auth'
 import { prisma, withDb } from '@/lib/db'
 import { podeAbrir } from '@/lib/plano'
-import { negarSeNaoForOAluno } from '@/lib/student-guard'
+import { negarSeNaoPuderLerOCurso } from '@/lib/student-guard'
 import { KitDeBolsoPDF } from '@/lib/pdf-kit'
 import { trilhaPorId } from '@/lib/trilhas'
 import { frasesDoKit } from '@/lib/trilhas/kit'
@@ -16,28 +15,39 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ trilha: string }> },
 ) {
-  if (!(await mayReadCourse(req))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
-  // Quem pediu. `mayReadCourse` já conferiu que este aluno existe.
-  const studentId = new URL(req.url).searchParams.get('s')
-  const student = studentId
-    ? await withDb(() => prisma.student.findUnique({
-        where: { id: studentId },
-        select: { plan: true, planStatus: true, renewsAt: true },
-      }))
-    : null
-
-  if (!student || !podeAbrir(student, { tipo: 'kit-de-bolso' })) {
-    return NextResponse.json({ error: 'O kit faz parte do plano completo' }, { status: 402 })
-  }
-
-  // O plano conferido acima é o do id que veio na URL — não o de quem está
-  // pedindo. Sem a linha abaixo, qualquer um com o link de um assinante
-  // baixava o kit pago usando a assinatura alheia como senha.
-  const negado = await negarSeNaoForOAluno(req, studentId as string)
+  /**
+   * A ORDEM AQUI É A CORREÇÃO.
+   *
+   * Estava: confere o plano do id que veio na URL (402), e só DEPOIS confere
+   * se quem pede é aquele aluno (403). Dois estragos:
+   *
+   *   1. Virava um detector de assinante. Com o id de alguém na mão — e ele
+   *      circula em print e em grupo — a resposta contava o que a pessoa
+   *      paga: 402 em quem não assina, outra coisa em quem assina. Dado de
+   *      cliente entregue a quem só adivinhou uma URL.
+   *
+   *   2. O PROFESSOR nunca baixava o kit. Ele não manda `?s=`, então o aluno
+   *      saía nulo e a rota respondia 402 — "faz parte do plano completo" —
+   *      para quem escreveu o produto.
+   *
+   * Agora: quem é primeiro, plano depois.
+   */
+  const negado = await negarSeNaoPuderLerOCurso(req)
   if (negado) return negado
+
+  const studentId = new URL(req.url).searchParams.get('s')
+
+  // Sem `?s=` só chega quem é professor: `negarSeNaoPuderLerOCurso` devolveu
+  // 401 para todo o resto. E o professor não tem plano a conferir.
+  if (studentId) {
+    const student = await withDb(() => prisma.student.findUnique({
+      where: { id: studentId },
+      select: { plan: true, planStatus: true, renewsAt: true },
+    }))
+    if (!student || !podeAbrir(student, { tipo: 'kit-de-bolso' })) {
+      return NextResponse.json({ error: 'O kit faz parte do plano completo' }, { status: 402 })
+    }
+  }
 
   const { trilha: trilhaId } = await params
   const trilha = trilhaPorId(trilhaId)

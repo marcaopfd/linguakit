@@ -70,15 +70,24 @@ export function LessonPageView({ unit, mod, unitIndex, moduleBase, pdfBase, prog
           {mod.label} · {t.unit} {unitIndex + 1}/{mod.unitCount}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
-          <a
-            // The learner's id rides along so the route can tell a student
-            // from a stranger; a teacher is recognised by their session.
-            href={`${pdfBase}/${modId}/${unitIndex}${studentId ? `?s=${studentId}` : ''}`}
-            download
-            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 12, color: 'var(--ink3)', textDecoration: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '.4rem .7rem', background: 'var(--paper)' }}
-          >
-            ↓ PDF
-          </a>
+          {/*
+            Só para quem tem conta. Nas páginas públicas de lição não existe
+            `studentId`, e o botão aparecia levando a um 401 em JSON — botão
+            que não funciona é pior do que botão que não existe, porque a
+            pessoa acha que o produto está quebrado.
+
+            O id do aluno vai na URL para a rota distinguir aluno de
+            estranho; o professor é reconhecido pela sessão dele.
+          */}
+          {studentId && (
+            <a
+              href={`${pdfBase}/${modId}/${unitIndex}?s=${studentId}`}
+              download
+              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 12, color: 'var(--ink3)', textDecoration: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '.4rem .7rem', background: 'var(--paper)' }}
+            >
+              ↓ PDF
+            </a>
+          )}
           <span style={{ fontSize: 12, color: 'var(--ink3)' }}>{step + 1}/{steps.length}</span>
         </div>
       </div>

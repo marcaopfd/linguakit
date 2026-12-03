@@ -23,8 +23,8 @@ import { NextRequest, NextResponse } from 'next/server'
  * constante.
  *
  * WEB CRYPTO, E NÃO `node:crypto`, porque o `proxy.ts` roda no edge e não
- * tem o módulo de node. É a mesma razão de `mayReadCourse` importar o Prisma
- * lá dentro em vez de no topo.
+ * tem o módulo de node. É a mesma razão pela qual este arquivo não importa o
+ * Prisma no topo em lugar nenhum.
  *
  * EFEITO COLATERAL DO DEPLOY: todo cookie antigo deixa de valer, porque não
  * tem assinatura. Quem estava logado no painel entra de novo, uma vez.
@@ -115,36 +115,12 @@ export async function requireTeacher(req: NextRequest): Promise<NextResponse | n
 }
 
 /**
- * Whether this request may read course material.
- *
- * The unit PDFs used to be open to anyone who guessed the URL, which is the
- * whole curriculum — a hundred units across both courses — given away to
- * someone who never made an account. A learner reaches them from inside a
- * lesson, so their id comes along in the query; a teacher has the session.
- */
-export async function mayReadCourse(req: NextRequest): Promise<boolean> {
-  if (await isTeacher(req)) return true
-
-  const studentId = new URL(req.url).searchParams.get('s')
-  if (!studentId) return false
-
-  // Imported here so the module stays usable from the edge proxy, which must
-  // not pull in Prisma.
-  const { prisma, withDb } = await import('./db')
-  const student = await withDb(() => prisma.student.findUnique({
-    where: { id: studentId },
-    select: { id: true },
-  }))
-  return Boolean(student)
-}
-
-/**
  * O mesmo portão, para um Server Component.
  *
  * Por que existe, se o `proxy.ts` já barra /painel e /students: a doc do
  * próprio Next diz que o proxy é checagem OTIMISTA, e que cada rota sensível
- * confere por conta — está citado em `mayReadCourse`, logo acima. As rotas
- * de API já conferem com `requireTeacher`; as PÁGINAS não conferiam nenhuma,
+ * confere por conta — está citado em `isTeacher`, logo acima. As rotas de API
+ * já conferem com `requireTeacher`; as PÁGINAS não conferiam nenhuma,
  * e dependiam inteiramente de o `matcher` do proxy continuar casando. Um
  * ajuste no matcher, uma rota nova fora da lista de prefixos, ou um rewrite
  * que não passe pelo proxy, e as telas do painel — com o nome, o e-mail e o

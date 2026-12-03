@@ -73,10 +73,19 @@ describe('o portão do aluno', () => {
       const codigo = semComentarios(readFileSync(caminho, 'utf-8'))
       // Recebe um studentId de FORA (corpo ou query)? Então age em nome de
       // alguém, e precisa conferir se pode.
+      // `?s=<id>` conta igual: é o mesmo id com nome curto, e é assim que os
+      // PDFs do curso o recebem.
       const recebeId = /studentId.*=.*(req\.json|searchParams)|(req\.json|searchParams)[\s\S]{0,200}studentId/.test(codigo)
+        || /searchParams\.get\('s'\)/.test(codigo)
       if (!recebeId) continue
 
-      if (!codigo.includes('negarSeNaoForOAluno') && !codigo.includes('podeAgirComo') && !codigo.includes('requireTeacher')) {
+      const PORTOES = [
+        'negarSeNaoForOAluno',
+        'negarSeNaoPuderLerOCurso',
+        'podeAgirComo',
+        'requireTeacher',
+      ]
+      if (!PORTOES.some(portao => codigo.includes(portao))) {
         faltando.push(nome)
       }
     }
