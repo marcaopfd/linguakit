@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { prisma, withDb } from '@/lib/db'
+import { type AvisoDaKiwify, chaveDaEntrega, idDoProduto, produtosAceitos } from '@/lib/kiwify'
 import { normaliseEmail } from '@/lib/student-auth'
 import { enviar } from '@/lib/email'
 import { acessoLiberado } from '@/lib/emails/acesso-liberado'
@@ -105,18 +107,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Assinatura inválida' }, { status: 401 })
   }
 
-  let aviso: {
-    order_id?: string
-    order_status?: string
-    webhook_event_type?: string
-    subscription_id?: string
-    // A documentação omite o objeto do comprador dos exemplos de webhook, e na
-    // API de vendas ele é `customer`, minúsculo. Aceitar as duas grafias custa
-    // uma linha; errar a grafia devolve "compra sem e-mail" para quem pagou.
-    Customer?: { email?: string }
-    customer?: { email?: string }
-    Subscription?: { plan?: { frequency?: string }; next_payment?: string }
-  }
+  let aviso: AvisoDaKiwify
   try {
     aviso = JSON.parse(corpo)
   } catch {
@@ -129,6 +120,16 @@ export async function POST(req: NextRequest) {
     // Evento que não nos diz respeito. 200 de propósito: devolver erro faz a
     // Kiwify reenviar para sempre uma coisa que nunca vamos querer.
     return NextResponse.json({ ok: true, ignorado: evento })
+  }
+
+  // De qual produto veio. Ver `produtosAceitos` para por que isto nunca barra
+  // uma venda por causa de um palpite.
+  const produto = idDoProduto(aviso)
+  const aceitos = produtosAceitos()
+  if (aceitos.length && produto && !aceitos.includes(produto)) {
+    // 200: é venda de outro produto dele, não é erro nosso, e 500 faria a
+    // Kiwify reenviar para sempre uma coisa que nunca vamos querer.
+    return NextResponse.json({ ok: true, ignorado: 'outro produto' })
   }
 
   const email = normaliseEmail(aviso.Customer?.email ?? aviso.customer?.email ?? '')
@@ -176,14 +177,31 @@ export async function POST(req: NextRequest) {
       : { planStatus: regra.estado }
 
   try {
-    // Quem é o dono, se já houver um.
+    /**
+     * Quem é o dono, se já houver um. Pelo e-mail, e se não achar, pelo id da
+     * assinatura.
+     *
+     * O segundo caminho faltava, e o furo era silencioso: `billingRef` é
+     * gravado na primeira cobrança e é único, mas nunca era LIDO. Então quem
+     * trocasse o e-mail da conta depois de assinar — mudou de provedor, usou o
+     * do trabalho para comprar — deixava de ser encontrado na renovação
+     * seguinte. A pessoa continuaria pagando e o acesso venceria, porque o
+     * aviso da renovação cairia como "sem dono".
+     *
+     * `name` e `plan` entram por causa do e-mail de acesso liberado: o
+     * primeiro para chamar a pessoa pelo nome, o segundo para só mandar quando
+     * o acesso é NOVO — ver abaixo.
+     */
+    const campos = { id: true, name: true, plan: true } as const
     const dono = await withDb(() => prisma.student.findFirst({
       where: { email },
-      // `name` e `plan` entram por causa do e-mail de acesso liberado: o
-      // primeiro para chamar a pessoa pelo nome, o segundo para só mandar
-      // quando o acesso é NOVO — ver abaixo.
-      select: { id: true, name: true, plan: true },
-    }))
+      select: campos,
+    })) ?? (aviso.subscription_id
+      ? await withDb(() => prisma.student.findFirst({
+          where: { billingRef: aviso.subscription_id },
+          select: campos,
+        }))
+      : null)
 
     // O AVISO PRIMEIRO, antes de tentar aplicar.
     //
@@ -197,18 +215,61 @@ export async function POST(req: NextRequest) {
     // Gravado o aviso, o dinheiro está registrado mesmo que aplicá-lo falhe, e
     // "já paguei e não liberou" (lib/pagamento.ts) encontra e aplica depois,
     // porque ele procura exatamente os avisos com appliedAt nulo.
-    const guardado = await withDb(() => prisma.paymentNotice.create({
-      data: {
-        email,
-        plan: plano,
-        status: regra.estado,
-        renewsAt: valeAte,
-        billingRef: aviso.subscription_id ?? null,
-        event: evento,
-        studentId: dono?.id ?? null,
-        appliedAt: null,
-      },
-    }))
+    let guardado
+    try {
+      guardado = await withDb(() => prisma.paymentNotice.create({
+        data: {
+          email,
+          plan: plano,
+          status: regra.estado,
+          renewsAt: valeAte,
+          billingRef: aviso.subscription_id ?? null,
+          event: evento,
+          orderId: aviso.order_id ?? null,
+          deliveryKey: chaveDaEntrega(aviso, evento),
+          // Gravado como vier, inclusive nulo: é a medição que diz o nome do
+          // campo. Ver `produtosAceitos`.
+          productId: produto,
+          studentId: dono?.id ?? null,
+          appliedAt: null,
+        },
+      }))
+    } catch (err) {
+      /**
+       * ENTREGA REPETIDA.
+       *
+       * P2002 na chave única de `deliveryKey`: este mesmo evento, deste mesmo
+       * pedido, já foi recebido. A doc da Kiwify diz que isso acontece —
+       * reenvio automático de 1 a 10 minutos, reenvio manual no painel, e
+       * nenhuma proteção contra repetição na assinatura.
+       *
+       * NÃO basta responder 200 e parar, e descobri isso escrevendo o 500 de
+       * baixo: as duas mudanças se anulariam. Se uma revogação que falha pede
+       * reenvio, e o reenvio é engolido aqui como duplicado, o reembolso nunca
+       * seria aplicado — e o estado final seria PIOR do que antes, porque
+       * agora haveria uma linha dizendo que o aviso chegou.
+       *
+       * Então o caminho certo é olhar o aviso que já existe:
+       *
+       *   - já aplicado (`appliedAt` preenchido) → 200 e nada mais. É o que
+       *     protege contra o caso perigoso: um `order_approved` reentregue
+       *     DEPOIS de um reembolso devolveria acesso a quem recebeu o dinheiro
+       *     de volta;
+       *   - ainda pendente → aplica agora. O dinheiro foi registrado e a
+       *     aplicação falhou na primeira vez; reenvio existe exatamente para
+       *     isso.
+       */
+      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err
+
+      const anterior = await withDb(() => prisma.paymentNotice.findUnique({
+        where: { deliveryKey: chaveDaEntrega(aviso, evento) ?? '' },
+        select: { id: true, appliedAt: true },
+      }))
+      if (!anterior || anterior.appliedAt || !dono) {
+        return NextResponse.json({ ok: true, duplicado: true })
+      }
+      guardado = anterior
+    }
 
     // Sem dono não é erro: é alguém que comprou antes de criar a conta, ou que
     // pagou com outro e-mail. O aviso fica guardado esperando.
@@ -250,8 +311,25 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({ ok: true, aplicado: true })
     } catch {
-      // 200, e não 500: o aviso está guardado, então reenviar só criaria
-      // avisos repetidos. Fica pendente para a Conta aplicar.
+      /**
+       * FALHOU AO APLICAR. E a resposta certa depende de para que lado o
+       * aviso ia — o que não era o caso antes, e era um buraco de dinheiro.
+       *
+       * REVOGAÇÃO (reembolso, chargeback, cancelamento) → 500, para a Kiwify
+       * reenviar. Antes era 200 em todo caso, com o raciocínio de que o aviso
+       * fica pendente e "já paguei e não liberou" aplica depois. Esse
+       * raciocínio vale para quem GANHA acesso: a pessoa está esperando, e ela
+       * mesma aperta o botão. Para quem PERDE, não vale nada — ninguém volta
+       * ao site para pedir que o próprio acesso seja cortado. O aviso ficaria
+       * pendente para sempre e o reembolsado estudaria de graça, com um 200
+       * nosso dizendo que estava tudo certo.
+       *
+       * CONCESSÃO → 200, como antes: o dinheiro está registrado, a pessoa
+       * recupera o acesso sozinha na Conta, e reenviar bateria no mesmo erro.
+       */
+      if (regra.estado !== 'active') {
+        return NextResponse.json({ error: 'Não foi possível revogar' }, { status: 500 })
+      }
       return NextResponse.json({ ok: true, aplicado: false, pendente: true })
     }
   } catch {

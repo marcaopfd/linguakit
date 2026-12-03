@@ -94,14 +94,31 @@ describe('o encontro entre o pagamento e a conta', () => {
   it('nasce pendente, para o conserto depois conseguir achá-lo', () => {
     // lib/pagamento.ts procura avisos com appliedAt nulo. Gravar já aplicado
     // antes de aplicar de fato esconderia o aviso de quem iria consertá-lo.
+    // Pela chave de fechamento do `data:`, e não por uma janela de N
+    // caracteres: a janela de 500 quebrou quando o `create` ganhou orderId,
+    // deliveryKey e productId, sem nada de errado no código.
     const bloco = webhook.slice(webhook.indexOf('prisma.paymentNotice.create'))
-    expect(bloco.slice(0, 500)).toContain('appliedAt: null')
+    expect(bloco.slice(0, bloco.indexOf('},\n      }))'))).toContain('appliedAt: null')
   })
 
-  it('devolve 2xx quando o aviso está guardado mas não deu para aplicar', () => {
-    // 500 aqui faria a Kiwify reenviar e criar avisos repetidos de uma coisa
-    // que já está registrada.
+  it('devolve 2xx quando CONCEDER falha, porque o aviso já está guardado', () => {
+    // 500 aqui faria a Kiwify reenviar e bater no mesmo erro. O dinheiro está
+    // registrado, e a pessoa recupera o acesso sozinha em "já paguei e não
+    // liberou" — ela está esperando por isso.
     expect(webhook).toContain('pendente: true')
+  })
+
+  it('devolve 500 quando REVOGAR falha, porque ninguém vem consertar', () => {
+    /**
+     * A assimetria é o ponto, e antes ela não existia: era 200 nos dois casos.
+     * O raciocínio do 200 — "fica pendente e alguém aplica depois" — vale para
+     * quem GANHA acesso, que está esperando e aperta o botão. Para quem PERDE
+     * não vale nada: ninguém volta ao site para pedir que o próprio acesso
+     * seja cortado. O aviso ficava pendente para sempre e o reembolsado
+     * estudava de graça, com um 200 nosso dizendo que estava tudo certo.
+     */
+    expect(webhook).toContain("if (regra.estado !== 'active')")
+    expect(webhook).toContain("{ error: 'Não foi possível revogar' }, { status: 500 }")
   })
 
   it('procura o pagamento à espera quando a conta nasce', () => {

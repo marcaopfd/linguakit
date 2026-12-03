@@ -188,6 +188,40 @@ model PaymentNotice {
   billingRef String?
   /// O evento como a Kiwify o nomeia, para quando algo não bater.
   event      String
+
+  /// O id do PEDIDO na Kiwify. Cada cobrança de uma assinatura — a primeira
+  /// e cada renovação — tem o seu, então ele é o que distingue uma cobrança
+  /// da seguinte dentro da mesma assinatura.
+  orderId    String?
+
+  /// A chave desta ENTREGA: `<pedido ou assinatura>:<evento>`.
+  ///
+  /// A doc da Kiwify diz, com estas palavras, que o mesmo evento PODE chegar
+  /// mais de uma vez — entrega falha é reenviada "algumas vezes" com
+  /// intervalos de 1 a 10 minutos, há reenvio manual no painel, e a
+  /// assinatura não tem carimbo de tempo nem id de entrega, então ela não
+  /// protege contra repetição. A recomendação da própria doc é deduplicar por
+  /// `order_id + webhook_event_type`, e por `subscription_id + evento` nos
+  /// eventos que não têm pedido (período de teste).
+  ///
+  /// Único: é o banco que recusa a segunda gravação, e não um `if` que
+  /// perderia a corrida entre duas entregas simultâneas.
+  ///
+  /// Nulo quando o aviso não traz nenhum dos dois ids. O Postgres considera
+  /// nulos distintos entre si, então esses continuam entrando — é o caso
+  /// estranho, e barrá-lo perderia dinheiro registrado.
+  deliveryKey String? @unique
+
+  /// O id do produto, como vier — se vier.
+  ///
+  /// A documentação da Kiwify NÃO documenta campo de produto nenhum: os
+  /// exemplos de payload dizem explicitamente que omitem o objeto `Product`,
+  /// e nenhuma das páginas mostra as chaves dele. Então esta coluna existe
+  /// para MEDIR em vez de adivinhar: o webhook procura o id nos caminhos
+  /// plausíveis e grava o que achou. Na primeira venda de verdade, ou isto
+  /// vem preenchido — e aí sabemos o nome do campo — ou vem nulo, e aí a
+  /// resposta também é essa. Ver KIWIFY_PRODUCT_IDS em docs/kiwify.md.
+  productId  String?
   /// O aluno que este aviso encontrou. Nulo enquanto ninguém o reclamou.
   studentId  String?
   /// Quando foi aplicado. Nulo = esperando a conta aparecer.

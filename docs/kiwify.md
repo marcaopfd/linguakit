@@ -184,9 +184,55 @@ Settings → Environment Variables, ambiente **Production**:
 | `KIWIFY_LINK_MENSAL` | link de checkout da oferta mensal |
 | `KIWIFY_LINK_ANUAL` | link de checkout da oferta anual |
 | `LINGUAKIT_SUPORTE` | o e-mail de suporte, quando o domínio existir |
+| `KIWIFY_PRODUCT_IDS` | **deixe sem criar por enquanto** — ver o item 7b |
 
 **Variável nova não entra em deploy que já existe.** Depois de salvar, precisa
 de um redeploy.
+
+---
+
+## 7b. `KIWIFY_PRODUCT_IDS` — e por que ela está vazia de propósito
+
+**O problema.** O webhook nunca perguntou de qual produto veio a compra. Hoje
+isso é inofensivo, porque só existe um produto nessa conta da Kiwify. No dia em
+que você vender qualquer outra coisa por ela — um ebook, uma mentoria, um
+segundo curso —, quem comprar aquilo ganha o LinguaKit de brinde. E ninguém
+percebe, porque do lado de cá parece uma venda normal.
+
+**Por que não está resolvido.** A documentação da Kiwify não documenta campo de
+produto nenhum. Os exemplos de payload dizem, com essas palavras, que omitem o
+objeto `Product`, e nenhuma das páginas de webhook mostra as chaves dele. Eu
+poderia ter escrito a conferência por chute, e o chute tem dois destinos, os
+dois ruins: não fazer nada, ou **barrar venda de verdade** — o aviso de alguém
+que pagou seria ignorado, e a pessoa ficaria sem acesso.
+
+**O que está no ar em vez disso.** A regra foi escrita para nunca barrar
+dinheiro por causa de um palpite meu:
+
+| Situação | O que acontece |
+|---|---|
+| Variável não existe (hoje) | passa — é o comportamento de sempre |
+| Id achado e na lista | passa |
+| Id achado e fora da lista | ignora, com 200 |
+| Id não achado no aviso | passa, e grava `null` na coluna |
+
+E o webhook agora **mede**: toda compra grava em `PaymentNotice.productId` o
+que ele achou. A primeira venda de verdade responde a pergunta sozinha — ou a
+coluna vem preenchida, e aí o nome do campo está provado, ou vem nula, e a
+resposta também é essa.
+
+**Como fechar isso quando você quiser.** No painel da Kiwify, em **Testar
+Webhook** → **Ver logs**, copie o payload de um `compra_aprovada` e me mande.
+Se ele tiver o id do produto, eu acerto a leitura e você cria a variável com os
+ids que liberam o curso, separados por vírgula:
+
+```text
+abc123,def456
+```
+
+Até lá, a proteção que existe é a assinatura HMAC — que já garante que o aviso
+vem da Kiwify, e não de um estranho. O risco aberto é só um produto **seu**
+liberando outro produto **seu**.
 
 ---
 
@@ -220,6 +266,7 @@ obrigação legal como bônus é o tipo de coisa que o comprador atento percebe.
 - [ ] Webhook criado, com o mesmo token da Vercel
 - [ ] Redeploy feito depois de salvar as variáveis
 - [ ] "Testar Webhook" disparado e o log conferido
+- [ ] O payload do log mandado para mim, para fechar o item 7b
 - [ ] Quais formas de pagamento a Kiwify realmente oferece para assinatura
       (ver a nota abaixo)
 
