@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 import { renderToBuffer } from '@react-pdf/renderer'
 import { inflateSync } from 'zlib'
 import { describe, expect, it } from 'vitest'
@@ -9,7 +9,7 @@ import { EN_MODULES } from '@/lib/curriculum-en'
 import { MODULES } from '@/lib/curriculum'
 import { UnitPDF } from '@/lib/pdf-template'
 import { KitDeBolsoPDF } from '@/lib/pdf-kit'
-import { paraPdf } from '@/lib/pdf-texto'
+import { paraPdf, T } from '@/lib/pdf-texto'
 import { TRILHAS } from '@/lib/trilhas'
 import type { Frase, Trilha } from '@/lib/trilhas/tipos'
 import { frasesDoKit, TAMANHO_DO_KIT } from '@/lib/trilhas/kit'
@@ -37,6 +37,17 @@ function textoDoPdf(buf: Buffer): string {
   return runs.join('\n')
 }
 
+/**
+ * O MESMO texto, mas emendado sem separador nenhum.
+ *
+ * Cada pedaço de um `<T>` vira um desenho seu no fluxo do PDF, e é entre um
+ * desenho e o outro que o espaço se perde. `textoDoPdf` põe `\n` entre eles
+ * e por isso não enxerga a emenda; aqui a linha sai como o olho a lê.
+ */
+function corridoDoPdf(buf: Buffer): string {
+  return textoDoPdf(buf).replace(/\n/g, '')
+}
+
 describe('a peneira de texto', () => {
   it('troca o que tem equivalente e apaga o que não tem', () => {
     expect(paraPdf('Eu + sou → Eu sou professor')).toBe('Eu + sou -> Eu sou professor')
@@ -61,6 +72,45 @@ describe('a peneira de texto', () => {
     for (const s of ['a🎯b', 'a👋b', 'a🇧🇷b', 'a👨‍👩‍👧b']) {
       expect([...paraPdf(s)].every(c => c.charCodeAt(0) < 256), s).toBe(true)
     }
+  })
+
+  it('não come o espaço nem a quebra das bordas', () => {
+    /*
+     * A peneira roda UMA VEZ POR PEDAÇO de texto, e pedaço nenhum sabe o que
+     * vem antes ou depois dele: `<T>{p.errado} {m.wrong}</T>` tem TRÊS
+     * filhos, e o do meio é um espaço sozinho. Um `.trim()` no fim da
+     * função o apagava inteiro, e o papel saiu "Errado:I have 30 years.".
+     */
+    expect(paraPdf(' ')).toBe(' ')
+    expect(paraPdf('\n')).toBe('\n')
+    expect(paraPdf(' · ')).toBe(' · ')
+    expect(paraPdf('Errado: ')).toBe('Errado: ')
+    expect(paraPdf(' frases para consultar')).toBe(' frases para consultar')
+    // E o buraco do emoji continua fechado, que é o motivo de a limpeza
+    // existir: ela só mexe no espaço que ficou órfão do que saiu.
+    expect(paraPdf('Olá 👋 tudo bem')).toBe('Olá tudo bem')
+    expect(paraPdf('Olá 👋, tudo bem')).toBe('Olá, tudo bem')
+  })
+
+  it('peneira também o que `render` devolve', () => {
+    /*
+     * `render` existe porque o número da página só é conhecido na hora de
+     * desenhar. O que ele devolve ia direto para o papel sem passar pela
+     * peneira: o rodapé saiu "LinguaKit  A1 · Hello & Goodbye", com dois
+     * espaços onde o travessão tinha sido.
+     */
+    const com = T({ render: () => 'LinguaKit — A1 (p. 1 de 2)' }) as ReactElement<{
+      render: (d: never) => unknown
+    }>
+    expect(com.props.render(undefined as never)).toBe('LinguaKit - A1 (p. 1 de 2)')
+
+    /*
+     * E a chave NÃO PODE EXISTIR quando não há `render`: o layout decide o
+     * que é nó dinâmico com `'render' in node.props`, e um
+     * `render={undefined}` fazia TODO `<T>` do documento virar nó dinâmico.
+     */
+    const sem = T({ children: 'x' }) as ReactElement<object>
+    expect('render' in sem.props).toBe(false)
   })
 
   it('nenhum texto do modelo escapa da peneira', () => {
@@ -107,6 +157,27 @@ describe('a unidade em papel', () => {
     expect(paraPdf(unit.grammar.structure)).toContain('->')
     // E a estrutura chega INTEIRA, com o ponto médio que o conteúdo usa.
     if (unit.grammar.structure.includes('·')) expect(papel).toContain('·')
+  }, 60000)
+
+  it('não cola uma palavra na outra onde o texto tem mais de um pedaço', async () => {
+    /*
+     * Três lugares do modelo montam uma linha com vários pedaços de texto, e
+     * é na emenda que o espaço se perdia — sem erro nenhum, só no papel.
+     * O fluxo do PDF mostrava a prova: entre o desenho de "Errado:" e o da
+     * frase vinha `1 0 0 1 32.004 0 cm`, a largura exata de "Errado:" em
+     * Helvetica-Bold 9 e nada mais.
+     */
+    const mod = EN_MODULES[0]
+    const papel = corridoDoPdf(await renderToBuffer(createElement(UnitPDF, {
+      mod, unit: mod.units[0], unitIndex: 0, course: 'en',
+    }) as never))
+
+    const erro = mod.units[0].commonMistakes![0]
+    expect(papel).toContain(`Errado: ${paraPdf(erro.wrong)}`)
+    expect(papel).toContain(`Certo: ${paraPdf(erro.correct)}`)
+    expect(papel).toContain(`${mod.label} · ${mod.name} · Unidade 1 de ${mod.units.length}`)
+    // O rodapé vem de `render`, e o travessão dele sumia no papel.
+    expect(papel).toContain(`LinguaKit - ${mod.label} · ${mod.units[0].title} (p. 1 de`)
   }, 60000)
 
   it('fala com o aluno no idioma dele, nos dois cursos', async () => {
@@ -181,6 +252,27 @@ describe('o kit de bolso em papel', () => {
       expect(papel, f.en).toContain(paraPdf(f.en).slice(0, 24))
     }
     expect(papel).not.toMatch(/[Ā-￿]/)
+  }, 60000)
+
+  it('a capa diz a promessa numa linha e a conta na outra', async () => {
+    /*
+     * A capa é `{promessa}{'\n'}{total} frases para…`: três pedaços, e os
+     * dois primeiros eram apagados pela peneira. A promessa grudava no
+     * número e o número na palavra: "…no mercado.50frases para consultar".
+     */
+    const grupos = frasesDoKit(trilha)
+    const total = grupos.reduce((n, g) => n + g.frases.length, 0)
+    const papel = corridoDoPdf(await renderToBuffer(createElement(KitDeBolsoPDF, {
+      trilha: trilha.nome, promessa: trilha.promessa, grupos,
+    }) as never))
+
+    expect(papel).toContain(`${total} frases para consultar sem internet`)
+    /*
+     * A quebra em si NÃO DÁ para medir aqui: ela sai como um desenho vazio e
+     * um salto de linha no fluxo, e o texto corrido não a enxerga — "…no
+     * mercado.50 frases" continua emendado nesta leitura mesmo com a capa
+     * certa. Quem guarda a quebra é `paraPdf('\n')`, na peneira acima.
+     */
   }, 60000)
 
   it('completa o limite mesmo quando a trilha repete frases', () => {
