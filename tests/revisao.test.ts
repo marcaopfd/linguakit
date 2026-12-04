@@ -186,3 +186,38 @@ describe('o que vai para a fila de revisão', () => {
       .toContain('t.reviewNoQuestion')
   })
 })
+
+describe('a tela de revisão quando não há nada a revisar agora', () => {
+  const sem = (src: string) => src
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+
+  const view = sem(readFileSync(
+    join(__dirname, '..', 'app/learn/[studentId]/revisar/view.tsx'), 'utf8'))
+  const page = sem(readFileSync(
+    join(__dirname, '..', 'app/learn/[studentId]/revisar/page.tsx'), 'utf8'))
+
+  it('não diz "concluída" para quem não revisou nada', () => {
+    /*
+     * Havia uma tela vazia só, "Revisão concluída", e ela parabenizava por
+     * um trabalho que ninguém fez. Desde que o teste de nivelamento semeia
+     * a fila (app/api/results), essa passou a ser a PRIMEIRA coisa que todo
+     * aluno novo lê nesta aba — com dez itens esperando a vez.
+     */
+    expect(view).toMatch(/const revisou = items\.length > 0/)
+    expect(view).toMatch(/revisou \? t\.reviewDone : t\.reviewNothingDue/)
+  })
+
+  it('separa "a fila está vazia" de "ainda não venceu"', () => {
+    // São coisas diferentes e levam a ações diferentes: uma se resolve
+    // estudando, a outra esperando.
+    expect(view).toMatch(/total > 0 \? t\.reviewWaiting\(total\) : t\.reviewNothingDueHint/)
+  })
+
+  it('a página manda o tamanho da fila, não só o que venceu', () => {
+    // Sem o total a tela não tem como distinguir os dois casos acima.
+    expect(page).toMatch(/reviewItem\.count\(\{ where: \{ studentId \} \}\)/)
+    expect(page).toMatch(/total=\{total\}/)
+  })
+})

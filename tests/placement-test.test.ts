@@ -3,7 +3,8 @@ import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   NIVEIS, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  ACERTOS_MINIMOS, NOME_DO_NIVEL, calculateResult, lerRespostas, opcoesNaTela, revisar,
+  ACERTOS_MINIMOS, NOME_DO_NIVEL, ONDE_SE_ENSINA, calculateResult, lerRespostas,
+  ERROS_PARA_REVISAR, errosParaRevisar, ondeSeEnsina, opcoesNaTela, respondidas, revisar,
   type Nivel, type Secao,
 } from '@/lib/placement-test'
 import { MODULES } from '@/lib/curriculum'
@@ -464,10 +465,56 @@ describe('a tela do teste', () => {
     expect(pagina).not.toMatch(/const SECTIONS_(PT|EN) = \[/)
   })
 
-  it('pinta o nível pelo nível da questão, não pelo da seção', () => {
+  /** O código sem comentário nenhum: eles falam de nível o tempo todo. */
+  const corpoDaPagina = pagina
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+
+  it('não diz o nível da questão enquanto a prova está acontecendo', () => {
+    /*
+     * Quem lê "C2" antes de ler a pergunta já decidiu que não sabe, e chuta
+     * ou pula; quem lê "A1" e trava sai humilhado por uma questão que o
+     * teste pôs ali para começar fácil. Nos dois casos o selo mede a
+     * confiança da pessoa, não a língua dela.
+     *
+     * A tela da prova é o trecho até a tela de resultado. `q` é a questão
+     * sendo respondida — na revisão o item se chama `item`.
+     */
+    const prova = corpoDaPagina.slice(0, corpoDaPagina.indexOf("screen === 'result'"))
+    expect(prova).not.toMatch(/\{q\.level\}/)
+    expect(prova).not.toMatch(/q\.level\.toLowerCase\(\)/)
+  })
+
+  it('pinta o nível pelo nível da questão, não pelo da seção, na revisão', () => {
     // Uma questão de C2 numa seção pintada de A1 aparecia como se fosse A1.
-    expect(pagina).toContain('var(--lvl-${q.level.toLowerCase()}-bg)')
+    // Na revisão o selo existe e serve: lá ele explica o erro, não o antecipa.
+    expect(corpoDaPagina).toContain('var(--lvl-${item.level.toLowerCase()}-bg)')
+    expect(corpoDaPagina).toMatch(/\{item\.level\}/)
     expect(pagina).not.toMatch(/background: sec\.color/)
+  })
+
+  it('avisa antes de avançar deixando questão em branco', () => {
+    /*
+     * Pular uma seção inteira sem perceber e descobrir no resultado que
+     * cinco questões contaram como erro é o tipo de coisa que faz a pessoa
+     * achar que o teste está errado. O aviso não prende ninguém: o segundo
+     * toque passa.
+     */
+    expect(corpoDaPagina).toMatch(/emBrancoAqui > 0 && !avisado/)
+    expect(corpoDaPagina).toMatch(/setAvisado\(true\)/)
+    // E tem de haver saída: sem isto o aviso vira uma parede.
+    expect(corpoDaPagina).toMatch(/Continuar mesmo assim/)
+    expect(corpoDaPagina).toMatch(/Carry on anyway/)
+  })
+
+  it('manda o aluno para a unidade que ensina o que ele errou', () => {
+    // "O curso ensina isto em: Making Plans" e ponto final deixava o
+    // trabalho chato para quem acabou de errar: achar a unidade sozinho.
+    expect(corpoDaPagina).toMatch(/ondeSeEnsina\(course, item\.ensina\)/)
+    expect(corpoDaPagina).toMatch(/\/learn\/\$\{studentId\}\/lesson\//)
+    // Sem conta gravada continua sendo texto: /learn/null/... é pior que nada.
+    expect(corpoDaPagina).toMatch(/studentId && ondeSeEnsina/)
   })
 
   it('não crava o total de questões na contagem', () => {
@@ -559,5 +606,169 @@ describe('o nível sai da contagem de acertos', () => {
     // conhecimento que ninguém demonstrou.
     const porChute = TOTAL_DE_QUESTOES * 0.25
     expect(ACERTOS_MINIMOS.A2).toBeGreaterThan(porChute * 1.5)
+  })
+})
+
+describe('o endereço da unidade que ensina cada item', () => {
+  /**
+   * ONDE_SE_ENSINA é escrito a mão porque a tela do teste roda no navegador
+   * e os currículos somam ~835 KB. O preço de escrever a mão é envelhecer,
+   * e é isto que cobra o preço: cada linha é conferida contra o currículo
+   * de verdade.
+   */
+  it('aponta para uma unidade que existe e que tem aquele título', () => {
+    for (const [curso, modulos] of [['pt', MODULES], ['en', EN_MODULES]] as const) {
+      for (const [titulo, onde] of Object.entries(ONDE_SE_ENSINA[curso])) {
+        const mod = modulos.find(m => m.id === onde.mod)
+        expect(mod, `${curso}: módulo "${onde.mod}" não existe`).toBeTruthy()
+        const unidade = mod!.units[onde.unit]
+        expect(unidade, `${curso}: ${onde.mod}/${onde.unit} não existe`).toBeTruthy()
+        expect(unidade.title, `${curso}: ${onde.mod}/${onde.unit}`).toBe(titulo)
+      }
+    }
+  })
+
+  it('cobre toda unidade que alguma questão cita', () => {
+    // Uma questão cujo `ensina` não está no mapa perde o link e some da fila
+    // de revisão — calada, porque o texto continua aparecendo igual.
+    for (const [curso, secoes] of [['pt', SECTIONS_PT], ['en', SECTIONS_EN]] as const) {
+      const faltam = [...new Set(secoes.flatMap(s => s.questions.map(q => q.ensina)))]
+        .filter(t => !ondeSeEnsina(curso, t))
+      expect(faltam, `${curso}: sem endereço: ${faltam.join(', ')}`).toEqual([])
+    }
+  })
+
+  it('não guarda endereço de unidade que nenhuma questão cita', () => {
+    for (const [curso, secoes] of [['pt', SECTIONS_PT], ['en', SECTIONS_EN]] as const) {
+      const citados = new Set(secoes.flatMap(s => s.questions.map(q => q.ensina)))
+      const sobrando = Object.keys(ONDE_SE_ENSINA[curso]).filter(t => !citados.has(t))
+      expect(sobrando, `${curso}: sobrando: ${sobrando.join(', ')}`).toEqual([])
+    }
+  })
+
+  it('não confunde os dois cursos', () => {
+    // "Idiomatic Portuguese" não existe no currículo de inglês, e mandar o
+    // aluno de inglês para lá daria 404 — ou, pior, para a unidade errada.
+    expect(ondeSeEnsina('en', 'Idiomatic Portuguese')).toBeNull()
+    expect(ondeSeEnsina('pt', 'Idiomatic English')).toBeNull()
+  })
+})
+
+describe('os erros do teste viram fila de revisão', () => {
+  /**
+   * Antes disto a prova media e ia embora: a pessoa lia o gabarito uma vez e
+   * entrava num curso que não sabia nada do que ela tinha acabado de errar.
+   */
+
+  /** Responde tudo errado, de propósito. */
+  const tudoErrado = (secoes: readonly Secao[]) =>
+    Object.fromEntries(secoes.map(s => [
+      s.id,
+      s.questions.map(q => (q.ans === 0 ? 1 : 0)),
+    ]))
+
+  /** Deixa tudo em branco. */
+  const tudoEmBranco = (secoes: readonly Secao[]) =>
+    Object.fromEntries(secoes.map(s => [s.id, s.questions.map(() => null)]))
+
+  it('não enfileira nada de quem acertou tudo', () => {
+    const gabarito = Object.fromEntries(
+      SECTIONS_EN.map(s => [s.id, s.questions.map(q => q.ans)]))
+    expect(errosParaRevisar(gabarito, SECTIONS_EN, 'en')).toEqual([])
+  })
+
+  it('para em dez, mesmo errando as trinta', () => {
+    // A fila é o que a pessoa vê como "seus erros". Abrir a conta com trinta
+    // cartões pendentes é a maneira mais rápida de ela nunca abrir a fila.
+    const fila = errosParaRevisar(tudoErrado(SECTIONS_EN), SECTIONS_EN, 'en')
+    expect(fila).toHaveLength(ERROS_PARA_REVISAR)
+    expect(ERROS_PARA_REVISAR).toBeLessThan(TOTAL_DE_QUESTOES)
+  })
+
+  it('começa pelos mais básicos, não pela ordem da prova', () => {
+    /*
+     * Um aluno de B1 que errou um item de A2 tem um buraco EMBAIXO do que
+     * ele já estuda, e é esse que vale tapar antes. Na ordem da prova as
+     * dez vagas iriam para a seção de vocabulário inteira, A1 a C2, e as
+     * outras quatro seções não entrariam.
+     */
+    const fila = errosParaRevisar(tudoErrado(SECTIONS_PT), SECTIONS_PT, 'pt')
+    const niveis = fila.map(e => e.itemKey.split(':')[2])
+    expect(niveis.slice(0, 5)).toEqual(['A1', 'A1', 'A1', 'A1', 'A1'])
+    expect(niveis.slice(5)).toEqual(['A2', 'A2', 'A2', 'A2', 'A2'])
+    // E as cinco seções aparecem, em vez de uma só.
+    expect(new Set(fila.map(e => e.itemKey.split(':')[1])).size).toBe(SECTIONS_PT.length)
+  })
+
+  it('conta questão em branco como erro, que é como a nota conta', () => {
+    expect(errosParaRevisar(tudoEmBranco(SECTIONS_EN), SECTIONS_EN, 'en'))
+      .toHaveLength(ERROS_PARA_REVISAR)
+  })
+
+  it('aponta para uma unidade de verdade, no currículo do curso certo', () => {
+    for (const [curso, secoes, modulos] of CURSOS) {
+      const fila = errosParaRevisar(tudoErrado(secoes), secoes, curso as 'en' | 'pt')
+      for (const e of fila) {
+        const mod = modulos.find(m => m.id === e.moduleId)
+        expect(mod, `${curso}: ${e.moduleId}`).toBeTruthy()
+        expect(mod!.units[e.unitIndex], `${curso}: ${e.moduleId}/${e.unitIndex}`).toBeTruthy()
+      }
+    }
+  })
+
+  it('dá a cada erro uma chave própria, que não colide com a de um exercício', () => {
+    // (aluno, módulo, unidade, chave) é único no banco: chave repetida faz
+    // o segundo erro sumir calado, e chave sem prefixo poderia esbarrar na
+    // de um exercício da mesma unidade.
+    const fila = errosParaRevisar(tudoErrado(SECTIONS_EN), SECTIONS_EN, 'en')
+    expect(new Set(fila.map(e => e.itemKey)).size).toBe(fila.length)
+    for (const e of fila) expect(e.itemKey.startsWith('nivelamento:')).toBe(true)
+  })
+
+  it('rotula o cartão na língua que o aluno lê', () => {
+    // O rótulo vai cru para a tela da revisão: quem estuda inglês é
+    // brasileiro e lê em português, e vice-versa.
+    expect(errosParaRevisar(tudoErrado(SECTIONS_EN), SECTIONS_EN, 'en')[0].exerciseType)
+      .toBe('Teste de nivelamento')
+    expect(errosParaRevisar(tudoErrado(SECTIONS_PT), SECTIONS_PT, 'pt')[0].exerciseType)
+      .toBe('Placement test')
+  })
+
+  it('leva a pergunta e a resposta certa, que é o que o cartão mostra', () => {
+    const fila = errosParaRevisar(tudoErrado(SECTIONS_EN), SECTIONS_EN, 'en')
+    for (const e of fila) {
+      expect(e.question.length, e.itemKey).toBeGreaterThan(0)
+      expect(e.expected.length, e.itemKey).toBeGreaterThan(0)
+      expect(e.question.length).toBeLessThanOrEqual(500)
+      expect(e.expected.length).toBeLessThanOrEqual(500)
+    }
+  })
+})
+
+describe('o contador de respondidas', () => {
+  it('conta resposta, não seção visitada', () => {
+    /*
+     * A conta vivia na tela e dava a seção já passada por inteira, como se
+     * avançar valesse responder: quem deixava a primeira seção com uma
+     * resposta só via 1/30 virar 6/30 ao avançar, e a barra andar um quinto
+     * sem que nada tivesse sido respondido. Era justamente o número que o
+     * aviso de questões em branco existe para mostrar.
+     */
+    const quase = Object.fromEntries(SECTIONS_EN.map((s, si) => [
+      s.id,
+      s.questions.map((q, qi) => (si === 0 && qi === 0 ? q.ans : null)),
+    ]))
+    expect(respondidas(quase, SECTIONS_EN)).toBe(1)
+  })
+
+  it('chega ao total quando tudo foi respondido', () => {
+    const tudo = Object.fromEntries(SECTIONS_EN.map(s => [s.id, s.questions.map(q => q.ans)]))
+    expect(respondidas(tudo, SECTIONS_EN)).toBe(TOTAL_DE_QUESTOES)
+  })
+
+  it('aguenta uma seção que não está no mapa de respostas', () => {
+    // A tela monta o mapa a partir das seções, mas um estado guardado de
+    // antes de uma seção nova existir chegaria sem a chave dela.
+    expect(respondidas({}, SECTIONS_EN)).toBe(0)
   })
 })

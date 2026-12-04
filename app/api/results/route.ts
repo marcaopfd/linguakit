@@ -4,8 +4,9 @@ import { callerKey, noteAccountCreated, tooManyAccounts } from '@/lib/rate-limit
 import { requireTeacher } from '@/lib/auth'
 import { normalizar } from '@/lib/origem'
 import {
-  NOME_DO_NIVEL, SECTIONS_EN, SECTIONS_PT, calculateResult, lerRespostas,
+  NOME_DO_NIVEL, SECTIONS_EN, SECTIONS_PT, calculateResult, errosParaRevisar, lerRespostas,
 } from '@/lib/placement-test'
+import { firstSchedule } from '@/lib/review'
 
 export async function GET(req: NextRequest) {
   const denied = await requireTeacher(req)
@@ -134,9 +135,52 @@ export async function POST(req: NextRequest) {
       include: { testResult: true },
     }))
 
+    await semearRevisao(student.id, course, answers, sections)
+
     noteAccountCreated(key)
     return NextResponse.json({ ok: true, studentId: student.id })
   } catch (err) {
     return NextResponse.json({ error: 'Could not save result' }, { status: 500 })
+  }
+}
+
+/**
+ * O teste não acaba na nota: os erros dele viram o plano de revisão.
+ *
+ * Até aqui a prova media e ia embora. A pessoa via "B1, 18 de 30", lia o
+ * gabarito uma vez e entrava num curso que não sabia nada do que ela tinha
+ * acabado de errar — enquanto a fila de revisão, que já existe e já funciona,
+ * começava vazia e só se enchia depois de muitas unidades feitas.
+ *
+ * Quais erros e em que ordem é decisão de `errosParaRevisar`, que é pura e
+ * tem teste. Aqui ficam as duas que dependem do banco:
+ *
+ * VENCEM AMANHÃ, não agora — a mesma caixa 1 de quando se erra numa lição
+ * (lib/review.ts). A tela de resultado acabou de mostrar a resposta certa,
+ * então revisar hoje mediria memória de cinco minutos. O plano do primeiro
+ * dia é o gabarito na tela; o da fila começa no segundo.
+ *
+ * SE DER ERRO AQUI, O CADASTRO NÃO CAI. O aluno já está criado neste ponto, e
+ * deixar a exceção subir devolveria 500 para quem acabou de responder trinta
+ * questões — a tela ofereceria "tentar de novo" e o segundo POST criaria um
+ * SEGUNDO aluno. Fila vazia é perda pequena; resultado perdido, não.
+ */
+async function semearRevisao(
+  studentId: string,
+  course: 'en' | 'pt',
+  answers: Record<string, (number | null)[]>,
+  sections: typeof SECTIONS_EN,
+): Promise<void> {
+  try {
+    const erros = errosParaRevisar(answers, sections, course)
+    if (erros.length === 0) return
+
+    const { box, dueAt } = firstSchedule()
+    await withDb(() => prisma.reviewItem.createMany({
+      data: erros.map(e => ({ ...e, studentId, box, dueAt })),
+      skipDuplicates: true,
+    }))
+  } catch {
+    /* Ver o parágrafo acima: o resultado do aluno vale mais que a fila. */
   }
 }

@@ -24,7 +24,14 @@ export type DueItem = {
  * functions (reviewDue, reviewProgress...), and functions cannot cross the
  * server/client boundary. Resolving here keeps the props serialisable.
  */
-export function ReviewView({ studentId, items, lang, comNav }: { studentId: string; items: DueItem[]; lang: string; comNav: boolean }) {
+export function ReviewView({ studentId, items, total, lang, comNav }: {
+  studentId: string
+  items: DueItem[]
+  /** Tudo que está na fila, vencido ou não. Ver o comentário em `vazio`. */
+  total: number
+  lang: string
+  comNav: boolean
+}) {
   const t = uiStrings(lang)
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
@@ -32,6 +39,8 @@ export function ReviewView({ studentId, items, lang, comNav }: { studentId: stri
 
   const item = items[index]
   const finished = index >= items.length
+  /** Concluiu de verdade: havia o que revisar e a pessoa foi até o fim. */
+  const revisou = items.length > 0
 
   async function answer(correct: boolean) {
     if (saving || !item) return
@@ -67,9 +76,25 @@ export function ReviewView({ studentId, items, lang, comNav }: { studentId: stri
       <div style={{ padding: '1.5rem', maxWidth: 560, margin: '0 auto' }}>
         {finished ? (
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: '2rem 1.5rem', textAlign: 'center' }}>
-            <div style={{ fontSize: 36, marginBottom: '.75rem' }}>✅</div>
-            <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 19, fontWeight: 700, marginBottom: '.4rem' }}>{t.reviewDone}</div>
-            <div style={{ fontSize: 13, color: 'var(--ink3)', lineHeight: 1.55, marginBottom: '1.25rem' }}>{t.reviewDoneHint}</div>
+            {/*
+              * TRÊS TELAS VAZIAS DIFERENTES, PORQUE SÃO TRÊS COISAS.
+              *
+              * Havia uma só, "Revisão concluída", e ela mentia duas vezes:
+              * para quem chegou com a fila vazia e para quem tem dez itens
+              * esperando a vez. Desde que o teste de nivelamento semeia a
+              * fila, a segunda é a primeira coisa que todo aluno novo lê
+              * aqui — parabéns por um trabalho que ele não fez.
+              *
+              * `revisou` é o único caso de concluir de verdade: havia o que
+              * revisar nesta sessão e a pessoa chegou ao fim.
+              */}
+            <div style={{ fontSize: 36, marginBottom: '.75rem' }}>{revisou ? '✅' : '🔁'}</div>
+            <div style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 19, fontWeight: 700, marginBottom: '.4rem' }}>
+              {revisou ? t.reviewDone : t.reviewNothingDue}
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--ink3)', lineHeight: 1.55, marginBottom: '1.25rem' }}>
+              {revisou ? t.reviewDoneHint : total > 0 ? t.reviewWaiting(total) : t.reviewNothingDueHint}
+            </div>
             <Link href={`/learn/${studentId}`} style={{ display: 'inline-block', background: 'var(--panel)', color: 'var(--on-panel)', padding: '.75rem 1.5rem', borderRadius: 10, textDecoration: 'none', fontWeight: 600, fontSize: 14 }}>
               {t.backToCourse}
             </Link>

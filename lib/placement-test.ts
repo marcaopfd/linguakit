@@ -484,3 +484,152 @@ export function revisar(
   })
   return out
 }
+
+/**
+ * Onde, dentro do curso, cada unidade citada em `ensina` mora.
+ *
+ * O `ensina` de cada questão é um TÍTULO, e título não é endereço: para
+ * mandar a pessoa para a unidade é preciso saber o módulo e a posição dela
+ * dentro do módulo. Daí este mapa.
+ *
+ * ─── POR QUE NÃO SAIR DIRETO DO CURRÍCULO ────────────────────────────────
+ *
+ * Porque quem precisa disto é a tela do teste, que roda no navegador, e os
+ * currículos somam ~835 KB de JSON. Importá-los de um componente de cliente
+ * mandaria os dois cursos inteiros para o celular de quem quer ver um link —
+ * é a mesma razão por que lib/curriculum-index.ts existe.
+ *
+ * Então o mapa é escrito, e não derivado. O preço disso é poder envelhecer,
+ * e é por isso que tests/placement-test.test.ts confere CADA linha contra o
+ * currículo de verdade: se uma unidade mudar de lugar, for renomeada ou sair
+ * do curso, a build quebra aqui em vez de entregar um link para o nada.
+ */
+export const ONDE_SE_ENSINA: Record<'pt' | 'en', Record<string, { mod: string; unit: number }>> = {
+  pt: {
+    'Advanced Reading Comprehension': { mod: 'b2', unit: 6 },
+    'Advanced Subjunctive': { mod: 'b2', unit: 0 },
+    'Argumentation & Debate': { mod: 'b2', unit: 2 },
+    'At the Restaurant': { mod: 'a2', unit: 7 },
+    'Discourse & Connectors': { mod: 'b1', unit: 6 },
+    'Expressing Probability & Uncertainty': { mod: 'b1', unit: 5 },
+    'Food & Eating': { mod: 'a1', unit: 5 },
+    'Getting Around': { mod: 'a1', unit: 6 },
+    'Giving Advice & Expressing Obligation': { mod: 'b1', unit: 4 },
+    'Hello & Goodbye': { mod: 'a1', unit: 0 },
+    'Humour, Irony & Cultural Nuance': { mod: 'c1', unit: 3 },
+    'Idiomatic Portuguese': { mod: 'c1', unit: 0 },
+    'Making Plans': { mod: 'a2', unit: 1 },
+    'Native-Level Precision': { mod: 'c2', unit: 0 },
+    'Nuanced Vocabulary & Register': { mod: 'b2', unit: 1 },
+    'Shopping & Money': { mod: 'a1', unit: 7 },
+    'Sociolinguistics & Language Variation': { mod: 'c2', unit: 1 },
+    'Talking About the Past': { mod: 'a2', unit: 0 },
+    'The Subjunctive Mood': { mod: 'b1', unit: 0 },
+    'Writing at C1': { mod: 'c1', unit: 2 },
+  },
+  en: {
+    'Academic Writing': { mod: 'c1', unit: 2 },
+    'Advanced Conditionals': { mod: 'b2', unit: 0 },
+    'Advanced Listening': { mod: 'c1', unit: 1 },
+    'Advanced Reading': { mod: 'b2', unit: 6 },
+    'Advice & Obligation': { mod: 'b1', unit: 4 },
+    'Argumentation & Debate': { mod: 'b2', unit: 2 },
+    'At the Restaurant': { mod: 'a2', unit: 7 },
+    'Connectors & Discourse': { mod: 'b1', unit: 6 },
+    'Food & Drinks': { mod: 'a1', unit: 4 },
+    'Getting Around': { mod: 'a1', unit: 7 },
+    'Hello & Goodbye': { mod: 'a1', unit: 0 },
+    'Humour & Irony': { mod: 'c1', unit: 3 },
+    'Idiomatic English': { mod: 'c1', unit: 0 },
+    'Making Plans': { mod: 'a2', unit: 1 },
+    'Native-Level Precision': { mod: 'c2', unit: 0 },
+    'Nuanced Vocabulary': { mod: 'b2', unit: 1 },
+    'Probability & Uncertainty': { mod: 'b1', unit: 5 },
+    'Shopping & Money': { mod: 'a1', unit: 8 },
+    'Sociolinguistics': { mod: 'c2', unit: 1 },
+    'Talking About the Past': { mod: 'a2', unit: 0 },
+    'Travel & Tourism': { mod: 'a2', unit: 8 },
+    'Unfinished Past': { mod: 'b1', unit: 0 },
+  },
+}
+
+/** O endereço da unidade que ensina um item, ou null se não houver. */
+export function ondeSeEnsina(
+  course: 'pt' | 'en',
+  ensina: string,
+): { mod: string; unit: number } | null {
+  return ONDE_SE_ENSINA[course][ensina] ?? null
+}
+
+/**
+ * Os erros do teste, prontos para virar fila de revisão.
+ *
+ * Puro de propósito: a ordem, o corte em dez, as chaves e o endereço da
+ * unidade são as decisões que importam, e todas elas se conferem sem banco.
+ * Quem grava é app/api/results/route.ts, que só acrescenta o aluno e a caixa.
+ *
+ * DEZ, E OS MAIS BÁSICOS PRIMEIRO. Por nível crescente: um aluno de B1 que
+ * errou um item de A2 tem ali um buraco embaixo do que ele já estuda, e é
+ * esse que vale tapar antes. Os trinta cabem no banco, não na cabeça.
+ */
+export const ERROS_PARA_REVISAR = 10
+
+/** O mesmo corte de texto de /api/attempts, pelo mesmo motivo. */
+const MAX_TEXTO = 500
+
+export type ErroParaRevisar = {
+  moduleId: string
+  unitIndex: number
+  itemKey: string
+  exerciseType: string
+  question: string
+  expected: string
+}
+
+export function errosParaRevisar(
+  answers: Record<string, (number | null)[]>,
+  sections: readonly Secao[],
+  course: 'en' | 'pt',
+): ErroParaRevisar[] {
+  const corta = (v: string) => v.slice(0, MAX_TEXTO)
+
+  return revisar(answers, sections)
+    .filter(item => !item.acertou)
+    .sort((a, b) => NIVEIS.indexOf(a.level) - NIVEIS.indexOf(b.level) || a.numero - b.numero)
+    .flatMap(item => {
+      const onde = ondeSeEnsina(course, item.ensina)
+      // Nunca acontece: tests/placement-test.test.ts exige endereço para toda
+      // unidade citada. Mas (aluno, módulo, unidade, chave) é único no banco,
+      // então uma linha com endereço inventado seria permanente.
+      if (!onde) return []
+      return [{
+        moduleId: onde.mod,
+        unitIndex: onde.unit,
+        // Espaço de nomes próprio, para não colidir com a chave de um
+        // exercício da mesma unidade. Seção + nível é único nas trinta.
+        itemKey: `nivelamento:${item.secaoId}:${item.level}`,
+        // Vira o rótulo do cartão de revisão, na língua que o aluno lê.
+        exerciseType: course === 'en' ? 'Teste de nivelamento' : 'Placement test',
+        question: corta(item.pergunta),
+        expected: corta(item.certa),
+      }]
+    })
+    .slice(0, ERROS_PARA_REVISAR)
+}
+
+/**
+ * Quantas questões foram de fato respondidas, em qualquer seção.
+ *
+ * A conta antiga vivia na tela e dava a seção já passada por INTEIRA, como
+ * se avançar valesse responder: quem deixava a primeira seção com uma
+ * resposta só via o contador saltar de 1/30 para 6/30 e a barra andar um
+ * quinto. O número que mais importa naquela tela é justamente o que isso
+ * escondia — quanto ficou em branco.
+ */
+export function respondidas(
+  answers: Record<string, (number | null)[]>,
+  sections: readonly Secao[],
+): number {
+  return sections.reduce(
+    (total, s) => total + (answers[s.id] ?? []).filter(a => a !== null).length, 0)
+}

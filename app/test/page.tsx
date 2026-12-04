@@ -9,7 +9,8 @@ import { CoursePicker } from '@/components/CoursePicker'
 import { origemGuardada } from '@/components/GuardaAOrigem'
 import {
   NOME_DO_NIVEL, QUESTOES_POR_SECAO, SECTIONS_EN, SECTIONS_PT, TOTAL_DE_QUESTOES,
-  ACERTOS_MINIMOS, NIVEIS, calculateResult, opcoesNaTela, revisar, type ItemRevisado,
+  ACERTOS_MINIMOS, NIVEIS, calculateResult, ondeSeEnsina, opcoesNaTela, respondidas, revisar,
+  type ItemRevisado,
 } from '@/lib/placement-test'
 
 // ── Level descriptions ────────────────────────────────────────────────────────
@@ -49,16 +50,42 @@ function TestPageInner() {
   )
   const [result, setResult] = useState<null | ReturnType<typeof calculateResult>>(null)
   const [saveStatus, setSaveStatus] = useState<'saving' | 'ok' | 'fail'>('saving')
+  /*
+   * O aviso de questões em branco, armado no primeiro clique.
+   *
+   * Não é um `confirm()` do navegador: ele some da tela junto com a lista do
+   * que ficou em branco, e no celular chega como uma caixa de sistema que a
+   * pessoa fecha no reflexo. Aqui o primeiro clique mostra o aviso ao lado do
+   * próprio botão e o segundo segue em frente — ninguém é impedido de
+   * avançar, só avisado.
+   */
+  const [avisado, setAvisado] = useState(false)
   const [savedStudentId, setSavedStudentId] = useState<string | null>(null)
 
   function startTest() { setScreen('test'); setCurrentSection(0) }
 
   function selectAnswer(qi: number, oi: number) {
     const sec = SECTIONS[currentSection]
+    // Qualquer resposta desarma o aviso, e não só a que completa a seção.
+    // O aviso diz um NÚMERO ("você deixou 6 sem responder"), e quem responde
+    // mais uma mudou esse número: confirmar sem ver o número novo seria
+    // concordar com uma frase que não está mais na tela. Encontrado fazendo
+    // o teste no navegador — o aviso dizia 6, eu respondia uma, e o clique
+    // seguinte passava direto com 5 em branco.
+    setAvisado(false)
     setAnswers(prev => ({ ...prev, [sec.id]: prev[sec.id].map((a, i) => i === qi ? oi : a) }))
   }
 
   function nextSection() {
+    // Primeiro clique com questão em branco só avisa. O segundo passa: a
+    // pessoa pode ter pulado de propósito, e prender alguém numa prova de
+    // nivelamento é o jeito mais rápido de ela fechar a aba.
+    if (emBrancoAqui > 0 && !avisado) {
+      setAvisado(true)
+      return
+    }
+    setAvisado(false)
+
     if (currentSection < SECTIONS.length - 1) {
       setCurrentSection(c => c + 1)
       window.scrollTo(0, 0)
@@ -72,14 +99,13 @@ function TestPageInner() {
   }
 
   function prevSection() {
-    if (currentSection > 0) { setCurrentSection(c => c - 1); window.scrollTo(0, 0) }
+    if (currentSection > 0) { setAvisado(false); setCurrentSection(c => c - 1); window.scrollTo(0, 0) }
   }
 
-  const totalAnswered = SECTIONS.reduce((total, s, si) => {
-    if (si < currentSection) return total + QUESTOES_POR_SECAO
-    if (si === currentSection) return total + answers[s.id].filter(a => a !== null).length
-    return total
-  }, 0)
+  const totalAnswered = respondidas(answers, SECTIONS)
+
+  /** Quantas ficaram em branco NESTA seção, que é por onde a pessoa passa. */
+  const emBrancoAqui = answers[SECTIONS[currentSection].id].filter(a => a === null).length
 
   async function saveResult(name: string) {
     setSaveStatus('saving')
@@ -200,14 +226,24 @@ function TestPageInner() {
             const globalNum = currentSection * QUESTOES_POR_SECAO + qi + 1
             return (
               <div key={qi} style={{ background: 'var(--surface)', border: `1px solid ${selected !== null ? 'var(--green)' : 'var(--border)'}`, borderRadius: 14, padding: '1.1rem', marginBottom: '.75rem', transition: 'border-color .15s' }}>
+                {/*
+                  * DURANTE A PROVA NÃO SE DIZ O NÍVEL DA QUESTÃO.
+                  *
+                  * O selo estava aqui, e ele contava para a pessoa o que ela
+                  * ainda não sabia sobre si mesma. Quem lê "C2" antes de ler
+                  * a pergunta já decidiu que não sabe, e chuta ou pula; quem
+                  * lê "A1" e trava sai humilhado por uma questão que o teste
+                  * pôs ali justamente para começar fácil. Nos dois casos o
+                  * selo mede a confiança da pessoa, e não a língua dela.
+                  *
+                  * Ele volta inteiro na revisão do resultado, que é onde
+                  * serve: lá o nível explica o acerto e o erro em vez de
+                  * antecipá-los. A cor continua vindo do nível do item — é
+                  * só na tela de revisão que ela aparece.
+                  */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '.4rem' }}>
                   <span style={{ fontSize: 11, color: 'var(--ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>
                     {isEN ? 'Questão' : 'Question'} {globalNum}
-                  </span>
-                  {/* A cor sai do nível do próprio item, para que um C2 nunca
-                      se apresente com a cara de um A1. */}
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', padding: '.1rem .4rem', borderRadius: 4, background: `var(--lvl-${q.level.toLowerCase()}-bg)`, color: `var(--lvl-${q.level.toLowerCase()}-ink)` }}>
-                    {q.level}
                   </span>
                 </div>
                 <div style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.5, marginBottom: '.85rem', whiteSpace: 'pre-line' }}>{q.text}</div>
@@ -228,15 +264,32 @@ function TestPageInner() {
           })}
         </div>
 
-        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'var(--surface)', borderTop: '1px solid var(--border)', padding: '.85rem 1.5rem', display: 'flex', gap: '.6rem' }}>
+        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'var(--surface)', borderTop: '1px solid var(--border)', padding: '.85rem 1.5rem calc(.85rem + env(safe-area-inset-bottom, 0px))' }}>
+          {avisado && emBrancoAqui > 0 && (
+            <div
+              role="alert"
+              style={{ display: 'flex', alignItems: 'flex-start', gap: '.5rem', background: 'var(--gold-light)', border: '1px solid #e8d48a', borderRadius: 10, padding: '.6rem .8rem', marginBottom: '.6rem', fontSize: 13, lineHeight: 1.45, color: 'var(--note-ink)' }}
+            >
+              <span style={{ flexShrink: 0, marginTop: 1 }}><Icon name="target" size={15} /></span>
+              <span>
+                {isEN
+                  ? `Você deixou ${emBrancoAqui} ${emBrancoAqui === 1 ? 'questão' : 'questões'} sem responder. ${emBrancoAqui === 1 ? 'Ela conta' : 'Elas contam'} como erro no resultado — toque de novo para continuar assim mesmo.`
+                  : `You left ${emBrancoAqui} ${emBrancoAqui === 1 ? 'question' : 'questions'} blank. ${emBrancoAqui === 1 ? 'It counts' : 'They count'} as wrong in your result — tap again to carry on anyway.`}
+              </span>
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: '.6rem' }}>
           {currentSection > 0 && (
             <button onClick={prevSection} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, flex: 1, padding: '.8rem', borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: '1.5px solid var(--border)', background: 'var(--paper)', color: 'var(--ink)' }}>
               ← {isEN ? 'Voltar' : 'Back'}
             </button>
           )}
-          <button onClick={nextSection} style={{ flex: 1, padding: '.8rem', borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: 'none', background: isLast ? 'var(--accent)' : 'var(--panel)', color: isLast ? 'var(--on-accent)' : 'var(--on-panel)' }}>
-            {isLast ? (isEN ? 'Ver meu resultado →' : 'See my result →') : (isEN ? 'Próxima seção →' : 'Next section →')}
+          <button onClick={nextSection} style={{ flex: 1, minHeight: 44, padding: '.8rem', borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', border: 'none', background: isLast ? 'var(--accent)' : 'var(--panel)', color: isLast ? 'var(--on-accent)' : 'var(--on-panel)' }}>
+            {avisado && emBrancoAqui > 0
+              ? (isEN ? 'Continuar mesmo assim →' : 'Carry on anyway →')
+              : isLast ? (isEN ? 'Ver meu resultado →' : 'See my result →') : (isEN ? 'Próxima seção →' : 'Next section →')}
           </button>
+          </div>
         </div>
       </div>
     )
@@ -363,7 +416,7 @@ function TestPageInner() {
             </div>
           </div>
 
-          <RevisaoDoTeste itens={revisar(answers, SECTIONS)} isEN={isEN} />
+          <RevisaoDoTeste itens={revisar(answers, SECTIONS)} isEN={isEN} course={lang} studentId={savedStudentId} />
 
           <div style={{ marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--ink3)', marginBottom: '.6rem' }}><Icon name="target" size={14} /> {isEN ? 'Ponto de partida recomendado' : 'Recommended starting point'}</div>
@@ -469,7 +522,13 @@ export default function TestPage() {
  * questões de uma vez é a maneira mais rápida de ninguém ler nenhuma, e o
  * que interessa agora são as que ela não sabia.
  */
-function RevisaoDoTeste({ itens, isEN }: { itens: ItemRevisado[]; isEN: boolean }) {
+function RevisaoDoTeste({ itens, isEN, course, studentId }: {
+  itens: ItemRevisado[]
+  isEN: boolean
+  course: 'en' | 'pt'
+  /** Null enquanto o resultado ainda está salvando, ou se a gravação falhou. */
+  studentId: string | null
+}) {
   const [tudo, setTudo] = useState(false)
   const errados = itens.filter(i => !i.acertou)
   const lista = tudo ? itens : errados
@@ -522,8 +581,30 @@ function RevisaoDoTeste({ itens, isEN }: { itens: ItemRevisado[]; isEN: boolean 
               </div>
             )}
 
+            {/*
+              * O nome da unidade vira o caminho até ela.
+              *
+              * Dizer "o curso ensina isto em Making Plans" e parar aí deixa
+              * o trabalho mais chato para a pessoa: ela acabou de errar,
+              * sabe onde está a resposta e tem de ir procurar na lista de
+              * módulos. Com a conta já criada, o nome é o link.
+              *
+              * Sem `studentId` continua sendo só texto — é o que acontece
+              * enquanto o resultado salva, e quando a gravação falha. Um
+              * link para /learn/null/... seria pior do que texto.
+              */}
             <div style={{ fontSize: 12, color: 'var(--ink3)', marginTop: '.45rem' }}>
-              {isEN ? 'O curso ensina isto em' : 'The course teaches this in'}: <strong style={{ color: 'var(--ink2)' }}>{item.ensina}</strong>
+              {isEN ? 'O curso ensina isto em' : 'The course teaches this in'}:{' '}
+              {studentId && ondeSeEnsina(course, item.ensina) ? (
+                <a
+                  href={`/learn/${studentId}/lesson/${ondeSeEnsina(course, item.ensina)!.mod}/${ondeSeEnsina(course, item.ensina)!.unit}`}
+                  style={{ color: 'var(--ink)', fontWeight: 650, textDecoration: 'underline', textUnderlineOffset: 2, display: 'inline-block', padding: '.35rem 0' }}
+                >
+                  {item.ensina} →
+                </a>
+              ) : (
+                <strong style={{ color: 'var(--ink2)' }}>{item.ensina}</strong>
+              )}
             </div>
           </div>
         ))}

@@ -21,12 +21,23 @@ export default async function ReviewPage({ params }: { params: Promise<{ student
 
   const isEN = (student.course ?? student.testResult?.course) === 'en'
 
-  const items = await withDb(() => prisma.reviewItem.findMany({
-    where: { studentId, dueAt: { lte: new Date() } },
-    select: { id: true, exerciseType: true, question: true, expected: true, box: true },
-    orderBy: { dueAt: 'asc' },
-    take: 20,
-  }))
+  /*
+   * O vencido E o tamanho da fila.
+   *
+   * Só o vencido não basta para escrever a tela: fila com dez itens e nenhum
+   * vencido é "ainda não", e a tela dizia "Revisão concluída" — para quem
+   * nunca revisou nada. Desde que o teste de nivelamento semeia a fila
+   * (app/api/results), essa é a primeira coisa que todo aluno novo lia aqui.
+   */
+  const [items, total] = await Promise.all([
+    withDb(() => prisma.reviewItem.findMany({
+      where: { studentId, dueAt: { lte: new Date() } },
+      select: { id: true, exerciseType: true, question: true, expected: true, box: true },
+      orderBy: { dueAt: 'asc' },
+      take: 20,
+    })),
+    withDb(() => prisma.reviewItem.count({ where: { studentId } })),
+  ])
 
-  return <ReviewView studentId={studentId} items={items} lang={accentTag(student.course ?? student.testResult?.course, student.accent)} comNav={isEN} />
+  return <ReviewView studentId={studentId} items={items} total={total} lang={accentTag(student.course ?? student.testResult?.course, student.accent)} comNav={isEN} />
 }

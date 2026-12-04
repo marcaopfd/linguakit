@@ -68,6 +68,14 @@ export type UiStrings = {
   reviewDue: (n: number) => string
   reviewNothingDue: string
   reviewNothingDueHint: string
+  /**
+   * Quando a fila TEM itens e nenhum venceu ainda.
+   *
+   * Sem isto, a tela dizia "Revisão concluída" para quem nunca revisou nada
+   * — e, desde que o teste de nivelamento semeia a fila, essa é a primeira
+   * coisa que todo aluno novo lê na aba de revisão.
+   */
+  reviewWaiting: (n: number) => string
   reviewStart: string
   showAnswer: string
   gotIt: string
@@ -295,6 +303,9 @@ const EN: UiStrings = {
   reviewDue: n => `${n} due today`,
   reviewNothingDue: 'Nothing due right now',
   reviewNothingDueHint: 'Anything you get wrong comes back here — tomorrow, then further apart each time you get it right.',
+  reviewWaiting: n => n === 1
+    ? 'One is waiting its turn, and comes back tomorrow.'
+    : `${n} are waiting their turn. The first ones come back tomorrow.`,
   reviewStart: 'Start review',
   showAnswer: 'Show answer',
   gotIt: 'I got it',
@@ -506,6 +517,9 @@ const PT: UiStrings = {
   reviewDue: n => `${n} para revisar hoje`,
   reviewNothingDue: 'Nada para revisar agora',
   reviewNothingDueHint: 'O que você errar volta aqui — amanhã, e depois cada vez mais espaçado conforme você acerta.',
+  reviewWaiting: n => n === 1
+    ? 'Tem uma esperando a vez, e ela volta amanhã.'
+    : `Tem ${n} esperando a vez. As primeiras voltam amanhã.`,
   reviewStart: 'Começar revisão',
   showAnswer: 'Mostrar resposta',
   gotIt: 'Acertei',
