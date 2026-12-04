@@ -131,9 +131,26 @@ fbq('init','${ID}');`}
  */
 function PageView({ caminho }: { caminho: string | null }) {
   useEffect(() => {
-    // `fbq` pode ainda não existir no primeiro quadro: o script carrega com
-    // `afterInteractive`. A fila dele resolve isso sozinha quando existe, e
-    // quando não existe o evento se perde — que é melhor do que jogar.
+    /*
+     * `fbq` JÁ EXISTE quando este efeito roda, e isto foi MEDIDO em vez de
+     * suposto — a suspeita era a oposta.
+     *
+     * O `next/script` com `afterInteractive` injeta o snippet de dentro de um
+     * `useEffect` seu (node_modules/next/dist/client/script.js, `loadScript`),
+     * e um `<script>` em linha executa no momento do `appendChild`. O
+     * `<Script>` vem antes do `<PageView>` nesta árvore, e o React roda os
+     * efeitos na ordem dos filhos — então o snippet corre PRIMEIRO, sempre.
+     *
+     * Instrumentando os dois lados e recarregando a página com o
+     * consentimento já dado, que é o pior caso:
+     *
+     *     [prova] 2. snippet rodou, fbq = function
+     *     [prova] 1. efeito do PageView, fbq = function
+     *
+     * Por isso o `?.` fica: ele é o cinturão para o caso que não se conhece,
+     * não o remendo de um que se conhece. A fila interna do `fbq`
+     * (`n.queue`) cobre a outra espera, a do fbevents.js remoto.
+     */
     window.fbq?.('track', 'PageView')
   }, [caminho])
 
@@ -232,6 +249,24 @@ export type EventoDoFunil = 'ViewContent' | 'Lead' | 'CompleteRegistration' | 'I
 export function avisarPixel(evento: EventoDoFunil, nome?: string): void {
   try {
     if (PRIVADAS.some(p => location.pathname === p || location.pathname.startsWith(p + '/'))) return
+
+    /*
+     * O CONSENTIMENTO, LIDO DE NOVO AQUI.
+     *
+     * `window.fbq?.()` parecia bastar: sem o "sim" o `<Script>` não é
+     * renderizado, e sem script não há `fbq`. Só que REVOGAR não desfaz o
+     * que já carregou — desmontar o `<Script>` não apaga `window.fbq` da
+     * página. Então: a pessoa aceita, navega, vai à política, clica em
+     * "alterar minha escolha", responde "Recusar" — e o próximo clique em
+     * "assinar" ainda mandava `InitiateCheckout` para o Meta, porque o `fbq`
+     * continuava ali. Rastreamento depois da recusa, que é exatamente o que
+     * o art. 8º, §5º da LGPD proíbe (ver lib/consentimento.ts).
+     *
+     * `PageView` não precisa disto: ele só é renderizado enquanto o estado
+     * de React permite rastrear, e a revogação o desmonta na hora.
+     */
+    if (!podeRastrear(lerEstado(localStorage.getItem(CHAVE_DO_CONSENTIMENTO)))) return
+
     window.fbq?.('track', evento, {
       value: PRECOS.annual.centavos / 100,
       currency: 'BRL',

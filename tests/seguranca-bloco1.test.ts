@@ -106,6 +106,24 @@ describe('o pixel não entra nas telas privadas', () => {
     // cima. Já errei exatamente assim neste projeto.
     expect(guarda).toBeLessThan(script)
   })
+
+  it('e `avisarPixel` confere o consentimento guardado, não só se `fbq` existe', () => {
+    /*
+     * REVOGAR NÃO DESFAZ O QUE JÁ CARREGOU: desmontar o `<Script>` não apaga
+     * `window.fbq` da página. A pessoa aceita, navega, vai à política, clica
+     * em "alterar minha escolha", responde "Recusar" — e o próximo clique em
+     * "assinar" ainda mandava `Lead` para o Meta. Medido no navegador: com a
+     * conferência desligada o evento sai mesmo com `resposta: 'recusado'`.
+     *
+     * Art. 8º, §5º da LGPD: o consentimento é revogável, e revogar tem de
+     * valer na hora (ver lib/consentimento.ts).
+     */
+    const corpo = fonte.slice(fonte.indexOf('export function avisarPixel'))
+    const confere = corpo.indexOf('podeRastrear(lerEstado(')
+    const dispara = corpo.indexOf("window.fbq?.('track', evento")
+    expect(confere, 'não achei a conferência de consentimento').toBeGreaterThan(-1)
+    expect(confere).toBeLessThan(dispara)
+  })
 })
 
 describe('os cabeçalhos de segurança estão configurados', () => {
