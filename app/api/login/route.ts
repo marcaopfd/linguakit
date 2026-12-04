@@ -3,7 +3,14 @@ import { callerKey, isLockedOut, noteFailure, noteSuccess } from '@/lib/rate-lim
 import { DURACAO_DA_SESSAO, emitirSessaoDeProfessor, igualEmTempoConstante } from '@/lib/auth'
 
 export async function POST(req: NextRequest) {
-  const { password } = await req.json()
+  // Corpo que não é JSON lançava daqui sem ninguém pegar, e a rota devolvia
+  // 500 — um erro de servidor para um pedido malformado.
+  let password: unknown
+  try {
+    ({ password } = await req.json())
+  } catch {
+    return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 })
+  }
 
   if (!process.env.TEACHER_PASSWORD || !process.env.SESSION_SECRET) {
     return NextResponse.json({ error: 'Server not configured' }, { status: 500 })

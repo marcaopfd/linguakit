@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
+import { aplicarPagamentoPendente } from '@/lib/pagamento'
+import { assinaturaValendo } from '@/lib/plano'
 import { callerKey, isLockedOut, noteFailure, noteSuccess } from '@/lib/rate-limit'
 import { LIMITE_DA_SENHA } from '@/lib/senha'
 import { normaliseEmail, setStudentCookie, verifyPassword } from '@/lib/student-auth'
@@ -38,6 +40,28 @@ export async function POST(req: NextRequest) {
     }
 
     noteSuccess(key)
+
+    /*
+     * O PAGAMENTO QUE FICOU PENDENTE, aplicado na entrada.
+     *
+     * O webhook responde 200 e deixa o aviso pendente quando GRAVA o dinheiro
+     * mas falha ao escrever no aluno — banco dormindo, colisão em
+     * billingRef. A partir daí o acesso só abre se a pessoa achar o botão
+     * "já paguei e não liberou" dentro da Conta; quem não o acha conclui
+     * que o site não entrega o que vendeu. Aqui ela nem fica sabendo que
+     * algo falhou: entra e está aberto.
+     *
+     * Só para quem NÃO tem acesso valendo, que é uma consulta a mais só no
+     * login de quem está no gratuito, por um índice que existe para isto
+     * (PaymentNotice: email, appliedAt, createdAt). E num `try` seu: um erro
+     * aqui não pode impedir ninguém de entrar na própria conta.
+     */
+    if (student.email && !assinaturaValendo(student)) {
+      try {
+        await aplicarPagamentoPendente(student.email, student.id)
+      } catch { /* a Conta ainda tem o botão */ }
+    }
+
     const res = NextResponse.json({ ok: true, studentId: student.id })
     if (!setStudentCookie(res, student.id, student.sessionVersion)) {
       return NextResponse.json({ error: 'Servidor sem SESSION_SECRET configurado.' }, { status: 500 })

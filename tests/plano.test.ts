@@ -84,6 +84,36 @@ describe('o que a tela de planos diz depois do cancelamento', () => {
   })
 })
 
+describe('o que a tela da Conta diz depois do cancelamento', () => {
+  /*
+   * A MESMA correção que /assinar recebeu, na outra tela — e era a tela de
+   * quem vem conferir se o cancelamento pegou. Com `estado: 'canceled'` e o
+   * período pago ainda correndo, `valendo` é true, e a Conta mostrava o selo
+   * verde "ativo" e "Renova em 15/03/2027". Não renova: ele cancelou.
+   */
+  const view = readFileSync(
+    join(__dirname, '..', 'app/learn/[studentId]/conta/view.tsx'),
+    'utf8',
+  )
+
+  it('decide pelo estado, como a outra tela', () => {
+    expect(view).toContain("const cancelado = estado === 'canceled' && valendo")
+  })
+
+  it('não mostra o selo de ativo para quem cancelou', () => {
+    const selo = view.slice(view.indexOf('{valendo && ('), view.indexOf('{renovaEm && ('))
+    expect(selo).toContain('cancelado ? (')
+    // O "ativo" continua existindo — no outro galho.
+    expect(selo.indexOf("'cancelado'")).toBeLessThan(selo.indexOf("'ativo'"))
+  })
+
+  it('e não promete renovação: diz até quando o acesso vai', () => {
+    const data = view.slice(view.indexOf('{renovaEm && ('))
+    expect(data.slice(0, 600)).toContain('Acesso até ')
+    expect(data.slice(0, 600)).toContain('Access until ')
+  })
+})
+
 describe('acesso depois de cancelar', () => {
   it('vale até o fim do período já pago, não até o dia do cancelamento', () => {
     // É o que a pessoa comprou. Cortar no dia do cancelamento seria ficar

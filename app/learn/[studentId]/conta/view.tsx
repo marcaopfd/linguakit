@@ -215,6 +215,14 @@ function ContaPronta({ studentId, email, plano, estado, valendo, renovaEm, supor
   const [conferindo, setConferindo] = useState(false)
   const [recado, setRecado] = useState('')
 
+  /**
+   * Cancelou, e o período pago ainda não acabou.
+   *
+   * É o único estado que esta tela não sabia dizer, e é o estado de quem
+   * veio aqui justamente para conferir se o cancelamento pegou.
+   */
+  const cancelado = estado === 'canceled' && valendo
+
   async function conferirPagamento() {
     setConferindo(true)
     setRecado('')
@@ -226,18 +234,29 @@ function ContaPronta({ studentId, email, plano, estado, valendo, renovaEm, supor
       })
       const dados = await res.json()
       if (dados.encontrado) {
-        setRecado('Achamos o seu pagamento. Plano liberado.')
+        setRecado(emPortugues
+          ? 'Achamos o seu pagamento. Plano liberado.'
+          : 'We found your payment. Your plan is open.')
         router.refresh()
-      } else {
+      } else if (emPortugues) {
         setRecado(
           `Nenhum pagamento à espera para ${email}. Se você pagou com outro e-mail, `
           + (suporte
             ? `escreva para ${suporte} dizendo qual foi — a gente liga as duas pontas.`
             : 'anote qual foi e nos avise: a gente liga as duas pontas à mão.'),
         )
+      } else {
+        setRecado(
+          `No payment is waiting for ${email}. If you paid with a different address, `
+          + (suporte
+            ? `write to ${suporte} and tell us which one — we will join the two ends.`
+            : 'note which one it was and tell us: we join the two ends by hand.'),
+        )
       }
     } catch {
-      setRecado('Não deu para conferir agora. Tente de novo em um minuto.')
+      setRecado(emPortugues
+        ? 'Não deu para conferir agora. Tente de novo em um minuto.'
+        : 'We could not check just now. Try again in a minute.')
     }
     setConferindo(false)
   }
@@ -269,15 +288,33 @@ function ContaPronta({ studentId, email, plano, estado, valendo, renovaEm, supor
           <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--ink)' }}>
             {nomeDoPlano(plano, estado, valendo, emPortugues)}
           </span>
+          {/*
+            * CANCELADO E AINDA VALENDO é um estado de verdade, e era o único que
+            * esta tela não sabia dizer: quem cancela no meio do período pago
+            * continua com acesso até o fim dele (lib/plano.ts), então
+            * `valendo` é true — e a tela mostrava o selo "ativo" e "Renova em
+            * 15/03/2027". Não renova: ele cancelou. Era a resposta oposta à
+            * pergunta que ele veio fazer aqui, que é se o cancelamento pegou.
+            */}
           {valendo && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 999, padding: '.15rem .5rem', fontSize: 11, fontWeight: 700 }}>
-              <Icon name="check" size={12} /> {emPortugues ? 'ativo' : 'active'}
-            </span>
+            cancelado ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', background: 'var(--surface2, var(--cream))', color: 'var(--ink2)', border: '1px solid var(--border)', borderRadius: 999, padding: '.15rem .5rem', fontSize: 11, fontWeight: 700 }}>
+                {emPortugues ? 'cancelado' : 'canceled'}
+              </span>
+            ) : (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.25rem', background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 999, padding: '.15rem .5rem', fontSize: 11, fontWeight: 700 }}>
+                <Icon name="check" size={12} /> {emPortugues ? 'ativo' : 'active'}
+              </span>
+            )
           )}
         </div>
         {renovaEm && (
           <div style={{ fontSize: 12.5, color: 'var(--ink3)', marginTop: '.3rem' }}>
-            {(valendo ? (emPortugues ? 'Renova em ' : 'Renews on ') : (emPortugues ? 'Valeu até ' : 'Valid until '))}
+            {!valendo
+              ? (emPortugues ? 'Valeu até ' : 'Valid until ')
+              : cancelado
+                ? (emPortugues ? 'Acesso até ' : 'Access until ')
+                : (emPortugues ? 'Renova em ' : 'Renews on ')}
             {new Date(renovaEm).toLocaleDateString(emPortugues ? 'pt-BR' : 'en-IE')}
           </div>
         )}

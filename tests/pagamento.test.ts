@@ -2,7 +2,8 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import { linkDoCheckout } from '@/lib/kiwify'
-import { avisoQueVale, planoDoAviso, type AvisoGuardado } from '@/lib/pagamento'
+import { avisoQueVale, liberouAcesso, planoDoAviso, type AvisoGuardado } from '@/lib/pagamento'
+import { semComentarios } from './sem-comentarios'
 
 const raiz = join(__dirname, '..')
 const ler = (p: string) => readFileSync(join(raiz, p), 'utf8')
@@ -190,5 +191,90 @@ describe('a volta da Kiwify', () => {
     const esperando = pagina.indexOf("estado=\"esperando\"")
     expect(pos).toBeGreaterThan(0)
     expect(esperando).toBeGreaterThan(pos)
+  })
+})
+
+describe('achar um aviso não é o mesmo que liberar o acesso', () => {
+  /*
+   * As duas telas que aplicam um pagamento guardado perguntavam `if (pago)`,
+   * e `pago` é apenas "havia um aviso esperando". Quem pagou com outro
+   * e-mail, nunca criou a conta e depois pediu o dinheiro de volta deixa dois
+   * avisos guardados; vale o mais recente, que é o reembolso. /obrigado dizia
+   * "Pronto. Está tudo seu." e punha o botão de começar, que abria um curso
+   * trancado — e a rota de "já paguei e não liberou" dizia "Plano liberado".
+   */
+  const aplicado = (a: AvisoGuardado) => planoDoAviso(a)
+  const criado = new Date('2026-05-01')
+
+  it('libera quando o aviso que vale é de pagamento', () => {
+    expect(liberouAcesso(aplicado(aviso({
+      createdAt: criado, plan: 'annual', status: 'active',
+      renewsAt: new Date('2027-05-01'),
+    })))).toBe(true)
+  })
+
+  it('não libera quando o aviso que vale é cancelamento', () => {
+    // `planoDoAviso` já tira a data de quem não está ativo, de propósito —
+    // e sem data um plano cancelado não vale (lib/plano.ts).
+    expect(liberouAcesso(aplicado(aviso({
+      createdAt: criado, plan: 'annual', status: 'canceled',
+      renewsAt: new Date('2027-05-01'),
+    })))).toBe(false)
+  })
+
+  it('não libera quando o aviso que vale é reembolso', () => {
+    expect(liberouAcesso(aplicado(aviso({
+      createdAt: criado, plan: 'free', status: 'canceled', renewsAt: null,
+    })))).toBe(false)
+  })
+
+  it('não libera quando não havia aviso nenhum', () => {
+    expect(liberouAcesso(null)).toBe(false)
+  })
+
+  it('e as duas telas DECIDEM por ela, não só a importam', () => {
+    // Importar e não usar é o jeito de este teste passar provando nada.
+    const pagina = semComentarios(ler('app/obrigado/page.tsx'))
+    expect(pagina).toContain('liberouAcesso(pago)')
+    expect(pagina).not.toMatch(/if \(pago\)/)
+
+    const rota = semComentarios(ler('app/api/student/pagamento/route.ts'))
+    expect(rota).toContain('liberouAcesso(aplicado)')
+    expect(rota).not.toMatch(/Boolean\(aplicado\)/)
+  })
+})
+
+describe('"já paguei e não liberou", a rota', () => {
+  // Sem comentários: eles falam de 404 e de ordem, e o teste mede o CÓDIGO.
+  const rota = semComentarios(ler('app/api/student/pagamento/route.ts'))
+
+  it('passa pelo portão antes de dizer se o id existe', () => {
+    /*
+     * `negarSeNaoForOAluno` responde 403 a id inexistente de propósito, para
+     * a rota não virar um jeito de separar os ids que existem dos que não.
+     * Esta rota desfazia isso: buscava o aluno primeiro e devolvia 404.
+     */
+    // A CHAMADA, e não o `import` — que fica no alto do arquivo e passaria
+    // por este teste mesmo se o portão fosse apagado do corpo da rota.
+    const portao = rota.indexOf('negarSeNaoForOAluno(req')
+    const busca = rota.indexOf('prisma.student.findUnique')
+    expect(portao).toBeGreaterThan(0)
+    expect(busca).toBeGreaterThan(0)
+    expect(portao).toBeLessThan(busca)
+    expect(rota).not.toContain('404')
+  })
+
+  it('diz que achou quando o plano JÁ está valendo, sem aviso pendente nenhum', () => {
+    /*
+     * A corrida comum: /obrigado abre, renderiza "esperando", e o aviso da
+     * Kiwify chega um segundo depois e é aplicado direto no aluno. Daí em
+     * diante não existe aviso pendente para esta rota achar — ela devolvia
+     * `encontrado: false` nas seis batidas e terminava dizendo a quem acabou
+     * de pagar que o pagamento não foi encontrado.
+     */
+    const jaVale = rota.indexOf('assinaturaValendo(student)')
+    const aplica = rota.indexOf('aplicarPagamentoPendente(')
+    expect(jaVale).toBeGreaterThan(0)
+    expect(jaVale).toBeLessThan(aplica)
   })
 })

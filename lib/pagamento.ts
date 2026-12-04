@@ -1,4 +1,5 @@
 import { prisma, withDb } from './db'
+import { assinaturaValendo } from './plano'
 import { enviar } from './email'
 import { acessoLiberado } from './emails/acesso-liberado'
 
@@ -66,6 +67,24 @@ export function planoDoAviso(aviso: AvisoGuardado): DadosDoPlano {
     // deixaria a renovação seguinte sem como achar o aluno.
     ...(aviso.billingRef ? { billingRef: aviso.billingRef } : {}),
   }
+}
+
+/**
+ * Se o aviso aplicado DEU acesso.
+ *
+ * Achar um aviso guardado e liberar o plano são duas coisas, e as duas telas
+ * que chamam `aplicarPagamentoPendente` tratavam como uma: `if (pago)`. O
+ * aviso que estava esperando pode ser um cancelamento ou um reembolso — quem
+ * pagou com outro e-mail, nunca criou a conta e depois pediu o dinheiro de
+ * volta deixa os dois guardados, e vale o mais recente (`avisoQueVale`).
+ * Aplicá-lo é certo; dizer "Pronto, está tudo seu" e abrir um botão que leva
+ * a um curso trancado é que não é.
+ *
+ * Mora aqui, e não em cada tela, porque são duas — /obrigado e a rota de
+ * "já paguei e não liberou" — e uma das duas ia ficar diferente.
+ */
+export function liberouAcesso(aplicado: DadosDoPlano | null, agora: Date = new Date()): boolean {
+  return Boolean(aplicado && assinaturaValendo(aplicado, agora))
 }
 
 /**

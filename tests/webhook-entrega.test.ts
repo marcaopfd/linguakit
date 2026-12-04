@@ -213,3 +213,59 @@ describe('a anotação que responde a pergunta do produto', () => {
     expect(codigo).toContain('if (!produto) console.log')
   })
 })
+
+describe('o reenvio que acha o aluno também dá dono ao aviso', () => {
+  /*
+   * Na PRIMEIRA entrega a conta pode não existir: a linha é gravada com
+   * `studentId` nulo. O reenvio acha o aluno e aplica — mas só escrevia
+   * `appliedAt`, e `pagamentosSemDono` filtra por `studentId: null`. O aviso
+   * APLICADO ficava para sempre na lista de "pagamentos sem dono" do painel,
+   * que é a lista que se olha para achar à mão quem pagou e não recebeu.
+   */
+  it('escreve o studentId na linha que já existia', () => {
+    const repetida = codigo.slice(codigo.indexOf("err.code === 'P2002'"))
+    const ate = repetida.slice(0, repetida.indexOf('guardado = anterior') + 400)
+    expect(ate).toContain('studentId: dono.id')
+  })
+})
+
+describe('o e-mail de "seu acesso está pronto"', () => {
+  /*
+   * `(dono.plan ?? 'free') === 'free'` lia a coluna errada: `plan` diz qual
+   * plano a pessoa JÁ TEVE, não se ela tem acesso agora. Quem assinou seis
+   * meses, deixou vencer e voltou a pagar continua com `plan: 'monthly'` — e
+   * era exatamente essa pessoa, a que voltou, que não recebia o e-mail com o
+   * link do curso.
+   */
+  it('vai para quem não tinha acesso valendo, e não para quem nunca pagou nada', () => {
+    expect(codigo).toContain('!assinaturaValendo(dono)')
+    expect(codigo).not.toContain("(dono.plan ?? 'free') === 'free'")
+  })
+
+  it('e para isso o aluno é lido com estado e validade, não só com o plano', () => {
+    const campos = codigo.slice(codigo.indexOf('const campos'), codigo.indexOf('const campos') + 160)
+    for (const c of ['planStatus: true', 'renewsAt: true']) expect(campos, c).toContain(c)
+  })
+})
+
+describe('o login também aplica o pagamento que ficou pendente', () => {
+  /*
+   * O webhook responde 200 e deixa o aviso pendente quando GRAVA o dinheiro
+   * mas falha ao escrever no aluno. Desse ponto em diante o acesso só abria
+   * se a pessoa achasse o botão "já paguei e não liberou" dentro da Conta;
+   * quem não o acha conclui que o site não entrega o que vendeu.
+   */
+  const login = semComentarios(ler('app/api/student/login/route.ts'))
+
+  it('aplica, e só para quem não tem acesso valendo', () => {
+    expect(login).toContain('aplicarPagamentoPendente(')
+    expect(login).toContain('!assinaturaValendo(student)')
+  })
+
+  it('e um erro ao aplicar não impede ninguém de entrar na própria conta', () => {
+    const trecho = login.slice(login.indexOf('!assinaturaValendo(student)'))
+    const ate = trecho.slice(0, trecho.indexOf('NextResponse.json({ ok: true'))
+    expect(ate).toContain('try {')
+    expect(ate).toContain('catch')
+  })
+})

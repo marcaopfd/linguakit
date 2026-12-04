@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
-import { aplicarPagamentoPendente } from '@/lib/pagamento'
+import { aplicarPagamentoPendente, liberouAcesso } from '@/lib/pagamento'
+import { assinaturaValendo } from '@/lib/plano'
 import { negarSeNaoForOAluno } from '@/lib/student-guard'
 
 /**
@@ -28,14 +29,36 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const student = await withDb(() => prisma.student.findUnique({
-      where: { id: studentId },
-      select: { id: true, email: true },
-    }))
-    if (!student) return NextResponse.json({ error: 'Aluno não encontrado.' }, { status: 404 })
-
-    const negado = await negarSeNaoForOAluno(req, student.id)
+    /*
+     * O PORTÃO PRIMEIRO, antes de qualquer coisa que diga se este id existe.
+     *
+     * `negarSeNaoForOAluno` responde 403 para id inexistente de propósito, com
+     * esse comentário escrito ao lado — e esta rota desfazia isso buscando o
+     * aluno antes e devolvendo 404. Dois códigos diferentes é um oráculo: um
+     * pedido por id, e dá para separar os ids que existem dos que não.
+     */
+    const negado = await negarSeNaoForOAluno(req, studentId)
     if (negado) return negado
+
+    const student = await withDb(() => prisma.student.findUnique({
+      where: { id: studentId as string },
+      select: { id: true, email: true, plan: true, planStatus: true, renewsAt: true },
+    }))
+    if (!student) return NextResponse.json({ error: 'Sem acesso.' }, { status: 403 })
+
+    /*
+     * JÁ ESTÁ VALENDO: o webhook aplicou direto no aluno e não deixou aviso
+     * pendente nenhum para esta rota achar.
+     *
+     * É a corrida comum, não a rara: /obrigado abre, renderiza "esperando", e
+     * o aviso da Kiwify chega um segundo depois. Daí em diante a tela batia
+     * aqui seis vezes, recebia `encontrado: false` nas seis — porque não há o
+     * que aplicar, o plano já está no aluno — e terminava dizendo a quem
+     * acabou de pagar que o pagamento não foi encontrado.
+     */
+    if (assinaturaValendo(student)) {
+      return NextResponse.json({ ok: true, encontrado: true, plano: student.plan })
+    }
 
     // Sem e-mail não há como casar: a Kiwify avisa por e-mail de quem comprou.
     if (!student.email) {
@@ -43,10 +66,19 @@ export async function POST(req: NextRequest) {
     }
 
     const aplicado = await aplicarPagamentoPendente(student.email, student.id)
+    /*
+     * ACHOU NÃO É O MESMO QUE LIBEROU.
+     *
+     * O aviso que estava esperando pode ser um cancelamento ou um reembolso —
+     * quem pagou com outro e-mail, nunca criou a conta e pediu o dinheiro de
+     * volta deixa os dois avisos guardados. Aplicá-lo é certo; dizer à tela
+     * que "o plano foi liberado" é mentira, e a tela acreditava.
+     */
+    const valendo = liberouAcesso(aplicado)
     return NextResponse.json({
       ok: true,
-      encontrado: Boolean(aplicado),
-      plano: aplicado?.plan ?? null,
+      encontrado: valendo,
+      plano: valendo ? aplicado!.plan : null,
     })
   } catch {
     return NextResponse.json({ error: 'Não foi possível conferir agora.' }, { status: 500 })

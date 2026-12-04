@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { prisma, withDb } from '@/lib/db'
-import { aplicarPagamentoPendente } from '@/lib/pagamento'
+import { aplicarPagamentoPendente, liberouAcesso } from '@/lib/pagamento'
 import { assinaturaValendo } from '@/lib/plano'
 import { sessaoDoToken, STUDENT_COOKIE } from '@/lib/student-auth'
 import { DeVolta } from './view'
@@ -68,7 +68,16 @@ export default async function ObrigadoPage() {
   if (student.email) {
     try {
       const pago = await aplicarPagamentoPendente(student.email, student.id)
-      if (pago) return <DeVolta estado="liberado" studentId={student.id} />
+      /*
+       * ACHAR UM AVISO NÃO É TER ACESSO. O aviso que estava esperando pode
+       * ser um cancelamento ou um reembolso — quem pagou com outro e-mail,
+       * nunca criou a conta e pediu o dinheiro de volta deixa os dois
+       * guardados, e vale o mais recente. Esta tela dizia "Pronto. Está tudo
+       * seu." e punha o botão de começar, que abria um curso trancado.
+       */
+      if (liberouAcesso(pago)) {
+        return <DeVolta estado="liberado" studentId={student.id} />
+      }
     } catch { /* a tela oferece tentar de novo */ }
   }
 

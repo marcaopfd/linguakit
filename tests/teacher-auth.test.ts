@@ -130,3 +130,19 @@ describe('requireTeacher', () => {
     expect((await requireTeacher(request()))?.status).toBe(401)
   })
 })
+
+describe('o corpo do pedido de login', () => {
+  /*
+   * `const { password } = await req.json()` lançava daqui sem ninguém pegar,
+   * e a rota devolvia 500: um erro de SERVIDOR para um pedido malformado.
+   * Chamado de verdade, e não lido como texto — esta rota não toca o banco.
+   */
+  it('responde 400 quando o corpo não é JSON, e não 500', async () => {
+    const { POST } = await import('@/app/api/login/route')
+    const res = await POST(new NextRequest('http://localhost/api/login', {
+      method: 'POST',
+      body: 'isso-nao-e-json',
+    }))
+    expect(res.status).toBe(400)
+  })
+})

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma, withDb } from '@/lib/db'
 import { type AvisoDaKiwify, camposDoAviso, chaveDaEntrega, idDoProduto, produtosAceitos } from '@/lib/kiwify'
+import { assinaturaValendo } from '@/lib/plano'
 import { normaliseEmail } from '@/lib/student-auth'
 import { enviar } from '@/lib/email'
 import { acessoLiberado } from '@/lib/emails/acesso-liberado'
@@ -204,7 +205,9 @@ export async function POST(req: NextRequest) {
      * primeiro para chamar a pessoa pelo nome, o segundo para só mandar quando
      * o acesso é NOVO — ver abaixo.
      */
-    const campos = { id: true, name: true, plan: true } as const
+    const campos = {
+      id: true, name: true, plan: true, planStatus: true, renewsAt: true,
+    } as const
     const dono = await withDb(() => prisma.student.findFirst({
       where: { email },
       select: campos,
@@ -281,6 +284,20 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true, duplicado: true })
       }
       guardado = anterior
+      /*
+       * E O AVISO PASSA A TER DONO AGORA.
+       *
+       * Na primeira entrega a conta ainda não existia, então a linha foi
+       * gravada com `studentId` nulo. O reenvio acha o aluno e aplica — mas
+       * só escrevia `appliedAt`, e `pagamentosSemDono` filtra por
+       * `studentId: null`: o aviso APLICADO ficava para sempre na lista de
+       * "pagamentos sem dono" do painel, que é a lista que eu olho para
+       * achar à mão quem pagou e não recebeu.
+       */
+      await withDb(() => prisma.paymentNotice.update({
+        where: { id: anterior.id },
+        data: { studentId: dono.id },
+      }))
     }
 
     /*
@@ -339,7 +356,16 @@ export async function POST(req: NextRequest) {
        * resposta continua 200 — o dinheiro já está registrado e aplicado, e
        * um 500 aqui só faria a Kiwify reenviar o pedido por dez minutos.
        */
-      if (regra.estado === 'active' && (dono.plan ?? 'free') === 'free') {
+      /*
+       * `(dono.plan ?? 'free') === 'free'` lia a coluna errada: ela diz qual
+       * plano a pessoa JÁ TEVE, não se ela tem acesso agora. Quem assinou
+       * seis meses, deixou vencer e voltou a pagar continua com
+       * `plan: 'monthly'` — e era exatamente essa pessoa, a que voltou, que
+       * não recebia o e-mail com o link do curso. "Quem JÁ ESTAVA pagando
+       * recebe o recibo da Kiwify e mais nada daqui" é a regra certa, e quem
+       * a responde é `assinaturaValendo`.
+       */
+      if (regra.estado === 'active' && !assinaturaValendo(dono)) {
         const carta = acessoLiberado({
           nome: dono.name,
           studentId: dono.id,
