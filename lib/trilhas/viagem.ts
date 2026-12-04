@@ -1,3 +1,14 @@
+/*
+ * Os módulos da trilha de viagem, com as lições inteiras.
+ *
+ * `server-only`: os barris que os reúnem (lib/trilhas/index.ts,
+ * lib/musicas/index.ts) já o têm, e eram a porta da frente — esta era a
+ * de serviço. Um `import` deste arquivo de dentro de um componente de
+ * cliente arrastaria o conteúdo todo para o bundle do navegador, e o
+ * sintoma seria só a página ficando pesada. Com isto, é erro de build.
+ */
+import 'server-only'
+
 import type { ModuloTrilha } from './tipos'
 import { LICOES_AEROPORTO } from './viagem-1-aeroporto'
 import { LICOES_TRANSPORTE } from './viagem-2-transporte'

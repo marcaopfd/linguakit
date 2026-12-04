@@ -537,10 +537,17 @@ function SenhaERecuperacao({ studentId, codigoEm, emPortugues }: {
             {emPortugues ? 'Sua senha, para confirmar' : 'Your password, to confirm'}
             <input type="password" value={atual} onChange={e => setAtual(e.target.value)} autoComplete="current-password" style={campo()} />
           </label>
+          {/*
+            * A SENHA É OBRIGATÓRIA, e esta frase dizia o contrário — ela
+            * descrevia a regra antiga, em que a sessão bastava. Um código de
+            * recuperação troca a senha sem saber a antiga, então aceitá-lo
+            * com o cookie sozinho dava a conta a quem pegasse o celular
+            * destravado. Ver app/api/student/recovery/route.ts.
+            */}
           <p style={{ fontSize: 11.5, color: 'var(--ink3)', lineHeight: 1.5, marginTop: '.4rem' }}>
             {emPortugues
-              ? 'Se você já entrou com senha neste aparelho, pode deixar em branco.'
-              : 'If you already signed in with your password on this device, you can leave it blank.'}
+              ? 'Pedimos a senha mesmo com você já dentro da conta: este código troca a senha sem precisar da antiga, então ele é a chave da conta inteira.'
+              : 'We ask for your password even though you are signed in: this code changes the password without needing the old one, so it is the key to the whole account.'}
           </p>
           <button type="submit" disabled={enviando} style={botao(!enviando)}>
             {enviando

@@ -59,9 +59,30 @@ export async function POST(req: NextRequest) {
     const senhaConfere = typeof senha === 'string'
       && senha.length <= LIMITE_DA_SENHA
       && verifyPassword(senha, student.password)
-    if (!temSessao && !senhaConfere) {
+
+    /**
+     * QUEM JÁ TEM SENHA PRECISA DIZÊ-LA, mesmo com a sessão na mão.
+     *
+     * É a regra que /api/student/password já segue, com o motivo escrito ao
+     * lado — e esta rota a contornava inteira. Um código de recuperação
+     * troca a senha SEM SABER a antiga (ver recovery/reset), então aceitar a
+     * sessão sozinha aqui dava, a quem tivesse só o cookie, o caminho que a
+     * outra rota lhe nega: pede código, reseta a senha, sobe a geração — e o
+     * dono perde a própria conta sem nunca ter dado a senha a ninguém. O
+     * celular destravado, o computador da biblioteca que ficou logado.
+     *
+     * Quem ainda NÃO tem senha não chega até aqui: sem e-mail a rota já
+     * recusou acima, e conta com e-mail e sem senha não existe (o cadastro e
+     * o /claim gravam os dois juntos). O galho fica de pé de qualquer forma,
+     * porque a regra tem de ser legível sem essa prova.
+     */
+    const temSenha = student.password !== null
+    const autorizado = temSenha ? senhaConfere : (temSessao || senhaConfere)
+    if (!autorizado) {
       await noteFailure(chave)
-      return NextResponse.json({ error: 'Senha incorreta.' }, { status: 401 })
+      return NextResponse.json({
+        error: temSenha ? 'Senha incorreta.' : 'Sem acesso a esta conta.',
+      }, { status: 401 })
     }
 
     const codigo = gerarCodigo()

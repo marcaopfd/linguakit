@@ -158,9 +158,107 @@ describe('as páginas do painel conferem por conta própria', () => {
     'app/painel/page.tsx',
     'app/painel/duvidas/page.tsx',
     'app/students/[id]/page.tsx',
+    /*
+     * A LISTA DE ALUNOS faltava nesta lista, e é a tela com mais coisa
+     * atrás: nome, e-mail, plano, data de renovação, resultado do teste e o
+     * histórico de aulas de TODOS os alunos, e os pagamentos sem dono. Ela
+     * é `'use client'` de ponta a ponta — a lista é toda interativa — e um
+     * componente de cliente não pode `await` nada, então o portão dela mora
+     * num layout, que é de servidor e envolve a página.
+     */
+    'app/students/layout.tsx',
   ]) {
     it(`${arquivo} chama precisaSerProfessor`, () => {
       expect(readFileSync(join(raiz, arquivo), 'utf-8')).toContain('await precisaSerProfessor(')
+    })
+  }
+
+  it('e a lista de alunos é de cliente, que é por que o portão dela está no layout', () => {
+    // Se um dia ela virar página de servidor, o portão pode ir para dentro
+    // dela — mas aí este teste cai e alguém lembra de mover.
+    expect(readFileSync(join(raiz, 'app/students/page.tsx'), 'utf-8').trimStart())
+      .toMatch(/^'use client'/)
+  })
+})
+
+describe('o código de recuperação também exige a senha', () => {
+  /**
+   * Era o desvio da proteção acima, e desfazia-a inteira. Um código de
+   * recuperação troca a senha SEM SABER a antiga (recovery/reset), e esta
+   * rota o entregava a quem tivesse só o cookie. Ou seja: o caminho que
+   * /api/student/password nega — celular destravado, computador da
+   * biblioteca — estava aberto numa porta ao lado, em três chamadas.
+   */
+  const rota = readFileSync(join(raiz, 'app/api/student/recovery/route.ts'), 'utf-8')
+
+  it('a sessão sozinha não gera código para quem já tem senha', () => {
+    expect(rota).not.toContain('if (!temSessao && !senhaConfere)')
+    expect(rota).toContain('const temSenha = student.password !== null')
+    expect(rota).toContain('temSenha ? senhaConfere : (temSessao || senhaConfere)')
+  })
+
+  it('e a tela não diz mais que dá para deixar em branco', () => {
+    const tela = readFileSync(join(raiz, 'app/learn/[studentId]/conta/view.tsx'), 'utf-8')
+    expect(tela).not.toContain('pode deixar em branco')
+    expect(tela).not.toContain('you can leave it blank')
+  })
+})
+
+describe('as três rotas que trocam senha derrubam as sessões antigas', () => {
+  /**
+   * A sessão do aluno é um token assinado e sem estado, bom por noventa
+   * dias: sem subir a geração, trocar a senha não fecha porta nenhuma. Duas
+   * das três rotas subiam. A que faltava era a do professor — e quando um
+   * aluno me pede para resetar a senha dele, o motivo costuma ser que ele
+   * perdeu o acesso, ou que alguém o tem.
+   */
+  for (const arquivo of [
+    'app/api/student/password/route.ts',
+    'app/api/student/recovery/reset/route.ts',
+    'app/api/students/[id]/reset-password/route.ts',
+  ]) {
+    it(`${arquivo} sobe o sessionVersion`, () => {
+      expect(readFileSync(join(raiz, arquivo), 'utf-8'))
+        .toContain('sessionVersion: { increment: 1 }')
+    })
+  }
+})
+
+describe('reclamar uma conta é uma escrita, não um `if` e uma escrita', () => {
+  /**
+   * `findUnique` → conferir → `update` tem uma janela no meio: dois `claim`
+   * simultâneos no mesmo link passavam os dois pelo `if`, e o segundo
+   * sobrescrevia a senha do primeiro.
+   */
+  const rota = readFileSync(join(raiz, 'app/api/student/claim/route.ts'), 'utf-8')
+
+  it('a condição vai no `where` da escrita, onde o banco a resolve', () => {
+    expect(rota).toContain('updateMany({')
+    expect(rota).toContain('where: { id: studentId, email: null, password: null }')
+    expect(rota).toContain('reclamados.count === 0')
+  })
+
+  it('e um studentId que não é texto vira 400, e não 500 no Prisma', () => {
+    expect(rota).toContain("typeof studentId !== 'string'")
+  })
+})
+
+describe('o conteúdo pesado não pode entrar no bundle do navegador', () => {
+  /**
+   * Os barris (lib/trilhas/index.ts, lib/musicas/index.ts) têm `server-only`
+   * e eram a porta da frente. Os arquivos de conteúdo eram a de serviço: um
+   * `import` direto de dentro de um componente de cliente arrastaria tudo
+   * para o navegador, e o sintoma seria só a página ficando pesada.
+   */
+  for (const arquivo of [
+    'lib/trilhas/index.ts',
+    'lib/musicas/index.ts',
+    'lib/trilhas/viagem.ts',
+    'lib/trilhas/morar-fora.ts',
+    'lib/musicas/conteudo.ts',
+  ]) {
+    it(`${arquivo} é só de servidor`, () => {
+      expect(readFileSync(join(raiz, arquivo), 'utf-8')).toContain("import 'server-only'")
     })
   }
 })

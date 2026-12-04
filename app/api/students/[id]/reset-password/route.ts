@@ -40,9 +40,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const password = temporaryPassword()
+    /*
+     * E AS SESSÕES ANTIGAS CAEM.
+     *
+     * A terceira das três rotas que trocam senha, e a única que não subia a
+     * geração — /api/student/password e recovery/reset sobem, com o motivo
+     * escrito lá: a sessão é um token assinado e sem estado, bom por noventa
+     * dias, e sem subir a geração trocar a senha não fecha porta nenhuma.
+     *
+     * Aqui o motivo é ainda mais direto: quando um aluno me pede para
+     * resetar a senha dele, a razão costuma ser que ele perdeu o acesso — ou
+     * que alguém o tem. Dar a senha nova e deixar os cookies velhos entrando
+     * é responder metade do pedido.
+     */
     await withDb(() => prisma.student.update({
       where: { id },
-      data: { password: hashPassword(password) },
+      data: { password: hashPassword(password), sessionVersion: { increment: 1 } },
     }))
 
     return NextResponse.json({ ok: true, password, email: student.email })

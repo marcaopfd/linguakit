@@ -21,7 +21,11 @@ import { hashPassword, isValidEmail, normaliseEmail, setStudentCookie } from '@/
 export async function POST(req: NextRequest) {
   try {
     const { studentId, email, password, newsletter } = await req.json()
-    if (!studentId) return NextResponse.json({ error: 'Missing studentId' }, { status: 400 })
+    // `typeof`, e não só `!studentId`: um número ou um objeto chegava até o
+    // Prisma, que o recusava, e um pedido malformado virava 500.
+    if (typeof studentId !== 'string' || !studentId) {
+      return NextResponse.json({ error: 'Missing studentId' }, { status: 400 })
+    }
 
     const cleanEmail = typeof email === 'string' ? normaliseEmail(email) : ''
     if (!isValidEmail(cleanEmail)) {
@@ -47,8 +51,22 @@ export async function POST(req: NextRequest) {
     const optedIn = newsletter === true
     // Mesma regra do cadastro: o código nasce junto com a conta.
     const codigo = gerarCodigo()
-    const comConta = await withDb(() => prisma.student.update({
-      where: { id: studentId },
+    /**
+     * A CONDIÇÃO VAI DENTRO DA ESCRITA, e não fica só no `if` acima.
+     *
+     * Era `findUnique` -> conferir que `email` e `password` são nulos ->
+     * `update`. Entre a conferência e a escrita cabe outro pedido: dois
+     * `claim` simultâneos no mesmo link passavam os dois pelo `if`, e o
+     * segundo sobrescrevia a senha do primeiro. Quem perdesse a corrida
+     * ficaria com uma conta no próprio e-mail e na senha de outra pessoa.
+     *
+     * `updateMany` com as colunas no `where` faz o banco decidir, e ele não
+     * tem janela: ou a linha ainda estava livre, ou são zero linhas. O
+     * `findUnique` de cima fica onde está, para dar os erros em português e
+     * para não derivar um hash de senha antes de saber que o aluno existe.
+     */
+    const reclamados = await withDb(() => prisma.student.updateMany({
+      where: { id: studentId, email: null, password: null },
       data: {
         email: cleanEmail,
         password: hashPassword(password),
@@ -61,8 +79,22 @@ export async function POST(req: NextRequest) {
         // antes disso — inclusive num aparelho que não é mais desta pessoa.
         sessionVersion: { increment: 1 },
       },
+    }))
+    if (reclamados.count === 0) {
+      // Perdeu a corrida: alguém reclamou esta conta entre o `findUnique` e
+      // esta escrita. A mesma resposta de quem chega depois, que é o que
+      // aconteceu.
+      return NextResponse.json(
+        { error: 'Esta conta já existe. Use "Entrar" com seu e-mail e senha.' },
+        { status: 409 },
+      )
+    }
+
+    const comConta = await withDb(() => prisma.student.findUnique({
+      where: { id: studentId },
       select: { sessionVersion: true },
     }))
+    if (!comConta) return NextResponse.json({ error: 'Aluno não encontrado.' }, { status: 404 })
 
     // O mesmo encontro do cadastro: quem fez o teste, pagou, e só depois pôs
     // e-mail e senha na conta recebe o plano aqui. E pelo mesmo motivo de lá,
