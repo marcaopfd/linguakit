@@ -64,7 +64,20 @@ export default async function ObrigadoPage() {
     return <DeVolta estado="liberado" studentId={student.id} />
   }
 
-  // Ainda não: pode haver um aviso guardado esperando este e-mail.
+  /*
+   * Ainda não: pode haver um aviso guardado esperando este e-mail.
+   *
+   * SEM `provado`, de propósito, e esta tela era a pior das três: ela aplicava
+   * o aviso só por carregar, sem um clique. Medido no produto — conta criada
+   * com o e-mail de um comprador, aviso sem dono semeado, e esta página abriu
+   * dizendo "Pronto. Está tudo seu." com o botão de começar.
+   *
+   * Sem prova só entra aviso que já tem dono, que é o conserto de uma falha
+   * nossa (o webhook achou a conta e aplicar falhou). O caso legítimo que
+   * passa por aqui é exatamente esse, porque quem chega nesta tela saiu DESTE
+   * navegador para pagar, com a conta já existindo — então o webhook a achou.
+   * Ver lib/pagamento.ts.
+   */
   if (student.email) {
     try {
       const pago = await aplicarPagamentoPendente(student.email, student.id)

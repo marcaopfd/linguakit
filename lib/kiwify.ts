@@ -145,3 +145,51 @@ export function camposDoAviso(aviso: unknown): string {
   }
   return partes.join(' ')
 }
+
+/**
+ * De "annually", "monthly" e companhia para os nossos dois planos.
+ *
+ * A Kiwify tem weekly, monthly, bimonthly, quarterly, semi-annually e
+ * annually. Só "annually" é o nosso anual; qualquer outra coisa recebe o
+ * acesso mais curto, que é o erro que se conserta na renovação seguinte.
+ */
+export function planoDaFrequencia(frequencia: string | undefined): string | null {
+  if (!frequencia) return null
+  return frequencia === 'annually' ? 'annual' : 'monthly'
+}
+
+/**
+ * Quanto tempo de acesso dar quando a Kiwify diz que foi pago mas não diz até
+ * quando.
+ *
+ * Sem data, `assinaturaValendo` trata plano pago + ativo como acesso que nunca
+ * expira — ou seja, uma assinatura mensal de R$ 19,90 viraria acesso vitalício
+ * se o aviso da primeira cobrança chegasse sem o objeto Subscription. Então o
+ * acesso sem data é PROVISÓRIO, e se corrige sozinho: a próxima renovação
+ * manda `subscription_renewed` com `next_payment` e estende.
+ *
+ * E O PRAZO SEGUE O PLANO, que é o que faltava. Era 40 dias para todo mundo, e
+ * medi o efeito no produto rodando: um `order_approved` assinado, com
+ * `plan.frequency: "annually"` e sem `next_payment`, gravou renewsAt em 40,00
+ * dias. O assinante anual perderia o acesso no dia 41 e só o recuperaria na
+ * renovação — um ano depois. É o mesmo furo que lib/pagamento.ts existe para
+ * fechar (pagou e espera um ano pelo que já pagou), reaberto por outra porta.
+ *
+ * 375 dias é o ano mais a folga: a Kiwify tenta recobrar o cartão por 5 dias e
+ * dá 5 dias de atraso no boleto e no Pix (ajuda.kiwify.com.br,
+ * "como-funciona-a-assinatura-no-boleto-e-pix"), e renovação paga com atraso
+ * mantém a data original da assinatura. Se a renovação chegar antes — e ela
+ * chega —, ela traz `next_payment` e nem passamos por aqui.
+ *
+ * Isto vale porque hoje os dois planos são assinatura. Se um dia existir um
+ * produto de pagamento único, ele precisa de acesso sem prazo, e esta regra
+ * tem que passar a olhar se há assinatura.
+ */
+const DIAS_PROVISORIOS: Record<string, number> = { annual: 375, monthly: 40 }
+
+export function diasProvisorios(plano: string): number {
+  // Plano desconhecido cai no mais curto, que é o erro que se conserta na
+  // renovação seguinte. O contrário — cair no mais longo — daria um ano a
+  // quem pagou um mês.
+  return DIAS_PROVISORIOS[plano] ?? DIAS_PROVISORIOS.monthly
+}

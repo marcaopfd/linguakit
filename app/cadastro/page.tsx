@@ -65,6 +65,14 @@ function SignupPageInner() {
   // precisar dele.
   const [codigo, setCodigo] = useState<string | null>(null)
   const [criado, setCriado] = useState<string | null>(null)
+  /**
+   * O convite caiu numa conta que já existia, e o plano entrou nela.
+   *
+   * `null` é "não passou por aqui". Um objeto com `plano: null` é o caso em
+   * que o aviso guardado não liberava nada — um reembolso esperando, por
+   * exemplo: a tela manda entrar sem prometer plano nenhum.
+   */
+  const [jaTinha, setJaTinha] = useState<{ plano: string | null } | null>(null)
 
   const ready = name.trim() && email.trim() && password.length >= 8 && course
 
@@ -83,7 +91,25 @@ function SignupPageInner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password, course, newsletter, origem: origemGuardada(), compra: convite }),
       })
-      const data = await res.json().catch(() => ({} as { studentId?: string, codigo?: string, error?: string }))
+      const data = await res.json().catch(() => ({} as {
+        studentId?: string, codigo?: string, error?: string,
+        jaTinhaConta?: boolean, plano?: string | null,
+      }))
+
+      /**
+       * O CONVITE CHEGOU NUMA CONTA QUE JÁ EXISTE.
+       *
+       * Era um 409 e um beco: "já existe uma conta com esse e-mail", e o
+       * pagamento ficava guardado para sempre. Agora o servidor põe o plano
+       * nessa conta — o token é a prova de que esta pessoa esteve na caixa
+       * daquele e-mail — e só falta ela entrar com a senha que já tem. Não
+       * abrimos sessão: essa senha não passa por aqui.
+       */
+      if (res.ok && data.jaTinhaConta) {
+        setJaTinha({ plano: data.plano ?? null })
+        setLoading(false)
+        return
+      }
 
       if (res.ok && data.studentId) {
         // O evento que o anúncio vai otimizar. Com R$ 30 por dia não dá para
@@ -102,6 +128,34 @@ function SignupPageInner() {
       setError('Não deu para falar com o servidor. Veja sua conexão e tente de novo.')
       setLoading(false)
     }
+  }
+
+  if (jaTinha) {
+    return (
+      <div style={{ minHeight: '100dvh', background: 'var(--cream)', padding: '2rem 1.5rem 4rem' }}>
+        <div style={{ maxWidth: 420, margin: '0 auto', textAlign: 'center' }}>
+          <h1 style={{ fontFamily: 'var(--font-display), Bricolage Grotesque, sans-serif', fontSize: 26, fontWeight: 700, marginBottom: '.4rem' }}>
+            {jaTinha.plano ? 'O plano entrou na sua conta' : 'Você já tem conta com esse e-mail'}
+          </h1>
+          <p style={{ fontSize: 13.5, color: 'var(--ink3)', lineHeight: 1.6 }}>
+            {jaTinha.plano
+              ? 'Essa conta já existia, e o seu pagamento acabou de ser aplicado nela. Agora é só entrar com a senha que você escolheu quando a criou.'
+              : 'Essa conta já existia. Entre com a senha que você escolheu quando a criou — se não lembrar, o código de recuperação abre a porta.'}
+          </p>
+          <Link
+            href="/entrar"
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: '100%', minHeight: 50, marginTop: '1.25rem', borderRadius: 999,
+              background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none',
+              fontSize: 15, fontWeight: 700,
+            }}
+          >
+            Entrar na minha conta →
+          </Link>
+        </div>
+      </div>
+    )
   }
 
   if (codigo && criado) {

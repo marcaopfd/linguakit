@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma, withDb } from '@/lib/db'
+import { emailDaCompra } from '@/lib/compra'
 import { aplicarPagamentoPendente } from '@/lib/pagamento'
 import { gerarCodigo, hashDoCodigo } from '@/lib/recovery'
 import { RECADO_DA_SENHA, senhaServe } from '@/lib/senha'
@@ -20,14 +21,32 @@ import { hashPassword, isValidEmail, normaliseEmail, setStudentCookie } from '@/
  */
 export async function POST(req: NextRequest) {
   try {
-    const { studentId, email, password, newsletter } = await req.json()
+    const { studentId, email, password, newsletter, compra } = await req.json()
     // `typeof`, e não só `!studentId`: um número ou um objeto chegava até o
     // Prisma, que o recusava, e um pedido malformado virava 500.
     if (typeof studentId !== 'string' || !studentId) {
       return NextResponse.json({ error: 'Missing studentId' }, { status: 400 })
     }
 
-    const cleanEmail = typeof email === 'string' ? normaliseEmail(email) : ''
+    /**
+     * O MESMO CONVITE DO CADASTRO, que aqui não existia.
+     *
+     * Esta rota transforma o aluno do teste de nível em conta, e ela também
+     * aplicava o pagamento guardado — com o e-mail do formulário e nada mais.
+     * Então quem fizesse o teste de nível e reivindicasse a própria conta com
+     * o e-mail de um comprador levava o plano dele, exatamente como no
+     * cadastro. Era a porta de trás da mesma sala.
+     *
+     * O token vale mais que o campo, pelo motivo de lib/compra.ts: um
+     * caractere diferente e o pagamento não acha a conta. Ausente, vencido ou
+     * mexido, cai no e-mail digitado — e aí a conta nasce sem plano, que é o
+     * certo quando ninguém provou nada.
+     */
+    const convidado = emailDaCompra(typeof compra === 'string' ? compra : null)
+
+    const cleanEmail = convidado
+      ? normaliseEmail(convidado)
+      : (typeof email === 'string' ? normaliseEmail(email) : '')
     if (!isValidEmail(cleanEmail)) {
       return NextResponse.json({ error: 'E-mail inválido.' }, { status: 400 })
     }
@@ -101,7 +120,7 @@ export async function POST(req: NextRequest) {
     // uma falha aqui não pode derrubar a conta que já foi gravada.
     let pago = null
     try {
-      pago = await aplicarPagamentoPendente(cleanEmail, studentId)
+      pago = await aplicarPagamentoPendente(cleanEmail, studentId, { provado: Boolean(convidado) })
     } catch { /* recuperável em "já paguei e não liberou" */ }
 
     const res = NextResponse.json({ ok: true, studentId, plano: pago?.plan ?? null, codigo })

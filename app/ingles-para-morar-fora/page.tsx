@@ -117,7 +117,7 @@ const PERGUNTAS: { q: string; a: string }[] = [
   },
   {
     q: 'Dá para cancelar?',
-    a: 'Dá, a qualquer momento, sem multa e sem fidelidade — e você continua usando até o fim do período que já pagou. Cancelar não apaga a sua conta nem o seu progresso: o curso do A1 ao C2 segue aberto de graça, e se você voltar, volta de onde parou. O pagamento é pela Kiwify, com Pix, boleto ou cartão parcelado.',
+    a: 'Dá, a qualquer momento, sem multa e sem fidelidade — e você continua usando até o fim do período que já pagou. Cancelar não apaga a sua conta nem o seu progresso: o curso do A1 ao C2 segue aberto de graça, e se você voltar, volta de onde parou. O pagamento é pela Kiwify, com Pix, boleto ou cartão.',
   },
   {
     q: 'Tem certificado?',

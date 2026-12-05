@@ -22,6 +22,15 @@ export function DeVolta({ estado, studentId }: {
   const router = useRouter()
   const [conferindo, setConferindo] = useState(false)
   const [semSorte, setSemSorte] = useState(false)
+  /**
+   * Existe um pagamento guardado para este e-mail, e ele é de antes da conta.
+   *
+   * A rota responde `compraSemConta` nesse caso, em vez de "não achei": ele
+   * não entra sozinho de propósito (lib/pagamento.ts), e o que o abre é o link
+   * do e-mail da compra. Dizer "ainda não chegou" a quem tem o pagamento
+   * registrado mandaria a pessoa esperar por uma coisa que já aconteceu.
+   */
+  const [semConta, setSemConta] = useState(false)
   const achou = useRef(false)
 
   /** Uma batida na porta. Devolve se o pagamento já apareceu. */
@@ -33,6 +42,7 @@ export function DeVolta({ estado, studentId }: {
       body: JSON.stringify({ studentId }),
     })
     const dados = await res.json()
+    if (dados.compraSemConta) setSemConta(true)
     return dados.encontrado === true
   }, [studentId])
 
@@ -135,7 +145,15 @@ export function DeVolta({ estado, studentId }: {
               {conferindo ? 'Conferindo…' : 'Conferir agora'}
             </button>
 
-            {semSorte && (
+            {semConta ? (
+              <p style={{ fontSize: 12.5, color: 'var(--ink2)', lineHeight: 1.55, marginTop: '.6rem' }}>
+                O seu pagamento está registrado — ele foi feito antes desta
+                conta existir. Abra o e-mail <strong>&ldquo;Recebi o seu
+                pagamento — falta criar a sua conta&rdquo;</strong> e clique no
+                link de lá: ele libera o plano aqui. Se não achar esse e-mail,
+                me escreva e eu libero à mão.
+              </p>
+            ) : semSorte && (
               <p style={{ fontSize: 12.5, color: 'var(--ink2)', lineHeight: 1.55, marginTop: '.6rem' }}>
                 Ainda não chegou. Pix e cartão costumam levar segundos; boleto
                 leva até alguns dias úteis. Pode seguir estudando — e, se

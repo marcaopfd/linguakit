@@ -70,6 +70,32 @@ export function planoDoAviso(aviso: AvisoGuardado): DadosDoPlano {
 }
 
 /**
+ * Quais dos avisos guardados ESTA conta pode receber.
+ *
+ * A regra inteira em uma linha, e ela se lê como uma frase: o que já é seu,
+ * mais o que não é de ninguém — e esse segundo só com prova.
+ *
+ *   - `studentId === meu`  → o webhook achou esta conta pelo e-mail da venda e
+ *     aplicar falhou depois. É o conserto de uma falha nossa, e é para isso que
+ *     "já paguei e não liberou" existe. Entra sempre;
+ *   - `studentId === null` → ninguém foi achado: comprou antes de ter conta, ou
+ *     pagou com outro e-mail. Entra só com prova;
+ *   - `studentId` de outro → nunca. Aquele aviso está pendente PARA OUTRA
+ *     conta, e nem a prova do e-mail muda isso: quem teve esse e-mail antes
+ *     chegou primeiro, e o dinheiro é da assinatura dele.
+ *
+ * Função pura e exportada de propósito: é a decisão que o furo exigia, e
+ * decisão que não pode ser medida sem banco não é medida nunca.
+ */
+export function avisosQuePodemEntrar<T extends { studentId: string | null }>(
+  avisos: T[],
+  studentId: string,
+  provado: boolean,
+): T[] {
+  return avisos.filter(a => a.studentId === studentId || (provado && a.studentId === null))
+}
+
+/**
  * Se o aviso aplicado DEU acesso.
  *
  * Achar um aviso guardado e liberar o plano são duas coisas, e as duas telas
@@ -95,17 +121,44 @@ export function liberouAcesso(aplicado: DadosDoPlano | null, agora: Date = new D
  * de agora (quem pagou e depois cancelou está cancelado, não ativo).
  *
  * Devolve o que foi aplicado, ou null quando não havia nada esperando.
+ *
+ * ────────────────────────────────────────────────────────────────────────────
+ * O AVISO SEM DONO É DE QUEM TEM A PROVA, E NÃO DE QUEM DIGITOU O E-MAIL.
+ *
+ * O furo medido, no produto rodando, em três lugares: semeei um aviso anual
+ * ativo para `vitima@…` sem dono, criei uma conta com esse e-mail e sem token
+ * nenhum, e o cadastro devolveu `"plano":"annual"`. O mesmo aviso caiu numa
+ * segunda conta pelo botão "já paguei e não liberou" (`encontrado: true`), e
+ * numa terceira só por abrir /obrigado, sem clicar em nada — a tela dizia
+ * "Pronto. Está tudo seu." Quem souber o e-mail de um comprador que ainda não
+ * tem conta leva o plano dele, de três maneiras.
+ *
+ * `provado` é a resposta, e a prova é UMA: o token assinado que saiu no e-mail
+ * "recebi o seu pagamento, falta criar a conta" (lib/compra.ts), mandado para
+ * a caixa do comprador no instante da compra — antes de qualquer um saber que
+ * houve compra. Quem o apresenta esteve naquela caixa.
+ *
+ * Sem prova, só entram os avisos que JÁ TÊM DONO, e dono é coisa que o webhook
+ * escreve quando ele mesmo achou a conta pelo e-mail da venda. Esse é o
+ * conserto de uma falha nossa — o aviso foi gravado, aplicar falhou — e é o
+ * que "já paguei e não liberou" existe para resolver. Aviso sem dono fica
+ * pendente, fica na lista de "pagamentos sem dono" do painel, e espera a prova
+ * ou a minha mão. É um pagamento que não encontra conta; nunca foi para ser
+ * entregue a quem apareceu primeiro.
  */
 export async function aplicarPagamentoPendente(
   email: string,
   studentId: string,
+  opcoes: { provado?: boolean } = {},
 ): Promise<DadosDoPlano | null> {
   const avisos = await withDb(() => prisma.paymentNotice.findMany({
     where: { email, appliedAt: null },
     orderBy: { createdAt: 'desc' },
   }))
 
-  const atual = avisoQueVale(avisos)
+  const permitidos = avisosQuePodemEntrar(avisos, studentId, opcoes.provado === true)
+
+  const atual = avisoQueVale(permitidos)
   if (!atual) return null
   const dados = planoDoAviso(atual)
 
@@ -114,8 +167,13 @@ export async function aplicarPagamentoPendente(
   // Todos os avisos daquele e-mail passam a ter dono, não só o que venceu:
   // os anteriores são história desta mesma assinatura, e deixá-los pendentes
   // faria o próximo cadastro com o mesmo e-mail aplicar um estado antigo.
+  //
+  // POR ID, e não mais `where: { email, appliedAt: null }`: sem prova, os
+  // avisos sem dono não foram considerados, e marcá-los aplicados os enterraria
+  // — sairiam de `pagamentosSemDono`, que é a lista do painel, e o pagamento
+  // que ninguém recebeu deixaria de aparecer para mim.
   await withDb(() => prisma.paymentNotice.updateMany({
-    where: { email, appliedAt: null },
+    where: { id: { in: permitidos.map(a => a.id) } },
     data: { studentId, appliedAt: new Date() },
   }))
 
@@ -146,6 +204,37 @@ export async function aplicarPagamentoPendente(
   }
 
   return dados
+}
+
+/**
+ * Há um pagamento guardado para este e-mail que ESTA conta não pode receber?
+ *
+ * É a diferença entre "não achei nada" e "achei, e não é seu até você provar".
+ * Sem isto, "já paguei e não liberou" diria "nenhum pagamento à espera para
+ * ana@exemplo.com" a quem tem exatamente um pagamento à espera — a mesma
+ * mentira que o commit fd6f460 consertou do outro lado, agora pelo avesso.
+ *
+ * Quem chama responde com o caminho que existe: o link do e-mail da compra,
+ * que leva o token. E ele continua valendo por trinta dias (lib/compra.ts).
+ */
+/**
+ * O que é "sem dono", como um VALOR e não como texto solto na consulta.
+ *
+ * Mora aqui porque a pergunta não pode ser medida de outro jeito: a função
+ * abaixo é um `count` no banco, e teste nenhum que rode sem banco alcança o
+ * `where`. Troquei `studentId: null` por `studentId: { not: null }` à mão para
+ * conferir, e a suíte inteira passou verde — a tela diria "achei, e não é seu"
+ * exatamente a quem o aviso JÁ pertence, e ninguém reclamaria.
+ *
+ * Como constante, a consulta e o teste não podem divergir: é o mesmo objeto.
+ */
+export const SEM_DONO = { appliedAt: null, studentId: null } as const
+
+export async function avisoSemDonoEsperando(email: string): Promise<boolean> {
+  const quantos = await withDb(() => prisma.paymentNotice.count({
+    where: { email, ...SEM_DONO },
+  }))
+  return quantos > 0
 }
 
 /** Os avisos que chegaram e não acharam ninguém. O painel mostra esta lista. */

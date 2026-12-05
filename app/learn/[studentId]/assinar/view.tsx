@@ -16,7 +16,7 @@ import { LEGAL } from '@/lib/legal'
  * fica ao lado, sem letra miúda.
  *
  * O botão leva para fora. O pagamento acontece na Kiwify, que resolve Pix,
- * boleto e parcelado, e o app nunca vê dado de cartão. Enquanto os links não
+ * boleto e cartão, e o app nunca vê dado de cartão. Enquanto os links não
  * estiverem configurados, a tela diz isso em vez de fingir um botão.
  */
 export function TelaDePlanos({ studentId, nome, email, plano, estado, valendo, renovaEm, linkMensal, linkAnual }: {
@@ -173,7 +173,24 @@ export function TelaDePlanos({ studentId, nome, email, plano, estado, valendo, r
 
         {email && (
           <p style={{ fontSize: 12.5, color: 'var(--ink3)', textAlign: 'center', marginTop: '.9rem', lineHeight: 1.55 }}>
-            Pagamento pela Kiwify — Pix, boleto ou cartão parcelado.<br />
+            {/*
+              * "CARTÃO PARCELADO" SAIU, e não por gosto: a central de ajuda da
+              * Kiwify (como-criar-um-produto-de-assinatura, atualizada em
+              * 03/11/2026) diz que "os planos ACIMA DE BIMESTRAL podem ser
+              * parcelados". O mensal, que é metade do que esta tela vende, não
+              * pode — e esta frase ficava embaixo dos dois planos prometendo
+              * parcelamento a quem não vai encontrar nenhum.
+              *
+              * O anual PODE ser parcelado em até 12x, mas isso é uma opção do
+              * plano no painel, não um fato da plataforma: prometer aqui o que
+              * depende de um botão que eu não conferi seria trocar um erro por
+              * outro. Quando o Marcos confirmar, esta linha ganha o "em até
+              * Nx" no ramo do anual e só nele.
+              *
+              * Pix e boleto ficam: o mesmo artigo responde "os produtos de
+              * assinatura aceitam boleto bancário e pix? Sim".
+              */}
+            Pagamento pela Kiwify — Pix, boleto ou cartão.<br />
             O checkout já vem com <strong style={{ color: 'var(--ink2)' }}>{email}</strong>: não troque,
             ou a compra não acha a sua conta.<br />
             Cancele quando quiser: sem multa, e você usa até o fim do período pago.

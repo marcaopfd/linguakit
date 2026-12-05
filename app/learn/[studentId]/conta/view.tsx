@@ -238,6 +238,29 @@ function ContaPronta({ studentId, email, plano, estado, valendo, renovaEm, supor
           ? 'Achamos o seu pagamento. Plano liberado.'
           : 'We found your payment. Your plan is open.')
         router.refresh()
+      } else if (dados.compraSemConta) {
+        /**
+         * ACHAMOS, e ele é de antes desta conta existir.
+         *
+         * A frase de baixo — "nenhum pagamento à espera para ana@exemplo.com"
+         * — seria falsa aqui: há um, e ele não entra sozinho de propósito
+         * (lib/pagamento.ts). O que abre é o link do e-mail que chegou na hora
+         * da compra, "recebi o seu pagamento, falta criar a sua conta": ele
+         * carrega o token assinado e vale trinta dias.
+         */
+        setRecado(emPortugues
+          ? `Achamos um pagamento registrado para ${email}, feito antes desta conta existir. `
+            + 'Abra o e-mail "Recebi o seu pagamento — falta criar a sua conta" e clique no link de lá: '
+            + 'ele libera o plano nesta conta. '
+            + (suporte
+              ? `Se você não achar esse e-mail, escreva para ${suporte} — eu libero à mão.`
+              : 'Se você não achar esse e-mail, nos avise: eu libero à mão.')
+          : `We found a payment registered for ${email}, made before this account existed. `
+            + 'Open the email "Recebi o seu pagamento — falta criar a sua conta" and click the link in it: '
+            + 'that opens the plan on this account. '
+            + (suporte
+              ? `If you cannot find that email, write to ${suporte} and I will open it by hand.`
+              : 'If you cannot find that email, tell us and I will open it by hand.'))
       } else if (emPortugues) {
         setRecado(
           `Nenhum pagamento à espera para ${email}. Se você pagou com outro e-mail, `

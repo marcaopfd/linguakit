@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma, withDb } from '@/lib/db'
-import { aplicarPagamentoPendente, liberouAcesso } from '@/lib/pagamento'
+import { aplicarPagamentoPendente, avisoSemDonoEsperando, liberouAcesso } from '@/lib/pagamento'
 import { assinaturaValendo } from '@/lib/plano'
 import { negarSeNaoForOAluno } from '@/lib/student-guard'
 
@@ -75,6 +75,33 @@ export async function POST(req: NextRequest) {
      * que "o plano foi liberado" é mentira, e a tela acreditava.
      */
     const valendo = liberouAcesso(aplicado)
+
+    /*
+     * "ACHEI, E NÃO É SEU ATÉ VOCÊ PROVAR" não é "não achei nada".
+     *
+     * `aplicarPagamentoPendente` sem prova ignora os avisos sem dono — é o
+     * portão que impede alguém de criar conta com o e-mail de um comprador e
+     * levar o plano por este botão (medido: `encontrado: true`, plano anual,
+     * numa conta que nunca viu o e-mail). Mas quem pagou de verdade e criou a
+     * conta digitando o e-mail cai aqui também, e dizer a essa pessoa
+     * "nenhum pagamento à espera para ana@exemplo.com" seria a mesma mentira
+     * do commit fd6f460, pelo avesso.
+     *
+     * Então a tela recebe `compraSemConta` e aponta o caminho que existe: o
+     * link do e-mail "recebi o seu pagamento, falta criar a conta", que leva o
+     * token assinado e vale trinta dias. Esse e-mail já está na caixa dela —
+     * saiu no instante da compra.
+     *
+     * E NÃO reenviamos nada daqui. O reenvio parece gentil e é um amplificador
+     * de phishing: quem tomou o e-mail da vítima pediria, a cada clique, que o
+     * servidor mandasse para a caixa DELA um link que, clicado, entrega o plano
+     * para a conta do ladrão. O token que existe é o da compra, mandado antes
+     * de qualquer um saber que houve compra. Esse é o ponto dele.
+     */
+    if (!valendo && await avisoSemDonoEsperando(student.email)) {
+      return NextResponse.json({ ok: true, encontrado: false, compraSemConta: true })
+    }
+
     return NextResponse.json({
       ok: true,
       encontrado: valendo,

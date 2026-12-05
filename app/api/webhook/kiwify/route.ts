@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma, withDb } from '@/lib/db'
-import { type AvisoDaKiwify, camposDoAviso, chaveDaEntrega, idDoProduto, produtosAceitos } from '@/lib/kiwify'
+import { type AvisoDaKiwify, camposDoAviso, chaveDaEntrega, diasProvisorios, idDoProduto, planoDaFrequencia, produtosAceitos } from '@/lib/kiwify'
 import { assinaturaValendo } from '@/lib/plano'
 import { normaliseEmail } from '@/lib/student-auth'
 import { enviar } from '@/lib/email'
@@ -62,30 +62,9 @@ const EVENTOS: Record<string, { plano?: string; estado: string }> = {
   chargeback: { plano: 'free', estado: 'canceled' },
 }
 
-/**
- * Quanto tempo de acesso dar quando a Kiwify diz que foi pago mas não diz até
- * quando.
- *
- * Sem data, `assinaturaValendo` trata plano pago + ativo como acesso que nunca
- * expira — ou seja, uma assinatura mensal de R$ 19,90 viraria acesso vitalício
- * se o aviso da primeira cobrança chegasse sem o objeto Subscription. Então o
- * acesso sem data é PROVISÓRIO, e se corrige sozinho: a próxima renovação
- * manda `subscription_renewed` com `next_payment` e estende.
- *
- * Isto vale porque hoje os dois planos são assinatura. Se um dia existir um
- * produto de pagamento único, ele precisa de acesso sem prazo, e esta regra
- * tem que passar a olhar se há assinatura.
- */
-const DIAS_PROVISORIOS = 40
-
-/** De "annually", "monthly" e companhia para os nossos dois planos. */
-function planoDaFrequencia(frequencia: string | undefined): string | null {
-  if (!frequencia) return null
-  // A Kiwify tem weekly, monthly, bimonthly, quarterly, semi-annually e
-  // annually. Só "annually" é o nosso anual; qualquer outra coisa recebe o
-  // acesso mais curto, que é o erro que se conserta na renovação seguinte.
-  return frequencia === 'annually' ? 'annual' : 'monthly'
-}
+/* Quanto tempo de acesso dar quando a Kiwify diz que foi pago mas não diz até
+   quando: `diasProvisorios`, em lib/kiwify.ts, junto do resto do que é régua
+   da Kiwify e longe do banco — é onde ele pode ser medido de verdade. */
 
 function assinaturaConfere(corpo: string, enviada: string | null, segredo: string): boolean {
   if (!enviada) return false
@@ -159,9 +138,10 @@ export async function POST(req: NextRequest) {
     : null
   const dataBoa = renovaEm && !Number.isNaN(renovaEm.getTime()) ? renovaEm : null
 
-  // Quem ganha acesso precisa de uma data, senão o acesso nunca expira — ver
-  // DIAS_PROVISORIOS.
-  const provisorio = new Date(Date.now() + DIAS_PROVISORIOS * 24 * 60 * 60 * 1000)
+  // Quem ganha acesso precisa de uma data, senão o acesso nunca expira — e o
+  // prazo segue o plano, senão o anual é cortado no dia 41. Ver
+  // `diasProvisorios`, em lib/kiwify.ts.
+  const provisorio = new Date(Date.now() + diasProvisorios(plano) * 24 * 60 * 60 * 1000)
   const valeAte = regra.estado === 'active' ? (dataBoa ?? provisorio) : dataBoa
 
   /**

@@ -52,6 +52,39 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Escolha um curso.' }, { status: 400 })
     }
 
+    /**
+     * O CONVITE TAMBÉM SERVE QUANDO A CONTA JÁ EXISTE.
+     *
+     * Sem isto, este era um beco: quem comprou por um link que circulou, criou
+     * a conta digitando o e-mail (em vez de clicar no link que chegou), e
+     * depois clicou no link do e-mail batia num 409 — "já existe uma conta com
+     * esse e-mail" — e o pagamento ficava guardado para sempre. E com o portão
+     * novo em `aplicarPagamentoPendente`, essa pessoa não tinha mais NENHUM
+     * caminho sozinha, porque o botão da Conta também passou a exigir prova.
+     * O convite é a prova; ele só não tinha onde ser usado.
+     *
+     * Só com token válido. Sem ele nada disto acontece — e por isso não é um
+     * jeito de descobrir quais e-mails têm conta: a resposta só muda para quem
+     * já esteve na caixa daquele e-mail.
+     *
+     * Não abre sessão: a senha desta conta é a que ela já tem, e nós não a
+     * conhecemos. A tela diz "o plano entrou, agora entre".
+     */
+    if (convidado) {
+      const existente = await withDb(() => prisma.student.findUnique({
+        where: { email: cleanEmail },
+        select: { id: true },
+      }))
+      if (existente) {
+        let plano = null
+        try {
+          const pago = await aplicarPagamentoPendente(cleanEmail, existente.id, { provado: true })
+          plano = pago?.plan ?? null
+        } catch { /* o botão da Conta tenta de novo, e agora ele tem como */ }
+        return NextResponse.json({ ok: true, jaTinhaConta: true, plano })
+      }
+    }
+
     const optedIn = newsletter === true
     const key = callerKey(req, 'create-account')
     if (tooManyAccounts(key)) {
@@ -87,13 +120,17 @@ export async function POST(req: NextRequest) {
     // Quem pagou antes de se cadastrar recebe o plano agora, e não na
     // renovação. O aviso da Kiwify estava guardado esperando este e-mail.
     //
+    // `provado` É O TOKEN, e não o e-mail digitado. Um aviso sem dono é de
+    // quem esteve na caixa daquele e-mail; sem o convite, a conta nasce free e
+    // o pagamento continua esperando no painel. Ver lib/pagamento.ts.
+    //
     // Protegido por um try próprio: a conta já existe neste ponto, e deixar
     // uma falha daqui cair no catch de baixo devolveria "não foi possível
     // criar a conta" para alguém cuja conta foi criada. Se isto falhar, o
     // plano se recupera depois no botão "já paguei e não liberou".
     let pago = null
     try {
-      pago = await aplicarPagamentoPendente(cleanEmail, student.id)
+      pago = await aplicarPagamentoPendente(cleanEmail, student.id, { provado: Boolean(convidado) })
     } catch { /* a conta vale mais que o plano; ele se recupera na Conta */ }
 
     const res = NextResponse.json({ ok: true, studentId: student.id, plano: pago?.plan ?? null, codigo })
