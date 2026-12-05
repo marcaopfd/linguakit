@@ -125,6 +125,81 @@ export const HISTORICO_RESPONDIDAS = {
   take: TETO_DO_HISTORICO,
 } as const
 
+/**
+ * ────────────────────────────────────────────────────────────────────────────
+ * O ENDEREÇO DE UMA DÚVIDA.
+ *
+ * `/duvidas` é uma página só, com todas as respostas e uma âncora por dúvida.
+ * Isso serve a quem já está lá e não serve a quem está no Google: cada dúvida
+ * é uma busca diferente — "como abrir conta em banco na Irlanda sem comprovante
+ * de endereço" não é a mesma pergunta que "o que levar na mala" —, e uma página
+ * com trinta respostas disputa as trinta buscas com um título só.
+ *
+ * O endereço é o texto da pergunta MAIS o id no fim:
+ *
+ *     /duvidas/como-se-diz-obrigado-na-irlanda-cm3x9ab0001
+ *
+ * Por que os dois, e não um só:
+ *
+ *   - só o texto: o professor REVISA a pergunta ao publicar (`publishedText`),
+ *     e toda revisão trocaria o endereço de uma página já indexada, já linkada,
+ *     já com histórico. Link que morre por causa de uma vírgula;
+ *   - só o id: `/duvidas/cm3x9ab0001` não diz nada a ninguém — nem ao leitor
+ *     que vê o link, nem à busca, que lê as palavras da URL;
+ *   - os dois: a busca lê as palavras, e a página é achada pelo ID. Mudar o
+ *     texto muda o endereço bonito e NÃO quebra nada: o id continua no fim, a
+ *     página responde, e manda para o endereço novo.
+ *
+ * Nada disso precisa de coluna nova no banco, e por isso não precisa de
+ * migração: o endereço é uma função do que já está guardado.
+ */
+
+/** O teto da parte legível. Título de dúvida é frase, não parágrafo. */
+export const LIMITE_DO_ENDERECO = 70
+
+/**
+ * O texto virado endereço: sem acento, sem maiúscula, sem pontuação.
+ *
+ * Corta em palavra inteira, nunca no meio: `...sem-comprova` num endereço fica
+ * parecendo erro, e é o que um `slice` cru produz.
+ */
+export function apelidoDoTexto(texto: string): string {
+  const cru = texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+
+  if (cru.length <= LIMITE_DO_ENDERECO) return cru
+  const cortado = cru.slice(0, LIMITE_DO_ENDERECO)
+  const ultimo = cortado.lastIndexOf('-')
+  return ultimo > 0 ? cortado.slice(0, ultimo) : cortado
+}
+
+/** O endereço completo desta dúvida, que é o que a página e o sitemap usam. */
+export function enderecoDaDuvida(
+  d: Pick<DuvidaGuardada, 'text' | 'publishedText'> & { id: string },
+): string {
+  const apelido = apelidoDoTexto(perguntaPublica(d))
+  // Pergunta só com símbolos, ou escrita em outro alfabeto, deixaria o apelido
+  // vazio e o endereço começando com um hífen.
+  return apelido ? `${apelido}-${d.id}` : d.id
+}
+
+/**
+ * O id escondido no fim do endereço.
+ *
+ * O id do Prisma (`cuid()`) não tem hífen, então o último pedaço é ele — e isso
+ * vale para qualquer texto de pergunta, inclusive um que termine em número.
+ * Devolve string vazia quando o endereço não traz id nenhum; quem chama trata
+ * isso como "não existe", e não como "mostre alguma coisa".
+ */
+export function idDoEndereco(endereco: string): string {
+  const pedacos = decodeURIComponent(endereco).split('-')
+  return pedacos[pedacos.length - 1] ?? ''
+}
+
 /** O estado da dúvida, para a tela do aluno dizer onde ela está. */
 export type EstadoDaDuvida = 'esperando' | 'respondida' | 'publicada'
 

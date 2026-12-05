@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PaginaLegal } from '@/components/PaginaLegal'
 import { prisma, withDb } from '@/lib/db'
-import { perguntaPublica } from '@/lib/duvidas'
+import { enderecoDaDuvida, perguntaPublica } from '@/lib/duvidas'
 import { LEGAL } from '@/lib/legal'
 
 /**
@@ -101,7 +101,15 @@ export default async function DuvidasPage() {
 
             {duvidas.map(d => (
               <article key={d.id} id={d.id} style={{ marginTop: '2.25rem' }}>
-                <h2 style={{ scrollMarginTop: '1rem' }}>{perguntaPublica(d)}</h2>
+                {/* O título leva à página da própria dúvida.
+
+                    Esta lista é o índice; cada pergunta tem endereço próprio
+                    porque cada pergunta é uma busca diferente, e uma página com
+                    trinta respostas disputa as trinta com um título só. A
+                    âncora `#id` continua aqui para os links antigos. */}
+                <h2 style={{ scrollMarginTop: '1rem' }}>
+                  <Link href={`/duvidas/${enderecoDaDuvida(d)}`}>{perguntaPublica(d)}</Link>
+                </h2>
                 {d.answer?.split('\n').filter(Boolean).map((paragrafo, i) => (
                   <p key={i}>{paragrafo}</p>
                 ))}

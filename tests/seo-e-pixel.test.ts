@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import manifest from '@/app/manifest'
-import sitemap from '@/app/sitemap'
+import { paginasFixas } from '@/lib/sitemap'
 import { LEGAL } from '@/lib/legal'
 import { PRECOS } from '@/lib/precos'
 import { SITE_URL } from '@/lib/site'
@@ -24,7 +24,10 @@ const semComentarios = (fonte: string) => fonte
   .replace(/^\s*\/\/.*$/gm, '')
 
 describe('o sitemap', () => {
-  const mapa = sitemap()
+  // As páginas escritas à mão. As dúvidas publicadas entram no arquivo final
+  // vindas do banco (app/sitemap.ts) e têm teste próprio em duvidas.test.ts:
+  // este bloco mede a DECISÃO de quem entra, e não precisa de rede para isso.
+  const mapa = paginasFixas()
   const urls = mapa.map(e => e.url)
 
   it('não lista a mesma página duas vezes com parâmetro diferente', () => {

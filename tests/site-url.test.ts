@@ -45,8 +45,12 @@ describe('o endereço do site', () => {
   })
 
   it('sitemap e robots leem daqui', () => {
-    for (const arq of ['app/sitemap.ts', 'app/robots.ts']) {
-      expect(ler(arq), arq).toContain("from '@/lib/site'")
+    // Dentro de lib/ o projeto importa por caminho relativo ('./site'); em
+    // app/ pelo apelido ('@/lib/site'). O que importa é que nenhum dos dois
+    // escreva o endereço à mão, e é isso que as duas formas provam.
+    for (const arq of ['lib/sitemap.ts', 'app/robots.ts']) {
+      expect(ler(arq), arq).toMatch(/from '(\.|@\/lib)\/site'/)
+      expect(ler(arq), arq).toContain('SITE_URL')
     }
   })
 })

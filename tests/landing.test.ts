@@ -236,7 +236,9 @@ describe('a página de vendas', () => {
     const publicas = proxy.slice(proxy.indexOf('const PUBLIC_EXACT'), proxy.indexOf('function isUnder'))
     expect(publicas).toContain("'/ingles-para-morar-fora'")
     expect(ler('app/robots.ts')).toContain('/ingles-para-morar-fora')
-    expect(ler('app/sitemap.ts')).toContain('/ingles-para-morar-fora')
+    // A lista de páginas saiu para lib/sitemap.ts, que é pura e tem teste;
+    // app/sitemap.ts hoje só lê as dúvidas no banco e junta as duas metades.
+    expect(ler('lib/sitemap.ts')).toContain('/ingles-para-morar-fora')
   })
 
   it('tem porta a partir da home', () => {

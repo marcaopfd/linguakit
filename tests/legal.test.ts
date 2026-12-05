@@ -27,7 +27,7 @@ describe('as páginas legais', () => {
 
   it('estão no sitemap e liberadas no robots', () => {
     for (const nome of PAGINAS) {
-      expect(ler('app/sitemap.ts'), nome).toContain(`/${nome}`)
+      expect(ler('lib/sitemap.ts'), nome).toContain(`/${nome}`)
       expect(ler('app/robots.ts'), nome).toContain(`/${nome}`)
     }
   })
