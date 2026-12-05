@@ -1612,7 +1612,10 @@ export const EN_MODULES: Module[] = [
               },
               {
                 "q": "Eu tenho dois irmãos.",
-                "ans": "I have two brothers."
+                "ans": "I have two brothers.",
+                "tambemAceita": [
+                  "I have got two brothers."
+                ]
               },
               {
                 "q": "O irmão dela mora em Lisboa.",
@@ -8654,23 +8657,43 @@ export const EN_MODULES: Module[] = [
             "items": [
               {
                 "q": "She ___ very happy today. She got a new job!",
-                "ans": "feels"
+                "ans": "feels",
+                "tambemAceita": [
+                  "looks",
+                  "seems"
+                ]
               },
               {
                 "q": "You ___ tired. Did you sleep well last night?",
-                "ans": "look"
+                "ans": "look",
+                "tambemAceita": [
+                  "seem",
+                  "feel"
+                ]
               },
               {
                 "q": "They ___ excited about the wedding.",
-                "ans": "seem"
+                "ans": "seem",
+                "tambemAceita": [
+                  "look",
+                  "feel"
+                ]
               },
               {
                 "q": "He ___ angry after the meeting.",
-                "ans": "looks"
+                "ans": "looks",
+                "tambemAceita": [
+                  "seems",
+                  "feels"
+                ]
               },
               {
                 "q": "I ___ nervous when I speak in public.",
-                "ans": "feel"
+                "ans": "feel",
+                "tambemAceita": [
+                  "look",
+                  "seem"
+                ]
               }
             ]
           },
@@ -8791,15 +8814,27 @@ export const EN_MODULES: Module[] = [
             "items": [
               {
                 "q": "I ___ tired after work.",
-                "ans": "feel"
+                "ans": "feel",
+                "tambemAceita": [
+                  "look",
+                  "seem"
+                ]
               },
               {
                 "q": "You ___ very happy today.",
-                "ans": "look"
+                "ans": "look",
+                "tambemAceita": [
+                  "seem",
+                  "feel"
+                ]
               },
               {
                 "q": "He ___ worried about something.",
-                "ans": "seems"
+                "ans": "seems",
+                "tambemAceita": [
+                  "looks",
+                  "feels"
+                ]
               },
               {
                 "q": "I ___ my family a lot.",
@@ -9205,7 +9240,7 @@ export const EN_MODULES: Module[] = [
                 "ans": "went"
               },
               {
-                "q": "He didn't ___ the film.",
+                "q": "He didn't ___ the film. (like)",
                 "ans": "like"
               },
               {
@@ -10285,7 +10320,7 @@ export const EN_MODULES: Module[] = [
                 "ans": "but"
               },
               {
-                "q": "I ___ with your plan about the new project.",
+                "q": "I ___ with your plan — it is exactly what we need.",
                 "ans": "agree"
               },
               {
@@ -10343,7 +10378,7 @@ export const EN_MODULES: Module[] = [
                 "ans": 1
               },
               {
-                "q": "Complete the sentence: 'I ___ agree with your suggestion about the budget.'",
+                "q": "Complete the sentence: 'I ___ agree with your suggestion — the first half works, the rest does not.'",
                 "opts": [
                   "partially",
                   "never",
@@ -10414,7 +10449,7 @@ export const EN_MODULES: Module[] = [
             "instruction": "Complete a frase com a palavra correta.",
             "items": [
               {
-                "q": "I ___ with your opinion.",
+                "q": "I ___ with your opinion — you are completely right.",
                 "ans": "agree"
               },
               {
@@ -15677,7 +15712,10 @@ export const EN_MODULES: Module[] = [
               },
               {
                 "q": "It is the price ___ worries me.",
-                "ans": "that"
+                "ans": "that",
+                "tambemAceita": [
+                  "which"
+                ]
               }
             ]
           },
@@ -16882,7 +16920,10 @@ export const EN_MODULES: Module[] = [
               },
               {
                 "q": "It was the delay ___ caused the problem.",
-                "ans": "that"
+                "ans": "that",
+                "tambemAceita": [
+                  "which"
+                ]
               },
               {
                 "q": "If he had left earlier, he ___ be here now.",
@@ -19183,7 +19224,10 @@ export const EN_MODULES: Module[] = [
               },
               {
                 "q": "The only file ___ contains the original data has been corrupted.",
-                "ans": "that"
+                "ans": "that",
+                "tambemAceita": [
+                  "which"
+                ]
               },
               {
                 "q": "You ___ not disclose this information to any third party without written consent.",
@@ -19312,7 +19356,10 @@ export const EN_MODULES: Module[] = [
             "items": [
               {
                 "q": "The report ___ I sent yesterday needs revision.",
-                "ans": "that"
+                "ans": "that",
+                "tambemAceita": [
+                  "which"
+                ]
               },
               {
                 "q": "The report, ___ was written by Ana, needs revision.",
@@ -19320,7 +19367,10 @@ export const EN_MODULES: Module[] = [
               },
               {
                 "q": "The house ___ we bought is small.",
-                "ans": "that"
+                "ans": "that",
+                "tambemAceita": [
+                  "which"
+                ]
               },
               {
                 "q": "Her novel, ___ won three prizes, is out of print.",
@@ -19328,7 +19378,10 @@ export const EN_MODULES: Module[] = [
               },
               {
                 "q": "The only thing ___ matters is the result.",
-                "ans": "that"
+                "ans": "that",
+                "tambemAceita": [
+                  "which"
+                ]
               }
             ]
           },
