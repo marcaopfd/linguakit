@@ -3,34 +3,80 @@ import { prisma, withDb } from '@/lib/db'
 import { callerKey, noteAccountCreated, tooManyAccounts } from '@/lib/rate-limit'
 import { requireTeacher } from '@/lib/auth'
 import { normalizar } from '@/lib/origem'
+import { lerFiltro, ondeDoFiltro, pularAte, seloDoPlano } from '@/lib/painel'
 import {
   NOME_DO_NIVEL, SECTIONS_EN, SECTIONS_PT, calculateResult, errosParaRevisar, lerRespostas,
 } from '@/lib/placement-test'
 import { firstSchedule } from '@/lib/review'
 
+/**
+ * A lista do painel: uma PÁGINA dela, com busca e filtro.
+ *
+ * Era a tabela inteira, sem `take`, com o resultado do teste e duas
+ * subconsultas por aluno — e a tela refaz este pedido a cada 30 segundos. Uma
+ * consulta que não tem teto é uma consulta que fica mais lenta todo mês; a que
+ * decide quem entra está em lib/painel.ts, medida contra `assinaturaValendo`.
+ *
+ * `total` vai junto com a página porque o cabeçalho diz quantos alunos existem,
+ * e `students.length` passou a ser quantos CABEM numa página.
+ */
 export async function GET(req: NextRequest) {
   const denied = await requireTeacher(req)
   if (denied) return denied
 
   try {
+    /**
+     * A lista da newsletter, inteira, só com os e-mails.
+     *
+     * Precisa ser um pedido à parte porque o botão "Copiar e-mails" copia a
+     * LISTA, e a tela agora recebe uma página de 50. Sem isto, o botão passaria
+     * a copiar os inscritos dos 50 primeiros alunos e ninguém notaria — o
+     * resultado continua sendo uma fileira de e-mails plausível.
+     *
+     * Barata por não carregar mais nada: uma coluna, sem o teste de nível nem
+     * as duas subconsultas de atividade.
+     */
+    if (req.nextUrl.searchParams.get('emails') === 'newsletter') {
+      const inscritos = await withDb(() => prisma.student.findMany({
+        where: { newsletter: true, email: { not: null } },
+        select: { email: true },
+        orderBy: { createdAt: 'desc' },
+      }))
+      return NextResponse.json({ emails: inscritos.map(i => i.email).filter(Boolean) })
+    }
+
+    const filtro = lerFiltro(req.nextUrl.searchParams)
+    const where = ondeDoFiltro(filtro)
+
     // Explicit select: the password hash must never leave the server.
-    const students = await withDb(() => prisma.student.findMany({
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        course: true,
-        newsletter: true,
-        newsletterAt: true,
-        createdAt: true,
-        testResult: true,
-        // Newest row from each activity table, so "last active" costs two
-        // indexed lookups per student instead of loading their whole history.
-        lessons: { select: { completedAt: true }, orderBy: { completedAt: 'desc' }, take: 1 },
-        attempts: { select: { answeredAt: true }, orderBy: { answeredAt: 'desc' }, take: 1 },
-      },
-      orderBy: { createdAt: 'desc' },
-    }))
+    const [total, students] = await Promise.all([
+      withDb(() => prisma.student.count({ where })),
+      withDb(() => prisma.student.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          course: true,
+          newsletter: true,
+          newsletterAt: true,
+          createdAt: true,
+          // O plano, que a tela não recebia: sem ele o painel não sabia dizer
+          // quem é assinante, e era a primeira coisa que eu queria saber.
+          plan: true,
+          planStatus: true,
+          renewsAt: true,
+          testResult: true,
+          // Newest row from each activity table, so "last active" costs two
+          // indexed lookups per student instead of loading their whole history.
+          lessons: { select: { completedAt: true }, orderBy: { completedAt: 'desc' }, take: 1 },
+          attempts: { select: { answeredAt: true }, orderBy: { answeredAt: 'desc' }, take: 1 },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: pularAte(filtro),
+        take: filtro.porPagina,
+      })),
+    ])
 
     const formatted = students.map(s => {
       const marks = [s.lessons[0]?.completedAt, s.attempts[0]?.answeredAt].filter(Boolean) as Date[]
@@ -43,6 +89,10 @@ export async function GET(req: NextRequest) {
       newsletter: s.newsletter,
       newsletterAt: s.newsletterAt,
       hasAccount: Boolean(s.email),
+      plan: s.plan,
+      planStatus: s.planStatus,
+      renewsAt: s.renewsAt,
+      selo: seloDoPlano(s),
       lastActiveAt,
       createdAt: s.createdAt,
       testResult: s.testResult
@@ -62,7 +112,13 @@ export async function GET(req: NextRequest) {
       }
     })
 
-    return NextResponse.json({ students: formatted })
+    return NextResponse.json({
+      students: formatted,
+      total,
+      pagina: filtro.pagina,
+      porPagina: filtro.porPagina,
+      paginas: Math.max(1, Math.ceil(total / filtro.porPagina)),
+    })
   } catch (err) {
     return NextResponse.json({ error: 'Database error' }, { status: 500 })
   }

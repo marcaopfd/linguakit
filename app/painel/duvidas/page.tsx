@@ -1,5 +1,6 @@
 import { precisaSerProfessor } from '@/lib/auth'
 import { prisma, withDb } from '@/lib/db'
+import { FILA_SEM_RESPOSTA, HISTORICO_RESPONDIDAS } from '@/lib/duvidas'
 import { ResponderDuvidas } from './view'
 
 /**
@@ -8,6 +9,11 @@ import { ResponderDuvidas } from './view'
  * Esta página é a que decide o que aparece numa página pública do site, então
  * ela mostra as não respondidas primeiro: a fila é o trabalho, e o que já foi
  * respondido é histórico.
+ *
+ * E isso agora é verdade. Era uma consulta só, ordenada por `answeredAt: 'asc'`
+ * — que em Postgres joga NULL para o FIM, ou seja, joga para o fim exatamente
+ * a dúvida que ninguém respondeu. São duas consultas, e o porquê de cada ordem
+ * está em lib/duvidas.ts, ao lado da medição.
  */
 export const dynamic = 'force-dynamic'
 
@@ -16,15 +22,19 @@ export default async function PainelDuvidasPage() {
   // Ver lib/auth.ts.
   await precisaSerProfessor('/painel/duvidas')
 
-  const duvidas = await withDb(() => prisma.question.findMany({
-    orderBy: [{ answeredAt: 'asc' }, { createdAt: 'asc' }],
-    take: 200,
-    select: {
-      id: true, text: true, context: true, publishedText: true,
-      answer: true, published: true, createdAt: true, answeredAt: true,
-      student: { select: { name: true, email: true } },
-    },
-  }))
+  const campos = {
+    id: true, text: true, context: true, publishedText: true,
+    answer: true, published: true, createdAt: true, answeredAt: true,
+    student: { select: { name: true, email: true } },
+  } as const
+
+  // A fila primeiro, o histórico depois: a tela separa as duas seções pela
+  // ordem em que recebe, e nenhuma resposta antiga entra na frente do trabalho.
+  const [fila, historico] = await Promise.all([
+    withDb(() => prisma.question.findMany({ ...FILA_SEM_RESPOSTA, select: campos })),
+    withDb(() => prisma.question.findMany({ ...HISTORICO_RESPONDIDAS, select: campos })),
+  ])
+  const duvidas = [...fila, ...historico]
 
   return (
     <ResponderDuvidas

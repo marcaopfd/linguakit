@@ -105,8 +105,10 @@ describe('os índices casam com consultas que existem', () => {
       'app/api/attempts/route.ts'],
     ['StudentLesson', '@@index([studentId, completedAt])',
       'app/api/students/[id]/route.ts'],
+    // As duas consultas do painel saíram da página para lib/duvidas.ts, onde
+    // dá para medi-las; o índice serve as duas, e é lá que o `orderBy` mora.
     ['Question', '@@index([answeredAt, createdAt])',
-      'app/painel/duvidas/page.tsx'],
+      'lib/duvidas.ts'],
     ['PaymentNotice', '@@index([email, appliedAt, createdAt])',
       'lib/pagamento.ts'],
   ]

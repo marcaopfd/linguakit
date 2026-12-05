@@ -40,6 +40,20 @@ export function ResponderDuvidas({ duvidas }: { duvidas: DuvidaDoPainel[] }) {
     setLista(l => l.map(d => (d.id === id ? { ...d, ...mudanca } : d)))
   }
 
+  /**
+   * Apagada sai da lista.
+   *
+   * Antes o sucesso do DELETE chamava `atualizar(id, { resposta: null })` e
+   * pedia "recarregue para sumir". Resposta nula é o que define a FILA nesta
+   * tela (`lista.filter(d => !d.resposta)`), então a dúvida apagada subia para
+   * "Esperando você" — a tela dizia que havia trabalho onde já não há nem
+   * dúvida. Com uma fila de verdade, isso é uma pergunta fantasma por cima das
+   * reais.
+   */
+  function remover(id: string) {
+    setLista(l => l.filter(d => d.id !== id))
+  }
+
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--cream)', padding: '1.5rem 1.25rem 4rem' }}>
       <div style={{ maxWidth: 760, margin: '0 auto' }}>
@@ -62,7 +76,7 @@ export function ResponderDuvidas({ duvidas }: { duvidas: DuvidaDoPainel[] }) {
             <h2 style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--ink3)', marginTop: '2rem' }}>
               Esperando você
             </h2>
-            {esperando.map(d => <Cartao key={d.id} duvida={d} onMudar={atualizar} />)}
+            {esperando.map(d => <Cartao key={d.id} duvida={d} onMudar={atualizar} onApagar={remover} />)}
           </>
         )}
 
@@ -71,7 +85,7 @@ export function ResponderDuvidas({ duvidas }: { duvidas: DuvidaDoPainel[] }) {
             <h2 style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--ink3)', marginTop: '2.5rem' }}>
               Já respondidas
             </h2>
-            {prontas.map(d => <Cartao key={d.id} duvida={d} onMudar={atualizar} />)}
+            {prontas.map(d => <Cartao key={d.id} duvida={d} onMudar={atualizar} onApagar={remover} />)}
           </>
         )}
 
@@ -86,9 +100,10 @@ export function ResponderDuvidas({ duvidas }: { duvidas: DuvidaDoPainel[] }) {
   )
 }
 
-function Cartao({ duvida, onMudar }: {
+function Cartao({ duvida, onMudar, onApagar }: {
   duvida: DuvidaDoPainel
   onMudar: (id: string, mudanca: Partial<DuvidaDoPainel>) => void
+  onApagar: (id: string) => void
 }) {
   const [resposta, setResposta] = useState(duvida.resposta ?? '')
   const [revisada, setRevisada] = useState(duvida.perguntaRevisada ?? '')
@@ -120,11 +135,9 @@ function Cartao({ duvida, onMudar }: {
     try {
       const res = await fetch(`/api/duvidas/${duvida.id}`, { method: 'DELETE' })
       if (!res.ok) throw new Error()
-      onMudar(duvida.id, { resposta: null, publicada: false })
-      setRecado('Apagada. Recarregue para sumir da lista.')
+      onApagar(duvida.id)
     } catch {
       setRecado('Não deu para apagar.')
-    } finally {
       setSalvando(false)
     }
   }

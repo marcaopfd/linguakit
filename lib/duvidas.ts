@@ -75,6 +75,56 @@ export function perguntaPublica(d: Pick<DuvidaGuardada, 'text' | 'publishedText'
   return limpa && limpa.length > 0 ? limpa : d.text
 }
 
+/**
+ * ────────────────────────────────────────────────────────────────────────────
+ * AS DUAS CONSULTAS DO PAINEL, COMO VALORES — E POR QUE SÃO DUAS.
+ *
+ * O painel fazia UMA consulta: `orderBy: [{ answeredAt: 'asc' }, { createdAt:
+ * 'asc' }], take: 200`. O comentário dela, e o do modelo no schema, diziam "as
+ * não respondidas primeiro". Medido no banco de desenvolvimento com três
+ * respondidas e uma nova: a nova sai em QUARTO lugar, e com a janela cheia ela
+ * não sai. Em Postgres, `ASC` põe NULL no FIM — então `answeredAt: null`, que é
+ * exatamente a dúvida que ninguém respondeu, afundava. Com 200 respostas no
+ * histórico, uma dúvida nova simplesmente não apareceria nunca mais: o aluno
+ * pagou pela resposta à mão e ela ficaria invisível para quem responde.
+ *
+ * `nulls: 'first'` conserta a ordem, e não conserta a janela: com ele, o dia em
+ * que a fila passar de 200 o histórico desaparece inteiro, e o histórico que
+ * aparece é o das 200 respostas MAIS ANTIGAS, porque a mesma ordem crescente
+ * serve as duas metades.
+ *
+ * Então são duas perguntas diferentes, e cada uma com a sua ordem:
+ *
+ *   - a FILA é trabalho: as mais antigas primeiro, porque quem esperou mais
+ *     merece a vez, e nenhum histórico pode empurrá-la para fora da janela;
+ *   - o HISTÓRICO é consulta: as respostas mais recentes primeiro, que é o que
+ *     se procura quando se procura uma resposta já dada.
+ *
+ * Como valores exportados porque é a decisão que o furo exigia, e porque a
+ * consulta e o teste não podem divergir quando são o mesmo objeto.
+ */
+
+/**
+ * O teto da fila. Trezentas dúvidas sem resposta é um problema de agenda, não
+ * de tela — e as 300 mais antigas são exatamente as 300 que precisam de mão.
+ */
+export const TETO_DA_FILA = 300
+
+/** O teto do histórico. Para procurar uma resposta antiga existe a busca. */
+export const TETO_DO_HISTORICO = 200
+
+export const FILA_SEM_RESPOSTA = {
+  where: { answeredAt: null },
+  orderBy: { createdAt: 'asc' },
+  take: TETO_DA_FILA,
+} as const
+
+export const HISTORICO_RESPONDIDAS = {
+  where: { answeredAt: { not: null } },
+  orderBy: { answeredAt: 'desc' },
+  take: TETO_DO_HISTORICO,
+} as const
+
 /** O estado da dúvida, para a tela do aluno dizer onde ela está. */
 export type EstadoDaDuvida = 'esperando' | 'respondida' | 'publicada'
 

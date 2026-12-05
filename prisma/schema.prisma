@@ -332,9 +332,14 @@ model Question {
 
   @@index([studentId])
   @@index([published, answeredAt])
-  /// O painel em /painel/duvidas lista tudo com `[{ answeredAt: 'asc' },
-  /// { createdAt: 'asc' }]` — as não respondidas primeiro, que é a fila de
-  /// trabalho do professor. Sem filtro nenhum, então só a ordem indexada
-  /// evita ler a tabela toda e ordenar.
+  /// O painel em /painel/duvidas faz DUAS consultas (lib/duvidas.ts): a fila,
+  /// `answeredAt: null` por `createdAt` crescente, e o histórico,
+  /// `answeredAt: { not: null }` por `answeredAt` decrescente. Este índice
+  /// serve as duas, e a coluna do filtro vem primeiro de propósito.
+  ///
+  /// Era uma consulta só, por `[{ answeredAt: 'asc' }, { createdAt: 'asc' }]`,
+  /// e este comentário dizia que isso punha "as não respondidas primeiro".
+  /// Não punha: em Postgres, ASC põe NULL no fim. A dúvida nova ia para o
+  /// final da lista e, passadas 200 respostas, saía da janela.
   @@index([answeredAt, createdAt])
 }
