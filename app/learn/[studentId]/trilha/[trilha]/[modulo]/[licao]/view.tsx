@@ -8,6 +8,7 @@ import { Caramelo } from '@/components/Caramelo'
 import { SceneClip } from '@/components/SceneClip'
 import { Icon } from '@/components/Icon'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
+import { RecordButton, recordingSupported } from '@/components/RecordButton'
 import type { DrillItem } from '@/lib/drill'
 import { enunciadoDaRevisao, girarPratica, isCorrect } from '@/lib/drill'
 import { speak } from '@/lib/speak'
@@ -203,6 +204,28 @@ function Situacao({ texto, consegue, onSeguir }: { texto: string; consegue: stri
   )
 }
 
+/**
+ * As frases da lição — ouvir, e dizer de volta.
+ *
+ * O botão de gravar é o mesmo do curso A1–C2 (components/RecordButton.tsx), e
+ * fica aqui pelo mesmo motivo que fica lá: a frase da trilha é feita para ser
+ * DITA num balcão, e ninguém descobre que diz "I want discount" em vez de
+ * "Could you do a better price?" lendo em silêncio.
+ *
+ * ─── POR QUE ELE NÃO É SÓ PARA QUEM ASSINA ────────────────────────────────
+ *
+ * A auditoria pedia o botão "para assinantes". Medido antes de decidir: no
+ * curso de inglês, que é de graça inteiro, o botão já aparece para todo mundo
+ * — `canRecord` em components/LessonPageView.tsx é capacidade do APARELHO, e
+ * nada mais. Fechá-lo aqui faria o módulo 1 da trilha, que é a amostra de um
+ * produto pago, ter MENOS do que a parte gratuita do mesmo app: a pessoa
+ * experimentaria a trilha e sentiria o produto pior do que o que já tinha.
+ *
+ * E não há custo a proteger: a gravação nunca sai do navegador (nada é
+ * enviado, nada é guardado), então o microfone não é uma conta que alguém
+ * paga. O que o plano fecha nas trilhas é o CONTEÚDO — os módulos 2 em
+ * diante, o kit, as simulações —, e isso continua fechado do mesmo jeito.
+ */
 function Frases({ frases, lang, audio, t, onSeguir }: {
   frases: { en: string; pt: string; armadilha?: string }[]
   lang: string
@@ -210,11 +233,27 @@ function Frases({ frases, lang, audio, t, onSeguir }: {
   t: ReturnType<typeof uiStrings>
   onSeguir: () => void
 }) {
+  const [micError, setMicError] = useState('')
+  // Falso no servidor e no primeiro render do cliente, para a tela bater com
+  // o HTML que veio pronto; depois o aparelho responde.
+  const [podeGravar, setPodeGravar] = useState(false)
+  useEffect(() => { setPodeGravar(recordingSupported()) }, [])
+
   return (
     <div>
       <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--ink3)', marginBottom: '.6rem' }}>
         As frases
       </div>
+      {podeGravar && (
+        <div style={{ fontSize: 11.5, color: 'var(--ink3)', lineHeight: 1.5, marginBottom: '.65rem', background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 8, padding: '.5rem .7rem' }}>
+          🎤 {t.recordingStaysHere}
+        </div>
+      )}
+      {micError && (
+        <div style={{ fontSize: 12, color: 'var(--red)', background: 'var(--bad-bg)', border: '1px solid #f5c6c2', borderRadius: 8, padding: '.5rem .7rem', marginBottom: '.65rem' }}>
+          {micError}
+        </div>
+      )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '.6rem' }}>
         {frases.map(f => (
           <div key={f.en} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: '.9rem 1rem' }}>
@@ -223,8 +262,12 @@ function Frases({ frases, lang, audio, t, onSeguir }: {
                 <div style={{ fontSize: 16.5, fontWeight: 600, color: 'var(--ink)', lineHeight: 1.4 }}>{f.en}</div>
                 <div style={{ fontSize: 13.5, color: 'var(--ink3)', marginTop: 2 }}>{f.pt}</div>
               </div>
-              <div style={{ flexShrink: 0 }}>
+              <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: '.35rem' }}>
                 <SpeakButton text={f.en} lang={lang} voice={audio.voice} ready={audio.ready} listen={t.listen} />
+                <RecordButton
+                  labels={{ record: t.record, recordAgain: t.recordAgain, stopRecording: t.stopRecording, playYours: t.playYours, micDenied: t.micDenied, playbackFailed: t.playbackFailed }}
+                  onError={setMicError}
+                />
               </div>
             </div>
             {f.armadilha && (

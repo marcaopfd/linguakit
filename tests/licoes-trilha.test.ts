@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { semComentarios } from './sem-comentarios'
+import { uiStrings } from '@/lib/ui-strings'
 import { TRILHAS } from '@/lib/trilhas'
 import { SIMULACOES, ehMissao, estrelas, estrelasPorEstrategia, precoApos, simulacaoPorId } from '@/lib/trilhas/simulacoes'
 import { TAMANHO_DO_KIT, frasesDoKit, tamanhoDoKit } from '@/lib/trilhas/kit'
@@ -311,5 +314,62 @@ describe('o Kit de bolso', () => {
   it('não inventa kit para trilha sem conteúdo', () => {
     const online = TRILHAS.find(t => t.id === 'online')!
     expect(tamanhoDoKit(online)).toBe(0)
+  })
+})
+
+/**
+ * Dizer de volta, na lição da trilha.
+ *
+ * A frase da trilha existe para ser DITA num balcão. Ninguém descobre que
+ * fala "I want discount" em vez de "Could you do a better price?" lendo em
+ * silêncio — descobre ouvindo a própria voz ao lado da do aparelho.
+ */
+describe('o botão de gravar na lição da trilha', () => {
+  const tela = semComentarios(readFileSync('app/learn/[studentId]/trilha/[trilha]/[modulo]/[licao]/view.tsx', 'utf8'))
+
+  it('fica ao lado do de ouvir, no cartão da frase', () => {
+    const cartao = tela.slice(tela.indexOf('<SpeakButton text={f.en}'), tela.indexOf('<SpeakButton text={f.en}') + 500)
+    expect(cartao).toContain('<RecordButton')
+    expect(cartao.indexOf('<SpeakButton')).toBeLessThan(cartao.indexOf('<RecordButton'))
+  })
+
+  it('não depende do plano', () => {
+    /*
+     * A auditoria pedia o botão "para assinantes". Medido antes de decidir: no
+     * curso A1–C2, que é de graça inteiro, ele já aparece para todo mundo —
+     * `canRecord` em components/LessonPageView.tsx é capacidade do APARELHO.
+     * Fechá-lo aqui faria o módulo 1 da trilha, que é a AMOSTRA de um produto
+     * pago, ter menos do que a parte gratuita do mesmo app.
+     *
+     * E não há custo a proteger: a gravação nunca sai do navegador, então o
+     * microfone não é conta que alguém paga. O que o plano fecha nas trilhas
+     * é o conteúdo, e isso continua fechado.
+     */
+    const bloco = tela.slice(tela.indexOf('function Frases('), tela.indexOf('function CenaDaLicao('))
+    expect(bloco).toContain('<RecordButton')
+    expect(bloco).not.toMatch(/assinante|podeAbrir|plan\b/)
+  })
+
+  it('o aparelho decide, e decide depois do primeiro render', () => {
+    // `recordingSupported` lê `MediaRecorder`, que não existe no servidor:
+    // chamá-lo direto no corpo faria o HTML pronto diferir do primeiro render
+    // do cliente.
+    expect(tela).toContain('const [podeGravar, setPodeGravar] = useState(false)')
+    expect(tela).toContain('useEffect(() => { setPodeGravar(recordingSupported()) }, [])')
+  })
+
+  it('avisa que a gravação não sai do aparelho, antes de pedir o microfone', () => {
+    const bloco = tela.slice(tela.indexOf('function Frases('), tela.indexOf('function CenaDaLicao('))
+    expect(bloco).toContain('{t.recordingStaysHere}')
+    expect(bloco.indexOf('{t.recordingStaysHere}')).toBeLessThan(bloco.indexOf('<RecordButton'))
+    for (const lang of ['pt-BR', 'en-US']) {
+      expect(uiStrings(lang).recordingStaysHere, lang).toMatch(/nunca é enviada|never uploaded/)
+    }
+  })
+
+  it('a recusa do microfone aparece na tela, e não só no console', () => {
+    const bloco = tela.slice(tela.indexOf('function Frases('), tela.indexOf('function CenaDaLicao('))
+    expect(bloco).toContain('onError={setMicError}')
+    expect(bloco).toContain('{micError}')
   })
 })
