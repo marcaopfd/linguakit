@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs'
+import { readFileSync, readdirSync, statSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -135,5 +135,51 @@ describe('o seletor de sotaque quando não há o que escolher', () => {
       expect(`${t.accentNoSpeech} ${t.accentOnlyOne('x')}`.toLowerCase(), lang)
         .toMatch(/chrome|outro|another/)
     }
+  })
+})
+
+describe('o sotaque escolhido chega em TODO botão de ouvir', () => {
+  /**
+   * UM `lang="en-US"` NA PEDRA NO MEIO DAS MÚSICAS.
+   *
+   * A tela da música já recebe `sotaque` e já o entrega ao `useVoice` do
+   * cabeçalho — mas o botão de ouvir do vocabulário pedia en-US fixo. Quem
+   * escolheu o sotaque britânico, irlandês ou australiano porque vai morar
+   * lá ouvia a frase da música em americano, na única tela do curso em que
+   * o assunto É o jeito de falar.
+   *
+   * Todo o resto do projeto passa a variável. Esta era a exceção.
+   */
+  const arquivosDoAluno = (dir: string, achados: string[] = []): string[] => {
+    for (const nome of readdirSync(join(__dirname, '..', dir))) {
+      if (nome.startsWith('.') || nome === 'node_modules') continue
+      const rel = `${dir}/${nome}`
+      if (statSync(join(__dirname, '..', rel)).isDirectory()) arquivosDoAluno(rel, achados)
+      else if (nome.endsWith('.tsx')) achados.push(rel)
+    }
+    return achados
+  }
+
+  it('nenhuma tela do portal escreve o sotaque na pedra', () => {
+    const naPedra: string[] = []
+    for (const arquivo of arquivosDoAluno('app/learn')) {
+      const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf8')
+        .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+      for (const achado of fonte.matchAll(/lang="(en|pt)-[A-Z]{2}"/g)) {
+        naPedra.push(`${arquivo}: ${achado[0]}`)
+      }
+    }
+    expect(naPedra, `\n${naPedra.join('\n')}\n`).toEqual([])
+  })
+
+  it('e a tela da música passa a variável que ela já tinha na mão', () => {
+    const tela = readFileSync(join(__dirname, '..', 'app/learn/[studentId]/musicas/[videoId]/view.tsx'), 'utf8')
+    expect(tela).toContain('<SpeakButton text={v.en} lang={sotaque}')
+    // A variável existe e vem do aluno: sem isto a afirmação acima passaria
+    // com um `sotaque` qualquer declarado ali do lado.
+    expect(tela).toMatch(/sotaque/)
+    expect(tela).toContain('useVoice(sotaque)')
   })
 })

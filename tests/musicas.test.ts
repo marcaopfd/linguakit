@@ -96,4 +96,43 @@ describe('a estante de músicas', () => {
     // A regra de direito autoral do projeto: nada de canal de terceiro.
     for (const m of MUSICAS) expect(m.canal.trim().length, m.nome).toBeGreaterThan(0)
   })
+
+  describe('o nome da prateleira não promete época', () => {
+    /**
+     * A ESTANTE SEPARA POR DIFICULDADE DE OUVIDO, NÃO POR ANO.
+     *
+     * Enquanto os rótulos eram "Rap old school" e "Rap atual", eles diziam
+     * época — e como época estavam errados: em "atual" ficavam C.R.E.A.M.
+     * (1993), Juicy (1994), Changes (1998), Work It (2002) e Stronger
+     * (2007), cinco das nove; e em "old school", Hey Ya! (2003).
+     *
+     * Mover as músicas seria o conserto errado. A ordem é de propósito e é
+     * a única coisa ali que serve ao aluno: C.R.E.A.M. é a última da fila
+     * porque a própria ficha dela avisa que é "a de gíria mais fechada" —
+     * a mais difícil, não a mais nova. O que estava errado era a etiqueta.
+     */
+    const PALAVRAS_DE_EPOCA = ['old school', 'anos 80', 'anos 90', 'atual', 'antigo', 'clássico do rap', 'década']
+
+    it('nenhum rótulo de rap fala de ano, nem de "atual"', () => {
+      const prometem = FAMILIAS
+        .filter(f => f.id.startsWith('rap'))
+        .filter(f => PALAVRAS_DE_EPOCA.some(p => `${f.nome} ${f.sub}`.toLowerCase().includes(p)))
+        .map(f => `${f.id}: "${f.nome}" / "${f.sub}"`)
+      expect(prometem, `\n${prometem.join('\n')}\n`).toEqual([])
+    })
+
+    it('e os dois rótulos de rap dizem dificuldade, que é o que a estante faz', () => {
+      const rap = FAMILIAS.filter(f => f.id.startsWith('rap'))
+      expect(rap.length).toBe(2)
+      for (const f of rap) {
+        expect(`${f.nome} ${f.sub}`.toLowerCase(), f.id)
+          .toMatch(/começar|fácil|duro|difícil|teste/)
+      }
+    })
+
+    it('o id continua o mesmo, porque ele é chave de dado e não texto de tela', () => {
+      // Renomear o id partiria as fichas das quarenta músicas sem precisar.
+      expect(FAMILIAS.map(f => f.id)).toEqual(['pop', 'classico', 'rap-antigo', 'rap-atual'])
+    })
+  })
 })

@@ -54,7 +54,7 @@ export function MapaDaTrilha({ studentId, trilha, niveis, lessons, assinante, fr
         <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,.6)', lineHeight: 1.5, marginTop: '.3rem' }}>
           {trilha.promessa}
         </p>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.4)', marginTop: '.5rem' }}>{trilha.ritmo}</div>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', marginTop: '.5rem' }}>{trilha.ritmo}</div>
       </header>
 
       <main style={{ maxWidth: 620, margin: '0 auto', padding: '1.25rem 1rem 0' }}>

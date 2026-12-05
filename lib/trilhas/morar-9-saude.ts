@@ -156,7 +156,7 @@ export const LICOES_SAUDE: Licao[] = [
             pares: [
               { a: 'Matricular', b: 'Enrol' },
               { a: 'Faltar à aula', b: 'Be off school' },
-              { a: 'Reunião de pais', b: 'Parents evening' },
+              { a: 'Reunião de pais', b: "Parents' evening" },
               { a: 'Reforço escolar', b: 'Extra help' },
             ],
             expected: 'pares',

@@ -524,3 +524,115 @@ describe('as letras são as letras que parecem ser', () => {
     expect(ruins, `\n${ruins.join('\n')}\n`).toEqual([])
   })
 })
+
+describe('o inglês que o curso ensina está escrito certo', () => {
+  /**
+   * `'Parents evening'` — um apóstrofo que faltava numa das quarenta
+   * lições pagas, e que não é detalhe de estilo: a noite de pais na escola
+   * é "parents' evening", possessiva. Escrito sem o apóstrofo, o par de
+   * combinar ensinava a grafia errada e o aluno levaria a grafia errada
+   * para o e-mail da escola do filho.
+   *
+   * Então a rede é uma varredura, e não uma linha: todo texto em inglês do
+   * conteúdo passa por ela. A lista é das contrações que SÓ existem com
+   * apóstrofo — "dont" e "theres" não são palavras — mais os compostos
+   * possessivos que o curso usa de verdade.
+   */
+  const SEM_APOSTROFO = new RegExp(
+    '\\b(' + [
+      'dont', 'doesnt', 'isnt', 'arent', 'wasnt', 'werent', 'cant', 'couldnt',
+      'wouldnt', 'shouldnt', 'wont', 'havent', 'hasnt', 'hadnt', 'didnt',
+      'Ive', 'youre', 'youve', 'theyre', 'theres', 'whats', 'wheres',
+      'oclock',
+      // Fora da lista de propósito: "ill", "id", "im", "were", "well",
+      // "shed" e "hell" são palavras inglesas de verdade. A comparação é
+      // sem caixa alta, então "Ill" e "ill" são a mesma coisa aqui — e
+      // "slightly ill" é inglês certo. Uma rede que acusa isso vira ruído
+      // e no fim alguém a desliga.
+
+      // Os possessivos que aparecem no conteúdo. Sem o apóstrofo eles não
+      // são outra grafia da mesma coisa: são erro.
+      'parents evening', 'doctors appointment', 'drivers licence',
+      'drivers license', 'childrens', 'mens room', 'womens room',
+    ].join('|') + ')\\b',
+    'gi',
+  )
+
+  /** Toda string de dentro de um objeto de conteúdo, com o caminho até ela. */
+  const textos = (onde: string, v: unknown, achados: [string, string][] = []): [string, string][] => {
+    if (typeof v === 'string') achados.push([onde, v])
+    else if (Array.isArray(v)) v.forEach((x, i) => textos(`${onde}[${i}]`, x, achados))
+    else if (v && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v)) textos(`${onde}.${k}`, x, achados)
+    }
+    return achados
+  }
+
+  /**
+   * O que é ERRADO DE PROPÓSITO não conta.
+   *
+   * O curso ensina pelo erro: `commonMistakes[].wrong` é a grafia errada
+   * que o aluno costuma escrever, a `note` ao lado dela cita essa grafia
+   * para explicar, e as opções de uma múltipla escolha existem para ter
+   * alternativa errada. Acusar isso seria pedir que o curso não mostrasse
+   * o erro que ele está corrigindo — "childrens" aparece ali porque é
+   * exatamente o que o aluno escreve.
+   *
+   * As opções saem desta varredura e entram na seguinte, que sabe qual
+   * delas é a certa.
+   */
+  const deProposito = (caminho: string) =>
+    /\.commonMistakes\[\d+\]\.(wrong|note)$/.test(caminho) || caminho.includes('.opts[')
+
+  const todas = [
+    ...textos('TRILHAS', TRILHAS),
+    ...textos('MODULES', MODULES),
+    ...textos('EN_MODULES', EN_MODULES),
+    ...textos('MUSICAS', MUSICAS),
+    ...textos('SIMULACOES', SIMULACOES),
+  ].filter(([onde]) => !deProposito(onde))
+
+  it('a varredura está lendo o conteúdo inteiro', () => {
+    // Sem isto, um caminho errado faria a lista vir vazia e o teste passar
+    // sem olhar nada.
+    expect(todas.length).toBeGreaterThan(5000)
+  })
+
+  it('nenhuma contração nem possessivo sem apóstrofo', () => {
+    const errados = todas
+      .flatMap(([onde, texto]) =>
+        [...texto.matchAll(SEM_APOSTROFO)].map(m => `${onde}: "${m[0]}" em «${texto.slice(0, 80)}»`))
+    expect(errados, `\n${errados.join('\n')}\n`).toEqual([])
+  })
+
+  it('e a resposta CERTA de cada múltipla escolha também está certa', () => {
+    // As opções ficaram fora da varredura acima porque uma delas é errada
+    // por ofício. Aqui sabemos qual é a certa — `ans` é o índice — então a
+    // rede volta a valer para ela, e só para ela.
+    const errados: string[] = []
+    let conferidas = 0
+    for (const [nome, modulos] of [['MODULES', MODULES], ['EN_MODULES', EN_MODULES]] as const)
+      for (const m of modulos)
+        for (const [ui, u] of m.units.entries())
+          for (const lista of [u.exercises ?? [], u.extraExercises ?? []])
+            for (const [ei, ex] of lista.entries())
+              for (const [ii, item] of ex.items.entries()) {
+                const certa = typeof item.ans === 'number' ? item.opts?.[item.ans] : item.ans
+                for (const texto of [certa, ...(item.tambemAceita ?? [])]) {
+                  if (typeof texto !== 'string') continue
+                  conferidas++
+                  for (const achado of texto.matchAll(SEM_APOSTROFO)) {
+                    errados.push(`${nome}/${m.id}/u${ui + 1}/e${ei}/i${ii}: "${achado[0]}" em «${texto}»`)
+                  }
+                }
+              }
+    expect(conferidas).toBeGreaterThan(500)
+    expect(errados, `\n${errados.join('\n')}\n`).toEqual([])
+  })
+
+  it('e a rede pega de verdade o caso que a motivou', () => {
+    // A mutação, como teste: se a regex parar de casar, isto avisa.
+    expect('Reunião de pais / Parents evening').toMatch(SEM_APOSTROFO)
+    expect("Parents' evening".match(SEM_APOSTROFO)).toBeNull()
+  })
+})

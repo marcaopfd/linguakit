@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { Caramelo } from '@/components/Caramelo'
 import { AutoAudioToggle, useAutoSpeak } from '@/components/AutoAudio'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
-import { conferirTexto, isCorrect, roundBounds, roundCount, roundOf, type DrillItem } from '@/lib/drill'
+import { conferirTexto, enunciadoDaRevisao, isCorrect, roundBounds, roundCount, roundOf, type DrillItem } from '@/lib/drill'
 import { speak } from '@/lib/speak'
 import { uiStrings } from '@/lib/ui-strings'
 
@@ -128,10 +128,10 @@ export function PracticeView({
         unitIndex,
         itemKey: item.key,
         exerciseType: item.type,
-        // `recall`, não `question`: alguns itens não têm enunciado escrito
-        // na tela (as fichas, as opções, o áudio) e iam para a fila de
-        // revisão como um cartão em branco. Ver drill.ts.
-        question: item.recall ?? item.question,
+        // Nem `question`, que alguns itens não têm (as fichas, as opções, o
+        // áudio): o enunciado da revisão é outro texto, e ele é montado num
+        // lugar só. Ver `enunciadoDaRevisao` em drill.ts.
+        question: enunciadoDaRevisao(item),
         answer: item.options
           ? (choice === null ? '' : item.options[choice])
           : ordering ? assembled : typed,
@@ -563,12 +563,41 @@ const chip: React.CSSProperties = {
 }
 
 /** A tick that draws itself, with a ring pulsing out behind it. */
+/*
+ * O TIQUE ESTAVA PINTADO DE UMA COR QUE NINGUÉM ESCOLHEU DUAS VEZES.
+ *
+ * `#1f6b2e` na pedra, num projeto em que toda cor é token. Medido contra o
+ * fundo real da caixa de acerto, que é --ok-bg:
+ *
+ *   tema claro,  parado: 5,88:1   — passa
+ *   tema ESCURO, parado: 2,17:1   — não passa, e o tema escuro é o padrão
+ *                                   de quem tem o sistema no escuro
+ *
+ * E havia um segundo defeito por baixo do primeiro: o anel de comemoração
+ * era um DISCO CHEIO de --green que nasce em scale(.75) — menor que a
+ * caixa de 22px, ou seja, exatamente atrás do tique. Durante os 0,6s da
+ * animação o tique ficava em 2,53:1 no claro e 1,13:1 no escuro: no escuro
+ * ele literalmente desaparecia no instante em que a pessoa acerta.
+ *
+ * Duas trocas, uma para cada defeito:
+ *
+ * 1. O traço passa a ser --ok-ink, a mesma cor do texto que fica ao lado
+ *    dele — 6,77:1 no claro e 9,75:1 no escuro.
+ * 2. O anel vira VAZADO: borda em vez de preenchimento. Nada mais é pintado
+ *    atrás do glifo, então o tique vale os números de cima do começo ao fim
+ *    da animação. Como desenho é melhor também: uma pulsação é um anel que
+ *    se abre, não uma bolha que cresce debaixo do símbolo.
+ *
+ * O `.lk-ring` continua como está para quem usa disco de propósito — no
+ * UnitPath ele fica em `inset: -4`, fora do botão, e ali o preenchimento é
+ * o desenho certo.
+ */
 function CorrectMark() {
   return (
     <span style={{ position: 'relative', display: 'inline-flex', width: 22, height: 22, flexShrink: 0 }}>
-      <span className="lk-ring" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'var(--green)' }} />
+      <span className="lk-ring" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '2px solid var(--green)', background: 'transparent' }} />
       <svg className="lk-check" width="22" height="22" viewBox="0 0 24 24" fill="none" style={{ position: 'relative' }}>
-        <path d="M5 13l4.5 4.5L19 7" stroke="#1f6b2e" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M5 13l4.5 4.5L19 7" stroke="var(--ok-ink)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </span>
   )
@@ -649,7 +678,7 @@ function Shell({ studentId, t, title, label, progress, round, rounds, aside, chi
         </div>
 
         {rounds > 1 && (
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,.45)', marginTop: '.45rem' }}>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,.55)', marginTop: '.45rem' }}>
             {t.roundLabel(round, rounds)}
           </div>
         )}

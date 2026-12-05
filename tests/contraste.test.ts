@@ -354,6 +354,35 @@ describe('o celular, e o que o iOS faz quando ninguém pede', () => {
       .toMatch(/padding:\s*calc\([^;]*safe-area-inset-top/)
   })
 
+  it('TODA barra presa no topo soma a área segura, e não só a da home', () => {
+    /*
+     * A versão anterior deste teste nomeava `.hm-topo` e paramos aí — e a
+     * barra da página de vendas, que é a única tela que um anúncio abre,
+     * estava `position: fixed; top: 0` com `padding: .7rem` seco. Com
+     * viewport-fit=cover isso é a marca e o botão de assinar atrás do
+     * relógio e da câmera do iPhone.
+     *
+     * Então a regra deixa de ser uma lista de nomes e passa a ser a forma:
+     * se a regra prende no topo, o padding de cima tem de contar o entalhe.
+     */
+    const fixasNoTopo: string[] = []
+    for (const arquivo of ['app/estilos-home.tsx', 'app/ingles-para-morar-fora/estilos.tsx']) {
+      const fonte = semComentarios(ler(arquivo))
+      for (const achado of fonte.matchAll(/\.([a-z-]+)\s*\{/g)) {
+        const regra = bloco(fonte, `.${achado[1]} {`)
+        if (!/position:\s*fixed/.test(regra) || !/\btop:\s*0/.test(regra)) continue
+        if (!/padding(-top)?:[^;]*safe-area-inset-top/.test(regra)) {
+          fixasNoTopo.push(`${arquivo} .${achado[1]}`)
+        }
+      }
+    }
+    expect(fixasNoTopo, `${fixasNoTopo.length} barras presas no topo sem a área segura`).toEqual([])
+    // E a rede tem de estar pegando alguma coisa: se o par de regex parar de
+    // casar com qualquer barra, o teste vira decoração e passa sempre.
+    expect(bloco(semComentarios(ler('app/ingles-para-morar-fora/estilos.tsx')), '.lp-topo {'))
+      .toMatch(/padding:\s*calc\([^;]*safe-area-inset-top/)
+  })
+
   it('o herói da home abre ABAIXO da barra fixa', () => {
     // A barra tem 63px num telefone (44 de alvo de toque + .6rem de cada
     // lado); o respiro da seção, 7vw, dá 26px a 375px. O Caramelo abria com
@@ -415,5 +444,190 @@ describe('o celular, e o que o iOS faz quando ninguém pede', () => {
     expect(teste).toContain("saveStatus === 'fail'")
     expect(teste).toContain('void saveResult(studentName)')
     expect(teste).toContain('Tentar salvar de novo')
+  })
+})
+
+describe('o anel de foco do teclado, que tem de se ver em qualquer fundo', () => {
+  /**
+   * UM ANEL DE UMA COR SÓ NÃO EXISTE NESTE PROJETO.
+   *
+   * O anel era 2px de --ink, com uma segunda regra para quem estivesse
+   * sobre painel escuro — pendurada num atributo, `[data-sobre-painel]`,
+   * que não aparece em nenhum outro lugar do código. Ela nunca valeu, e o
+   * resultado é que no tema claro, sobre --panel, o anel dava 1,02:1: ele
+   * era desenhado e não se via. Sobre painel escuro está o voltar de toda
+   * tela do curso, o assinar e o entrar.
+   *
+   * Uma cor só não salva, e a conta mostra por quê: no MESMO tema o fundo
+   * pode ser claro (--surface, --accent) ou escuro (--panel). Daí os dois
+   * anéis, um dentro do outro, em cores que são opostas nos dois temas.
+   */
+  const FUNDOS = ['surface', 'cream', 'panel', 'accent', 'accent-soft', 'ok-bg', 'bad-bg', 'green', 'red', 'gold']
+
+  it('em cada fundo, um dos dois anéis passa de 3:1', () => {
+    const cegos: string[] = []
+    for (const [nome, t] of [['claro', CLARO], ['escuro', ESCURO]] as const) {
+      for (const fundo of FUNDOS) {
+        const cor = t[fundo]
+        if (!cor) continue
+        const deFora = contraste(t.ink, cor)
+        const deDentro = contraste(t.cream, cor)
+        if (Math.max(deFora, deDentro) < 3) {
+          cegos.push(`${nome}/--${fundo}: --ink ${deFora.toFixed(2)}:1, --cream ${deDentro.toFixed(2)}:1`)
+        }
+      }
+    }
+    expect(cegos, `\n${cegos.join('\n')}\n`).toEqual([])
+  })
+
+  it('e um anel SÓ de --ink seria cego — é por isso que são dois', () => {
+    // A medição que motivou a troca, guardada como teste para que ninguém
+    // "simplifique" de volta para uma cor só: no tema claro o --ink sobre
+    // o painel escuro é indistinguível do painel.
+    expect(contraste(CLARO.ink, CLARO.panel)).toBeLessThan(1.1)
+    expect(contraste(CLARO.cream, CLARO.panel)).toBeGreaterThan(10)
+  })
+
+  it('a regra desenha os dois anéis, e o atributo morto não voltou', () => {
+    const regra = bloco(css, ':focus-visible {')
+    expect(regra).toMatch(/outline:\s*2px solid var\(--ink\)/)
+    expect(regra).toMatch(/box-shadow:\s*0 0 0 2px var\(--cream\)/)
+    // O atributo não existia em lugar nenhum do projeto: a regra que
+    // dependia dele era enfeite. Se alguém a trouxer de volta, tem de
+    // trazer o atributo também — e aí este teste muda de forma.
+    const todos = [...arquivos('app'), ...arquivos('components')].map(f => semComentarios(ler(f)))
+    expect(css.includes('data-sobre-painel')).toBe(false)
+    expect(todos.some(f => f.includes('data-sobre-painel'))).toBe(false)
+  })
+
+  it('o anel não tenta reescrever o arredondado do botão', () => {
+    /*
+     * `border-radius: inherit` estava nessa regra para o anel seguir a
+     * forma do elemento, e MEDIDO no navegador ele nunca fez nada: a regra
+     * é `:where()`, de especificidade zero, então o raio do próprio
+     * elemento ganha sempre. Numa pílula da home (999px) e num botão de
+     * lição (8px no inline) o raio ficou igual com o foco aceso.
+     *
+     * Quem segue a forma de verdade é o box-shadow, que lê o raio real.
+     */
+    expect(bloco(css, ':focus-visible {')).not.toContain('border-radius: inherit')
+  })
+
+  it('a gaveta da unidade não perde o foco quando o pai renderiza de novo', () => {
+    /*
+     * MEDIDO no produto, com a busca de progresso atrasada: a pessoa abria
+     * a gaveta, andava com o Tab até "Praticar esta unit →", o progresso
+     * chegava do servidor, e o foco voltava sozinho para a moldura da
+     * gaveta. O efeito que prende o foco tem `onClose` na lista de
+     * dependências; escrito como função nova a cada render, qualquer
+     * renderização do pai desmontava e remontava esse efeito.
+     */
+    const fonte = semComentarios(ler('components/UnitPath.tsx'))
+    expect(fonte).toContain('const fechar = useCallback(() => setOpen(null), [])')
+    expect(fonte).toContain('onClose={fechar}')
+    // E a seta não pode voltar: é ela que fazia a função ser nova.
+    expect(fonte).not.toContain('onClose={() => setOpen(null)}')
+    // A dependência continua sendo o que torna o conserto necessário.
+    expect(fonte).toMatch(/\}, \[onClose\]\)/)
+  })
+})
+
+describe('o branco com alfa sobre o painel escuro', () => {
+  /**
+   * O PADRÃO DE TEXTO MAIS USADO DO PROJETO, E O MAIS FÁCIL DE ERRAR.
+   *
+   * Cinquenta e seis lugares escrevem `color: 'rgba(255,255,255,.N)'` em
+   * cima de `background: var(--panel)` — e `--panel` é escuro NOS DOIS
+   * TEMAS, então a conta é uma só. O que varia é o alfa, escolhido a olho
+   * exercício por exercício, e abaixo de .5 ele não passa de 4,5:1:
+   *
+   *   .40  3,80:1 no escuro   .50  5,12:1   .60  6,76:1
+   *   .45  4,42:1 no escuro   .55  5,91:1   .65  7,76:1
+   *
+   * Nove estavam abaixo do piso, incluindo o link "← Painel" das duas
+   * telas de curso e o rótulo do round da prática.
+   */
+  const piso = (fonte: number | null) => (fonte !== null && fonte <= 11 ? 0.55 : 0.5)
+
+  const usos = [...arquivos('app'), ...arquivos('components')].flatMap(arquivo =>
+    semComentarios(ler(arquivo)).split('\n').flatMap((linha, i) =>
+      [...linha.matchAll(/color: 'rgba\(255,255,255,(\.\d+)\)'/g)].map(achado => {
+        const fonte = /fontSize: ([\d.]+)/.exec(linha)
+        return {
+          onde: `${arquivo}:${i + 1}`,
+          alfa: Number(`0${achado[1]}`),
+          fonte: fonte ? Number(fonte[1]) : null,
+          // Um numeral de 160px atrás do conteúdo, que não recebe toque, é
+          // marca d'água: a WCAG não pede contraste de enfeite.
+          enfeite: linha.includes("pointerEvents: 'none'") && !!fonte && Number(fonte[1]) >= 100,
+        }
+      }),
+    ),
+  )
+
+  it('a rede está medindo o projeto inteiro, e não três linhas', () => {
+    expect(usos.length).toBeGreaterThanOrEqual(50)
+    expect(usos.filter(u => u.enfeite).length).toBe(3)
+  })
+
+  it('nenhum alfa fica abaixo do piso de leitura', () => {
+    const fracos = usos
+      .filter(u => !u.enfeite && u.alfa < piso(u.fonte))
+      .map(u => `${u.onde}: alfa ${u.alfa} com fonte ${u.fonte}px (piso ${piso(u.fonte)})`)
+    expect(fracos, `\n${fracos.join('\n')}\n`).toEqual([])
+  })
+
+  it('e o piso é o que a conta da WCAG pede, não um número bonito', () => {
+    // Branco com alfa A sobre o painel: a cor resultante é a mistura, e é
+    // ela que vai para a razão de contraste.
+    const sobrePainel = (alfa: number, painel: string) => {
+      const n = painel.slice(1)
+      const misturado = [0, 2, 4]
+        .map(i => parseInt(n.slice(i, i + 2), 16))
+        .map(c => Math.round(255 * alfa + c * (1 - alfa)))
+        .map(c => c.toString(16).padStart(2, '0'))
+        .join('')
+      return contraste(`#${misturado}`, painel)
+    }
+    // O pior dos dois temas é o escuro, porque o painel dele é mais claro.
+    expect(sobrePainel(0.45, ESCURO.panel)).toBeLessThan(4.5)
+    expect(sobrePainel(0.5, ESCURO.panel)).toBeGreaterThanOrEqual(4.5)
+    expect(sobrePainel(0.55, ESCURO.panel)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('o tique do acerto, e o anel que o cobria', () => {
+  const marca = () => {
+    const fonte = ler('app/learn/[studentId]/praticar/[mod]/[unit]/view.tsx')
+    const i = fonte.indexOf('function CorrectMark()')
+    return fonte.slice(i, fonte.indexOf('\n}', i))
+  }
+
+  it('o traço é token, e não uma cor na pedra', () => {
+    expect(marca()).toContain("stroke=\"var(--ok-ink)\"")
+    // `#1f6b2e` dava 2,17:1 sobre --ok-bg no tema escuro.
+    expect(marca()).not.toContain('#1f6b2e')
+  })
+
+  it('e a cor escolhida se vê sobre o fundo real da caixa de acerto', () => {
+    // O fundo não é --surface nem --green: é --ok-bg, a cor da caixa que
+    // envolve a resposta certa. Foi medir isso que mostrou que o tema
+    // escuro estava pior do que a auditoria dizia.
+    expect(contraste(CLARO['ok-ink'], CLARO['ok-bg'])).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(ESCURO['ok-ink'], ESCURO['ok-bg'])).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('o anel de comemoração é vazado, para não ser pintado atrás do glifo', () => {
+    /*
+     * O anel nasce em `scale(.75)` — MENOR que a caixa de 22px, ou seja
+     * exatamente atrás do tique. Cheio de --green, ele derrubava o tique
+     * para 1,13:1 no tema escuro durante os 0,6s da animação: o símbolo
+     * desaparecia no instante em que a pessoa acerta.
+     */
+    expect(marca()).toContain("border: '2px solid var(--green)'")
+    expect(marca()).toContain("background: 'transparent'")
+    expect(marca()).not.toContain("background: 'var(--green)'")
+    // A animação que faz o anel nascer pequeno continua sendo a razão.
+    expect(css).toMatch(/@keyframes lk-ring\s*\{[^}]*scale\(\.75\)/)
   })
 })

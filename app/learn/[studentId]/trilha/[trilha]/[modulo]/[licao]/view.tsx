@@ -9,7 +9,7 @@ import { SceneClip } from '@/components/SceneClip'
 import { Icon } from '@/components/Icon'
 import { SpeakButton, useVoice } from '@/components/SpeakButton'
 import type { DrillItem } from '@/lib/drill'
-import { girarPratica, isCorrect } from '@/lib/drill'
+import { enunciadoDaRevisao, girarPratica, isCorrect } from '@/lib/drill'
 import { speak } from '@/lib/speak'
 import type { Bloco, Cena, Licao } from '@/lib/trilhas/tipos'
 import type { ModuloResumo, TrilhaResumo } from '@/lib/trilhas/resumo'
@@ -73,7 +73,7 @@ export function PlayerDaLicao({ studentId, trilha, modulo, licao, simulacoes, po
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         studentId, moduleId: modulo.id, unitIndex: posicao, itemKey: item.key,
-        exerciseType: item.type, question: item.recall ?? (item.question || item.instruction),
+        exerciseType: item.type, question: enunciadoDaRevisao(item),
         answer: resposta, expected: item.expected, correct: certo,
       }),
     }).catch(() => { /* a lição não para por causa da rede */ })

@@ -36,13 +36,25 @@ export type MusicaResumo = {
 export const FAMILIAS: { id: Familia; nome: string; sub: string }[] = [
   { id: 'pop', nome: 'Pop', sub: 'Letra simples e muito repetida. Comece por aqui.' },
   { id: 'classico', nome: 'Clássicos', sub: 'O que toca em qualquer bar do mundo há cinquenta anos.' },
-  // Sem década na etiqueta, de propósito. A prateleira separa por DIFICULDADE
-  // DE OUVIDO, não por ano: "Hey Ya!" é de 2003 e está aqui porque dá para
-  // acompanhar, enquanto "C.R.E.A.M." é de 1993 e está no rap atual porque a
-  // própria ficha dela avisa que é "a de gíria mais fechada". Enquanto o texto
-  // dizia "Anos 80 e 90", a tela prometia uma coisa e entregava outra.
-  { id: 'rap-antigo', nome: 'Rap old school', sub: 'Pronúncia marcada e refrão forte, mais fácil de acompanhar.' },
-  { id: 'rap-atual', nome: 'Rap atual', sub: 'Rápido e cheio de gíria. O teste final do ouvido.' },
+  // A PRATELEIRA SEPARA POR DIFICULDADE DE OUVIDO, NÃO POR ANO — e agora o
+  // rótulo diz isso.
+  //
+  // "Old school" e "atual" são palavras de época, e como época elas eram
+  // falsas: em "Rap atual" estão C.R.E.A.M. (1993), Juicy (1994), Changes
+  // (1998), Work It (2002) e Stronger (2007), cinco das nove; e em "old
+  // school" está Hey Ya! (2003). Quem conhece rap lê a estante e vê erro;
+  // quem não conhece aprende data errada numa aula de inglês.
+  //
+  // Mover as músicas seria o conserto errado: a ordem é de propósito, e é a
+  // única coisa aqui que serve ao aluno. C.R.E.A.M. está no fim porque a
+  // própria ficha dela avisa que é "a de gíria mais fechada" — ela é a
+  // última da fila por ser a mais difícil, não por ser a mais nova. Mover
+  // duas músicas também deixaria as outras três no lugar errado.
+  //
+  // Então o que muda é a etiqueta: ela passa a prometer o que a estante
+  // entrega. O `id` fica, que é chave de dado e não texto de tela.
+  { id: 'rap-antigo', nome: 'Rap, para começar', sub: 'Pronúncia marcada e refrão forte, mais fácil de acompanhar.' },
+  { id: 'rap-atual', nome: 'Rap, o nível duro', sub: 'Rápido e cheio de gíria. O teste final do ouvido.' },
 ]
 
 export function resumosDa(musicas: MusicaResumo[], familia: Familia): MusicaResumo[] {

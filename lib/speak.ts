@@ -82,7 +82,22 @@ export function pickVoice(voices: SpeechSynthesisVoice[], lang: string): SpeechS
   return pool.find(v => v.default) ?? pool.find(v => v.localService) ?? pool[0]
 }
 
+/**
+ * QUAL FALA É A MAIS NOVA.
+ *
+ * O cinto dos 40ms abaixo tem um preço: por 40ms existe uma fala marcada
+ * para começar. Quem toca em dois botões de ouvir em seguida — e isso é o
+ * normal numa lista de vocabulário — disparava duas, e a primeira, ainda
+ * pendurada no `setTimeout`, acordava DEPOIS da segunda e falava por cima
+ * dela. Na tela: a pessoa pediu a frase nova e ouviu a antiga.
+ *
+ * Um contador resolve sem relógio nenhum. Cada `cancelSpeech()` vira a
+ * página; a fala que acorda e não é mais da página de agora desiste.
+ */
+let geracao = 0
+
 export function cancelSpeech() {
+  geracao++
   if (speechSupported()) window.speechSynthesis.cancel()
 }
 
@@ -116,6 +131,9 @@ export function speak(
    */
   const estavaFalando = window.speechSynthesis.speaking || window.speechSynthesis.pending
   cancelSpeech()
+  // DEPOIS do cancel, que acabou de invalidar o que estava marcado: esta é
+  // a fala de agora, e ela só começa se ainda for a de agora quando acordar.
+  const minha = geracao
 
   return new Promise(resolve => {
     const utterance = new SpeechSynthesisUtterance(spoken)
@@ -136,6 +154,9 @@ export function speak(
 
     const comecar = () => {
       if (settled) return
+      // Outra fala entrou nos 40ms de espera. Esta não é mais a de agora:
+      // resolve em silêncio para o botão sair de "falando".
+      if (minha !== geracao) { finish(); return }
       window.speechSynthesis.speak(utterance)
       prazo = setTimeout(finish, prazoDaFala(spoken, rate))
     }

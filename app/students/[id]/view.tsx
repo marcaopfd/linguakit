@@ -113,7 +113,7 @@ export function StudentDetailView({ ptModules, enModules }: { ptModules: ModuleS
                   </span>
                 </>
               ) : (
-                <span style={{ fontSize: 13, color: 'rgba(255,255,255,.4)' }}>Sem resultado de teste</span>
+                <span style={{ fontSize: 13, color: 'rgba(255,255,255,.5)' }}>Sem resultado de teste</span>
               )}
             </div>
           </div>
@@ -124,7 +124,7 @@ export function StudentDetailView({ ptModules, enModules }: { ptModules: ModuleS
 
         {/* Overall progress bar */}
         <div style={{ marginTop: '1.1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,.4)', marginBottom: '.3rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,.5)', marginBottom: '.3rem' }}>
             <span>Progresso geral</span>
             <span>{totalDone}/{totalUnits} units · {overallPct}%</span>
           </div>

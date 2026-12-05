@@ -77,7 +77,7 @@ export function AulaDeMusica({ studentId, musica, proxima, naTela, sotaque }: {
           <span style={{ background: cor.bg, color: cor.ink, borderRadius: 6, padding: '.15rem .45rem', fontSize: 11, fontWeight: 700 }}>
             {musica.nivel}
           </span>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,.45)' }}>
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,.5)' }}>
             {musica.fim - musica.inicio} segundos de trecho
           </span>
         </div>
@@ -126,7 +126,7 @@ export function AulaDeMusica({ studentId, musica, proxima, naTela, sotaque }: {
                   <span lang="en" translate="no" style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--ink)' }}>
                     {v.en}
                   </span>
-                  <SpeakButton text={v.en} lang="en-US" voice={voice} ready={ready} listen="Ouvir" />
+                  <SpeakButton text={v.en} lang={sotaque} voice={voice} ready={ready} listen="Ouvir" />
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--ink2)', marginTop: '.2rem' }}>{v.pt}</div>
                 {v.nota && (

@@ -161,20 +161,52 @@ button:disabled { color: var(--ink3); }
    ajustar é tão ruim quanto não ter anel. Com o inline fora, esta regra
    vale, e quem precisar de outro desenho muda esta linha.
 
-   O anel é desenhado com outline e offset, e não com box-shadow, porque
-   outline não entra no layout e por isso não empurra vizinho nenhum. Dois
-   pixels de --ink mais dois de folga leem nos dois temas, e currentColor
-   não serve: num botão de fundo escuro ele desenharia o anel na cor do
-   próprio rótulo, por cima do próprio rótulo. */
+   O anel é desenhado com outline e offset porque outline não entra no
+   layout e por isso não empurra vizinho nenhum. currentColor não serve:
+   num botão de fundo escuro ele desenharia o anel na cor do próprio
+   rótulo, por cima do próprio rótulo.
+
+   SÓ QUE UM ANEL DE UMA COR SÓ NÃO EXISTE.
+
+   O anel era 2px de --ink, com uma segunda regra para quem estivesse sobre
+   painel escuro. Essa segunda regra pendia de `[data-sobre-painel]` — um
+   atributo que NÃO APARECE EM NENHUM LUGAR do projeto. Ela nunca valeu uma
+   vez, e o resultado medido é que no tema claro, sobre --panel, o anel dá
+   1,02:1: ele é desenhado, e não se vê. Sobre painel escuro está o voltar
+   de toda tela do curso, o assinar e o entrar.
+
+   Marcar os painéis um por um seria o conserto óbvio e o errado: são mais
+   de vinte arquivos com `background: var(--panel)` escrito no inline, e o
+   próximo painel esqueceria. Uma cor só também não salva — o fundo pode
+   ser claro (--surface, --accent) ou escuro (--panel) NO MESMO TEMA, e
+   nenhum tom único passa de 3:1 contra os dois (o melhor que achei, um
+   oliva médio, cai para 1,2:1 contra --gold).
+
+   Então são DOIS anéis, um dentro do outro, em cores que são opostas nos
+   dois temas: --ink por fora e --cream por dentro. Qual dos dois se vê
+   depende do fundo, e sempre se vê um — medido nos quatro cantos:
+
+     tema claro, sobre --surface #ffffff : --ink  16,90:1
+     tema claro, sobre --panel   #12150f : --cream 16,67:1
+     tema escuro, sobre --surface #1a1f17: --ink  15,09:1
+     tema escuro, sobre --accent #cbf24d : --cream 14,89:1
+
+   O de dentro é box-shadow, que também não entra no layout (ele é pintado
+   fora da caixa, igual ao outline) e que acompanha sozinho o arredondado
+   do elemento. Nenhum botão nem link do projeto tem boxShadow no inline,
+   que é o único jeito de atropelar esta linha — conferido, são oito
+   boxShadow inline e nenhum deles em coisa clicável.
+
+   `border-radius: inherit` saiu. Ele estava aqui para o anel seguir a
+   forma do botão, e nunca fez nada: a regra é `:where()`, de especificidade
+   zero, então o raio do próprio elemento ganha dela sempre — medido numa
+   pílula da home (999px) e num botão de lição (8px inline), as duas
+   mantiveram o raio com o foco aceso. O que faltava era o box-shadow, que
+   lê o raio real em vez de tentar reescrevê-lo. */
 :where(button, [role="button"], a, input, textarea, select, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
-  border-radius: inherit;
-}
-
-/* Sobre o painel escuro, --ink é escuro no tema claro e desapareceria. */
-:where([data-sobre-painel]) :where(button, [role="button"], a, input):focus-visible {
-  outline-color: var(--on-panel);
+  box-shadow: 0 0 0 2px var(--cream);
 }
 
 /* ─── Os campos têm 16px, e isso não é escolha de estilo ─────────────────

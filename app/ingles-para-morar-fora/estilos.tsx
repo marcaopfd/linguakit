@@ -154,7 +154,13 @@ export function EstilosDaLanding() {
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        padding: .7rem var(--gutter);
+        /* A FOLGA DE CIMA É DO APARELHO, NÃO DO DESENHO.
+           O layout do projeto pede viewport-fit=cover, então no iPhone a
+           página começa debaixo do relógio e da câmera. Toda barra fixa do
+           projeto soma a área segura ao padding — a da home faz isso em
+           estilos-home.tsx — e esta era a única que não: a marca e o botão
+           de assinar ficavam atrás do recorte. */
+        padding: calc(.7rem + env(safe-area-inset-top, 0px)) var(--gutter) .7rem;
         background: color-mix(in srgb, var(--panel) 72%, transparent);
         backdrop-filter: blur(18px) saturate(170%);
         -webkit-backdrop-filter: blur(18px) saturate(170%);

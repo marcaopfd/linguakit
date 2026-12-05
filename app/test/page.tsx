@@ -468,7 +468,7 @@ function TestPageInner() {
                       ? 'Suas respostas não foram perdidas: elas estão nesta tela. Se a segunda tentativa também falhar, guarde o código abaixo — ele tem o seu resultado inteiro.'
                       : 'Your answers are not lost: they are still on this screen. If the second try fails too, keep the code below — it holds your whole result.'}
                   </div>
-                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,.45)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: '.6rem' }}>
+                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,.55)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: '.6rem' }}>
                     {isEN ? 'Envie este código para o seu professor:' : 'Send this code to your teacher:'}
                   </div>
                   <div style={{ fontFamily: 'monospace', fontSize: 11, background: 'rgba(255,255,255,.07)', borderRadius: 8, padding: '.75rem', lineHeight: 1.6, wordBreak: 'break-all', color: '#c9e4ca' }}>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Caramelo } from '@/components/Caramelo'
 import { Icon } from '@/components/Icon'
@@ -47,6 +47,26 @@ export function UnitPath({ units, done, accent, bar, lessonBase, practiceBase, l
   t: UiStrings
 }) {
   const [open, setOpen] = useState<number | null>(null)
+
+  /*
+   * `useCallback`, e não um `() => setOpen(null)` escrito ali embaixo.
+   *
+   * O `onClose` é dependência do efeito que prende o foco dentro da gaveta.
+   * Escrito como função nova a cada render, qualquer renderização do pai
+   * desmontava e remontava esse efeito — e remontar significa devolver o
+   * foco para a caixa da gaveta.
+   *
+   * MEDIDO no produto: com a busca de progresso atrasada, a pessoa abria a
+   * gaveta, andava com o Tab até "Praticar esta unit →", o progresso chegava
+   * do servidor, e o foco voltava sozinho para a moldura da gaveta. Um Enter
+   * naquele instante não fazia nada, e o Tab recomeçava do zero. Numa rede
+   * lenta é exatamente quando a pessoa está lendo a gaveta.
+   *
+   * (O que NÃO acontecia, e eu tinha previsto errado: a rolagem não ficava
+   * travada — a limpeza roda antes do efeito novo, então `rolagemAntes` é
+   * lida já como vazia — e o foco voltava certo para o nó ao fechar.)
+   */
+  const fechar = useCallback(() => setOpen(null), [])
 
   const doneSet = new Set(done)
   // Where you are: the first unit still undone, or the end of the road.
@@ -164,7 +184,7 @@ export function UnitPath({ units, done, accent, bar, lessonBase, practiceBase, l
           lessonHref={`${lessonBase}/${modId}/${open}`}
           practiceHref={practiceBase ? `${practiceBase}/${modId}/${open}` : undefined}
           liveHref={liveBase ? `${liveBase}/${modId}/${open}` : undefined}
-          onClose={() => setOpen(null)}
+          onClose={fechar}
           t={t}
         />
       )}

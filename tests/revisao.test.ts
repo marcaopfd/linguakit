@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { buildDrill } from '@/lib/drill'
+import { buildDrill, enunciadoDaRevisao } from '@/lib/drill'
 import { MODULES } from '@/lib/curriculum'
 import { EN_MODULES } from '@/lib/curriculum-en'
 import { TRILHAS } from '@/lib/trilhas'
@@ -174,10 +174,76 @@ describe('o que vai para a fila de revisão', () => {
 
   it('as telas gravam o enunciado da revisão, e não o da tela', () => {
     const ler = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8')
+    // As duas telas escreviam a mesma conta à mão, com recuos diferentes —
+    // e nas duas faltava a mesma coisa. Agora é uma função só.
     expect(ler('app/learn/[studentId]/praticar/[mod]/[unit]/view.tsx'))
-      .toContain('item.recall ?? item.question')
+      .toContain('question: enunciadoDaRevisao(item)')
     expect(ler('app/learn/[studentId]/trilha/[trilha]/[modulo]/[licao]/view.tsx'))
-      .toContain('item.recall ??')
+      .toContain('question: enunciadoDaRevisao(item)')
+  })
+
+  describe('o "monte a frase" leva as fichas para a revisão', () => {
+    /**
+     * NA TELA A PERGUNTA SÃO AS FICHAS, E A REVISÃO NÃO AS TINHA.
+     *
+     * Por isso `question` é vazio nesses itens. As atividades geradas já
+     * resolviam sozinhas — `activities.ts` escreve as fichas no `recall` —
+     * mas os itens de `order` escritos à mão nas trilhas não: o cartão caía
+     * na instrução ("Diga o sintoma e desde quando.") e a pessoa tinha de
+     * produzir a frase inteira do nada, julgada contra uma frase exata.
+     *
+     * Na tela ela recebeu dez palavras para ordenar; na revisão, nenhuma.
+     * Não é o mesmo exercício.
+     */
+    it('o enunciado traz as fichas quando o item é de ordenar', () => {
+      const cartao = enunciadoDaRevisao({
+        question: '',
+        instruction: 'Diga o sintoma e desde quando.',
+        kind: 'order',
+        tokens: ['since', 'Monday', 'fever'],
+      })
+      expect(cartao).toBe('Diga o sintoma e desde quando. — since · Monday · fever')
+    })
+
+    it('e não repete as fichas quando o recall já as tem', () => {
+      // É o caso das atividades geradas, que escrevem "Ordene: a · b · c".
+      const cartao = enunciadoDaRevisao({
+        question: '',
+        instruction: 'qualquer',
+        recall: 'Ordene a frase: the · cat · sat',
+        kind: 'order',
+        tokens: ['the', 'cat', 'sat'],
+      })
+      expect(cartao).toBe('Ordene a frase: the · cat · sat')
+    })
+
+    it('não mexe em item que não é de ordenar', () => {
+      expect(enunciadoDaRevisao({ question: 'Quanto custa?', instruction: 'i' })).toBe('Quanto custa?')
+      expect(enunciadoDaRevisao({ question: '', instruction: 'Ouça e escreva.' })).toBe('Ouça e escreva.')
+      expect(enunciadoDaRevisao({ question: 'q', instruction: 'i', recall: 'o recall ganha' })).toBe('o recall ganha')
+      // Um `order` sem fichas (não existe hoje) não ganha um travessão solto.
+      expect(enunciadoDaRevisao({ question: 'q', instruction: 'i', kind: 'order' })).toBe('q')
+    })
+
+    it('todo item de ordenar das trilhas chega na revisão com as suas fichas', () => {
+      const semFichas: string[] = []
+      let conferidos = 0
+      for (const t of TRILHAS)
+        for (const m of t.modulos) for (const l of m.licoes) for (const b of l.blocos) {
+          if (b.tipo !== 'pratica') continue
+          for (const item of b.itens) {
+            if (item.kind !== 'order') continue
+            conferidos++
+            const cartao = enunciadoDaRevisao(item)
+            for (const ficha of item.tokens ?? []) {
+              if (!cartao.includes(ficha)) semFichas.push(`${l.id}/${item.key}: falta "${ficha}"`)
+            }
+          }
+        }
+      // Se o laço parar de achar itens, o teste vira enfeite e passa sempre.
+      expect(conferidos).toBeGreaterThanOrEqual(25)
+      expect(semFichas, `\n${semFichas.join('\n')}\n`).toEqual([])
+    })
   })
 
   it('a tela de revisão aguenta as linhas antigas, que vieram vazias', () => {

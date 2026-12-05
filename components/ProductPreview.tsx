@@ -29,7 +29,7 @@ export function ProductPreview() {
     >
       {/* The bar the learner sees above every question. */}
       <div style={{ background: 'var(--panel)', color: 'var(--on-panel)', padding: '.9rem 1rem .8rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: 'rgba(255,255,255,.5)', marginBottom: '.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: 'rgba(255,255,255,.55)', marginBottom: '.5rem' }}>
           <span>A1 · Hello &amp; Goodbye</span>
           <span>Rodada 1 de 3</span>
         </div>

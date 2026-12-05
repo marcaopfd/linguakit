@@ -75,6 +75,33 @@ export type DrillItem = {
 }
 
 /**
+ * O ENUNCIADO QUE VAI PARA O BANCO quando o item é errado.
+ *
+ * Isto estava escrito duas vezes, nas duas telas de prática, e com recuos
+ * diferentes — e nas duas faltava a mesma coisa.
+ *
+ * No "monte a frase" a pergunta SÃO as fichas: na tela elas estão ali, e por
+ * isso `question` é vazio. As atividades geradas já tratavam disso sozinhas
+ * (ver `recall` em activities.ts, que escreve as fichas separadas por "·"),
+ * mas os trinta itens de `order` escritos à mão nas trilhas não: o cartão
+ * caía na instrução ("Diga o sintoma e desde quando.") e a pessoa, na fila
+ * de revisão, tinha de produzir a frase inteira do nada. Na tela ela recebeu
+ * dez palavras para ordenar; na revisão, nenhuma. Não é o mesmo exercício, e
+ * é julgado contra uma frase exata.
+ *
+ * Agora as fichas entram, e entram aqui, para que o próximo item escrito à
+ * mão não precise lembrar.
+ */
+export function enunciadoDaRevisao(item: Pick<DrillItem, 'question' | 'instruction' | 'recall' | 'kind' | 'tokens'>): string {
+  const base = (item.recall ?? (item.question || item.instruction)).trim()
+  if (item.kind !== 'order' || !item.tokens?.length) return base
+  const fichas = item.tokens.join(' · ')
+  // Já tem as fichas dentro (as atividades geradas escrevem assim): não
+  // repete. A comparação é pelo texto das fichas, não pelo rótulo.
+  return base.includes(fichas) ? base : `${base} — ${fichas}`
+}
+
+/**
  * The spoken form of an authored exercise.
  *
  * In both courses the answer is always in the language being taught, so it is
