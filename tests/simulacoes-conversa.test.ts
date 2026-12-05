@@ -139,6 +139,55 @@ describe('a melhor jogada não fica sempre no primeiro botão', () => {
     expect(noPrimeiro / turnos).toBeLessThan(0.6)
   })
 
+  /*
+   * E nas MISSÕES, onde não há preço para cortar.
+   *
+   * A asserção acima mede `corta`, e missão não corta preço nenhum: ela
+   * pulava os quinze turnos das cinco conversas de missão: entrevista,
+   * banco, holerite, clínica e conexão perdida. Quase metade do catálogo
+   * sem o guarda que existe exatamente para isto.
+   *
+   * E o que estava lá embaixo, medido: a opção estratégica é a PRIMEIRA
+   * ESCRITA em 15 dos 15 turnos. Eu escrevi todas assim, uma atrás da
+   * outra, sem perceber. O produto está certo hoje só porque a tela gira:
+   * depois do giro ela cai no primeiro botão em 4 dos 15 — o terço que o
+   * acaso daria com três opções.
+   *
+   * Ou seja: o conteúdo está no pior caso possível e o mecanismo salva. Se
+   * alguém tirar o giro, ou reescrever a fala de um turno (a fala é a chave
+   * do giro), as missões voltam a ser "toque sempre no primeiro" — e aí
+   * pior que as de preço jamais foram, porque lá eram 15 de 19 e aqui são
+   * 15 de 15.
+   */
+  it('nas missões, a jogada estratégica também se espalha', () => {
+    let noPrimeiro = 0
+    let turnos = 0
+    const semEstrategia: string[] = []
+
+    for (const s of SIMULACOES.filter(ehMissao)) {
+      s.turnos.forEach((t, i) => {
+        const escrita = t.opcoes.findIndex(o => !!o.estrategia?.trim())
+        // Sem isto, um turno que perdesse a opção estratégica sairia da
+        // conta em silêncio e a média continuaria verde — a mesma armadilha
+        // do `indexOf` que devolve -1.
+        if (escrita < 0) {
+          semEstrategia.push(`${s.id}/t${i}`)
+          return
+        }
+        turnos++
+        const passo = giroPorChave(t.fala, t.opcoes.length) % t.opcoes.length
+        const naTela = (escrita - passo + t.opcoes.length) % t.opcoes.length
+        if (naTela === 0) noPrimeiro++
+      })
+    }
+
+    // Toda missão se joga escolhendo a estratégia: um turno sem ela é um
+    // turno em que o aluno não tem o que acertar.
+    expect(semEstrategia).toEqual([])
+    expect(turnos).toBeGreaterThan(12)
+    expect(noPrimeiro / turnos).toBeLessThan(0.6)
+  })
+
   it('o giro é estável: a mesma conversa gira sempre igual', () => {
     // Quem refaz a conversa reencontra a tela que conhece, em vez de um
     // baralho novo.
