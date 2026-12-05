@@ -30,7 +30,7 @@ export type Recurso =
   /** Qualquer módulo de trilha que não seja o primeiro. */
   | { tipo: 'modulo-de-trilha'; numero: number }
   /** As conversas com personagem. */
-  | { tipo: 'simulacao' }
+  | { tipo: 'simulacao'; livre: boolean }
   /** O PDF para levar na viagem. */
   | { tipo: 'kit-de-bolso' }
   /** Uma música da seção de Músicas. A primeira de cada família é aberta. */
@@ -93,7 +93,12 @@ export function podeAbrir(aluno: AlunoComPlano, recurso: Recurso, agora: Date = 
     case 'musica':
       return recurso.livre || assinaturaValendo(aluno, agora)
 
+    // A degustação, pela mesma régua da música livre: uma conversa abre sem
+    // plano porque a simulação é a parte do produto que não se explica por
+    // escrito — tem de ser jogada uma vez.
     case 'simulacao':
+      return recurso.livre || assinaturaValendo(aluno, agora)
+
     case 'kit-de-bolso':
     case 'duvida':
       return assinaturaValendo(aluno, agora)

@@ -12,7 +12,7 @@ export const LICOES_SAUDE: Licao[] = [
     id: 'morar-9-1',
     titulo: 'Marcar consulta e explicar o sintoma',
     consegue: 'Você consegue marcar consulta com o clínico geral e explicar o que está sentindo.',
-    minutos: 13,
+    minutos: 16,
     blocos: [
       {
         tipo: 'situacao',
@@ -97,6 +97,7 @@ export const LICOES_SAUDE: Licao[] = [
           },
         ],
       },
+      { tipo: 'simulacao', simulacaoId: 'clinico-ao-telefone' },
       { tipo: 'resumo' },
     ],
   },

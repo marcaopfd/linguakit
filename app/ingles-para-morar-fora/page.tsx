@@ -463,9 +463,12 @@ export default function LandingPage() {
             <p className="lp-apoio" style={{ fontSize: '1rem', lineHeight: 1.7, color: claro(.6), marginTop: '1.2rem' }}>
               São {n.conversas} conversas com personagem — o vendedor do
               mercado em Bangkok, o taxista sem taxímetro, a recepção do hotel
-              em Dublin, o garçom em Londres, a proprietária do apartamento e o
-              chef na entrevista. Cada escolha muda o preço, e no fim você vê
-              quanto economizou e o que daria para ter dito melhor.
+              em Dublin, o garçom em Londres, a proprietária do apartamento, o
+              chef na entrevista, a atendente do banco que pede comprovante de
+              endereço, o senhorio na vistoria de saída, o gerente que pagou
+              horas a menos, a recepcionista do médico ao telefone e o balcão
+              de conexões depois do voo perdido. No fim você vê quanto
+              conseguiu e o que daria para ter dito melhor.
             </p>
             <p className="lp-apoio" style={{ fontSize: '.9rem', lineHeight: 1.6, color: claro(.55), marginTop: '1.3rem' }}>
               Sem inteligência artificial. Cada resposta do personagem foi
@@ -510,8 +513,9 @@ export default function LandingPage() {
             <Linha titulo="Teste de nível" detalhe="30 questões, dez minutos" tipo="gratis" />
             <Linha titulo="Palavra do dia e revisão dos seus erros" detalhe="todo dia, para sempre" tipo="gratis" />
             <Linha titulo="Primeiro módulo de cada trilha" detalhe="para você ver antes de decidir" tipo="gratis" />
+            <Linha titulo="Duas conversas com personagem" detalhe="o voo perdido e a atendente do banco" tipo="gratis" />
             <Linha titulo="As trilhas inteiras" detalhe={`${n.modulos} módulos, ${n.licoes} lições`} tipo="plano" />
-            <Linha titulo="As conversas" detalhe={`${n.conversas} negociações com placar`} tipo="plano" />
+            <Linha titulo="As outras conversas" detalhe={`${n.conversas - 2} com placar e resposta escrita`} tipo="plano" />
             <Linha titulo="Kit de bolso em PDF" detalhe="para usar sem internet" tipo="plano" />
             <Linha titulo={`As ${n.musicas} músicas`} detalhe="uma de cada tipo é aberta" tipo="plano" />
           </div>

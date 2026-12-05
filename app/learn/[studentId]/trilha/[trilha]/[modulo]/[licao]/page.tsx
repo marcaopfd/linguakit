@@ -57,9 +57,18 @@ export default async function LicaoPage({
   //
   // Tirar o bloco é melhor que barrar a lição inteira: o módulo 1 é a amostra
   // de propósito, e a pessoa deve continuar vendo o resto da aula.
-  const licaoServida = podeAbrir(student, { tipo: 'simulacao' })
-    ? licao
-    : { ...licao, blocos: licao.blocos.filter(b => b.tipo !== 'simulacao') }
+  //
+  // A conferência é POR BLOCO, e não uma só para a lição: uma das conversas é
+  // a degustação (`livre`), e perguntar uma vez para a lição inteira daria a
+  // resposta errada no dia em que uma lição tivesse as duas.
+  const licaoServida = {
+    ...licao,
+    blocos: licao.blocos.filter(b => {
+      if (b.tipo !== 'simulacao') return true
+      const sim = simulacaoPorId(b.simulacaoId)
+      return !!sim && podeAbrir(student, { tipo: 'simulacao', livre: sim.livre ?? false })
+    }),
+  }
 
   // As simulações DESTA lição, resolvidas aqui.
   //

@@ -22,9 +22,9 @@ describe('o portão do plano', () => {
   })
 
   it('cobra pelas conversas e pelo kit', () => {
-    expect(podeAbrir(livre, { tipo: 'simulacao' })).toBe(false)
+    expect(podeAbrir(livre, { tipo: 'simulacao', livre: false })).toBe(false)
     expect(podeAbrir(livre, { tipo: 'kit-de-bolso' })).toBe(false)
-    expect(podeAbrir(emDia, { tipo: 'simulacao' })).toBe(true)
+    expect(podeAbrir(emDia, { tipo: 'simulacao', livre: false })).toBe(true)
     expect(podeAbrir(emDia, { tipo: 'kit-de-bolso' })).toBe(true)
   })
 
@@ -36,7 +36,7 @@ describe('o portão do plano', () => {
     // Pausar é para quem assinou por causa de uma viagem que acabou: o acesso
     // pago para, mas a conta e o progresso continuam de pé.
     expect(assinaturaValendo(pausado)).toBe(false)
-    expect(podeAbrir(pausado, { tipo: 'simulacao' })).toBe(false)
+    expect(podeAbrir(pausado, { tipo: 'simulacao', livre: false })).toBe(false)
     expect(podeAbrir(pausado, { tipo: 'curso-geral' })).toBe(true)
     expect(podeAbrir(pausado, { tipo: 'modulo-de-trilha', numero: 1 })).toBe(true)
   })
@@ -53,13 +53,13 @@ describe('o portão do plano', () => {
   it('trata aluno antigo, sem nenhum campo de plano, como gratuito', () => {
     // A migração não pode mudar o comportamento de quem já existia.
     expect(podeAbrir({}, { tipo: 'curso-geral' })).toBe(true)
-    expect(podeAbrir({}, { tipo: 'simulacao' })).toBe(false)
+    expect(podeAbrir({}, { tipo: 'simulacao', livre: false })).toBe(false)
   })
 
   it('diz por que fechou, para a tela não inventar outra regra', () => {
-    expect(motivoDoBloqueio(livre, { tipo: 'simulacao' })).toBe('pago')
-    expect(motivoDoBloqueio(pausado, { tipo: 'simulacao' })).toBe('pausado')
-    expect(motivoDoBloqueio(emDia, { tipo: 'simulacao' })).toBeNull()
+    expect(motivoDoBloqueio(livre, { tipo: 'simulacao', livre: false })).toBe('pago')
+    expect(motivoDoBloqueio(pausado, { tipo: 'simulacao', livre: false })).toBe('pausado')
+    expect(motivoDoBloqueio(emDia, { tipo: 'simulacao', livre: false })).toBeNull()
   })
 })
 
@@ -121,14 +121,14 @@ describe('acesso depois de cancelar', () => {
     const daquiAUmMes = new Date(Date.now() + 30 * 864e5)
     const cancelado = { plan: 'monthly', planStatus: 'canceled', renewsAt: daquiAUmMes }
     expect(assinaturaValendo(cancelado)).toBe(true)
-    expect(podeAbrir(cancelado, { tipo: 'simulacao' })).toBe(true)
+    expect(podeAbrir(cancelado, { tipo: 'simulacao', livre: false })).toBe(true)
   })
 
   it('e acaba quando esse período acaba', () => {
     const ontem = new Date(Date.now() - 864e5)
     const vencido = { plan: 'monthly', planStatus: 'canceled', renewsAt: ontem }
     expect(assinaturaValendo(vencido)).toBe(false)
-    expect(podeAbrir(vencido, { tipo: 'simulacao' })).toBe(false)
+    expect(podeAbrir(vencido, { tipo: 'simulacao', livre: false })).toBe(false)
     // Mas o curso grátis continua aberto: cancelar não tira o que nunca foi pago.
     expect(podeAbrir(vencido, { tipo: 'curso-geral' })).toBe(true)
   })

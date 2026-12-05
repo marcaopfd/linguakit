@@ -11,10 +11,10 @@ import type { Simulacao } from './simulacoes-regras'
  * aluno usa — que é o que a conversa precisa ter para ensinar barganha.
  *
  * ESTE ARQUIVO NÃO PODE ENTRAR NO NAVEGADOR, e o `server-only` lá em cima é
- * o que garante: são seis conversas pagas, com cada resposta do vendedor e
- * cada "como teria soado melhor". Até agora o `simulador.tsx`, que é um
- * componente de cliente, importava `simulacaoPorId` daqui — e levava as seis
- * inteiras para dentro do navegador de quem não pagou. Quem precisa de uma
+ * o que garante: são onze conversas, nove delas pagas, com cada resposta do
+ * vendedor e cada "como teria soado melhor". Até agora o `simulador.tsx`, que
+ * é um componente de cliente, importava `simulacaoPorId` daqui — e levava as
+ * conversas inteiras para dentro do navegador de quem não pagou. Quem precisa de uma
  * simulação recebe o objeto do servidor, já conferido o direito.
  *
  * Os tipos e as funções de nota moram em `simulacoes-regras.ts`, que pode ir
@@ -648,6 +648,556 @@ export const SIMULACOES: Simulacao[] = [
             resposta: 'Alright. We will be in touch.',
             respostaPt: 'Certo. Entraremos em contato.',
             melhor: "What's the hourly rate, and how many hours a week are guaranteed?",
+          },
+        ],
+      },
+    ],
+  },
+
+  /*
+   * ─── AS CINCO CONVERSAS DE 2026 ─────────────────────────────────────────
+   *
+   * As seis primeiras eram quase todas de viagem, e a trilha que mais precisa
+   * de ensaio é a outra: quem muda de país perde dinheiro e semanas no
+   * balcão, não na barganha do mercado. Estas quatro são de Morar Fora — o
+   * banco sem comprovante, a caução na saída, o holerite com horas a menos e
+   * a ligação para o clínico — e a quinta é a DEGUSTAÇÃO, no aeroporto, que
+   * abre sem plano.
+   *
+   * Todas de missão, menos a da caução: ali há um número na mesa (o que o
+   * senhorio quer descontar), e o número é o placar. Nas outras não há preço
+   * nenhum, e inventar um seria fingir um placar que a conversa não tem.
+   */
+
+  {
+    /*
+     * A degustação da trilha Morar Fora.
+     *
+     * Ela é a conversa do módulo 1, que é a amostra — e é por isso que abre.
+     * A auditoria pedia UMA degustação, no aeroporto, e aqui eu medi outra
+     * coisa: as DUAS trilhas têm módulo 1 grátis, e uma conversa paga dentro
+     * de um módulo grátis simplesmente desaparece da tela de quem não assina
+     * (ver o filtro por bloco na página da lição). Seria trabalho escrito
+     * para ninguém jogar, exatamente onde a pessoa está decidindo comprar.
+     *
+     * E as frases desta conversa — comprovante de endereço, tarifa mensal,
+     * prazo do cartão — são as do módulo 1 de Morar Fora. Levá-la para um
+     * módulo pago resolveria o portão e estragaria a aula: conversa em módulo
+     * que não ensinou aquelas frases é conversa que a pessoa não tem como
+     * jogar.
+     *
+     * Então são duas degustações, uma por trilha, e nove pagas.
+     */
+    id: 'banco-sem-comprovante',
+    livre: true,
+    personagem: 'Claire',
+    papel: 'atendente do banco, no balcão de abertura de conta',
+    missao: 'Abra a conta sem ter comprovante de endereço: descubra o que serve, ofereça o que você tem e saia com um prazo.',
+    placar: 'missao',
+    precisaDe: 3,
+    precoInicial: 0,
+    precoMinimo: 0,
+    meta: 0,
+    moeda: '',
+    turnos: [
+      {
+        fala: "Right, I can open that for you today. I'll need photo ID and proof of address.",
+        falaPt: 'Certo, posso abrir hoje mesmo. Vou precisar de documento com foto e comprovante de endereço.',
+        opcoes: [
+          {
+            en: "I've just arrived — what counts as proof of address?",
+            pt: 'Acabei de chegar — o que vale como comprovante de endereço?',
+            corta: 0, estrategia: 'Perguntar o que serve antes de dizer que não tem',
+            resposta: 'Fair question. A tenancy agreement, a utility bill, or a letter from your employer. Any of those?',
+            respostaPt: 'Boa pergunta. Contrato de aluguel, conta de luz ou carta do empregador. Tem algum?',
+          },
+          {
+            en: "I don't have proof of address.",
+            pt: 'Eu não tenho comprovante de endereço.',
+            corta: 0,
+            resposta: "Then I'm afraid we can't open the account today.",
+            respostaPt: 'Então infelizmente não conseguimos abrir a conta hoje.',
+            melhor: "I've just arrived — what counts as proof of address?",
+          },
+          {
+            en: 'My friend said I do not need it.',
+            pt: 'Meu amigo disse que não precisa.',
+            corta: 0,
+            resposta: "Your friend doesn't work here, I'm afraid. It's on the checklist.",
+            respostaPt: 'Seu amigo não trabalha aqui, infelizmente. Está na lista de exigências.',
+            melhor: 'What counts as proof of address?',
+          },
+        ],
+      },
+      {
+        fala: 'So — have you got any of those with you?',
+        falaPt: 'Então: tem algum desses com você?',
+        opcoes: [
+          {
+            en: 'I have a letter from my employer with my address on it. Would that do?',
+            pt: 'Tenho uma carta do meu empregador com o meu endereço. Serve?',
+            corta: 0, estrategia: 'Oferecer o documento que você tem, em vez de esperar',
+            resposta: "Let me see... yes, that's fine, as long as it's dated this month.",
+            respostaPt: 'Deixa eu ver... sim, está ótimo, desde que seja deste mês.',
+          },
+          {
+            en: 'I can bring something next week.',
+            pt: 'Posso trazer alguma coisa na semana que vem.',
+            corta: 0,
+            resposta: 'Then come back next week and we start again from the top.',
+            respostaPt: 'Então volte na semana que vem e começamos tudo de novo.',
+            melhor: 'I have a letter from my employer — would that do?',
+          },
+          {
+            en: 'Can you make an exception for me?',
+            pt: 'Você pode abrir uma exceção para mim?',
+            corta: 0,
+            resposta: "It's not mine to make, I'm afraid. Have you got anything with your name and address?",
+            respostaPt: 'Não está na minha mão, infelizmente. Tem alguma coisa com seu nome e endereço?',
+            melhor: 'Would a letter from my employer do?',
+          },
+        ],
+      },
+      {
+        fala: 'Good. Anything you want to ask before I set this up?',
+        falaPt: 'Ótimo. Quer perguntar alguma coisa antes de eu abrir?',
+        opcoes: [
+          {
+            en: 'Is there a monthly fee, and how long will the card take to arrive?',
+            pt: 'Tem tarifa mensal, e quanto tempo o cartão demora para chegar?',
+            corta: 0, estrategia: 'Perguntar tarifa e prazo antes de assinar', fecha: true,
+            resposta: 'No fee on this one, and the card takes five working days.',
+            respostaPt: 'Nesta não tem tarifa, e o cartão leva cinco dias úteis.',
+          },
+          {
+            en: 'When can my employer start paying into it?',
+            pt: 'Quando meu empregador já pode depositar nela?',
+            corta: 0, estrategia: 'Descobrir quando o salário já pode cair', fecha: true,
+            resposta: "As soon as the account number comes through — I'll email it to you today.",
+            respostaPt: 'Assim que o número da conta sair — eu te mando por e-mail hoje.',
+          },
+          {
+            en: 'No, nothing.',
+            pt: 'Não, nada.',
+            corta: 0, fecha: true,
+            resposta: "Right you are. You'll get a letter in the post.",
+            respostaPt: 'Certo, então. Você vai receber uma carta pelo correio.',
+            melhor: 'Is there a monthly fee, and how long will the card take to arrive?',
+          },
+        ],
+      },
+    ],
+  },
+
+  {
+    id: 'caucao-na-saida',
+    personagem: 'Mr. Hale',
+    papel: 'senhorio, na vistoria do dia da mudança',
+    missao: 'Ele quer descontar 300 libras da sua caução. Faça a dedução cair para no máximo 100.',
+    precoInicial: 300,
+    precoMinimo: 40,
+    meta: 100,
+    moeda: 'libras',
+    turnos: [
+      {
+        fala: "Right, I've had a look round. I'll be keeping three hundred — the carpet and the walls.",
+        falaPt: 'Certo, dei uma olhada. Vou ficar com trezentas — o carpete e as paredes.',
+        opcoes: [
+          {
+            en: 'I took photos on the day I moved in. Could we compare them?',
+            pt: 'Tirei fotos no dia em que entrei. Podemos comparar?',
+            corta: 120, estrategia: 'Mostrar as fotos da entrada',
+            resposta: "You took photos? ...Hm. Alright, that stain was there. {preco}, then.",
+            respostaPt: 'Você tirou fotos? ...Hm. Tudo bem, essa mancha já estava. {preco}, então.',
+          },
+          {
+            en: 'The carpet was already like that.',
+            pt: 'O carpete já estava assim.',
+            corta: 30,
+            resposta: 'Says you. {preco}, and I am being generous.',
+            respostaPt: 'Diz você. {preco}, e olha que estou sendo generoso.',
+            melhor: 'I took photos on the day I moved in — could we compare them?',
+          },
+          {
+            en: "That's not fair!",
+            pt: 'Isso não é justo!',
+            corta: 0,
+            resposta: 'Fair or not, that is what it costs to put right.',
+            respostaPt: 'Justo ou não, é o que custa para consertar.',
+            melhor: 'I took photos on the day I moved in — could we compare them?',
+          },
+        ],
+      },
+      {
+        fala: 'And the walls. They need repainting.',
+        falaPt: 'E as paredes. Precisam de pintura.',
+        opcoes: [
+          {
+            en: "Is that damage, or fair wear and tear? I understand wear and tear isn't deducted.",
+            pt: 'Isso é estrago ou desgaste normal de uso? Pelo que entendo, desgaste normal não se desconta.',
+            corta: 100, estrategia: 'Separar desgaste normal de estrago',
+            resposta: '...Where did you learn that? Fine. {preco}.',
+            respostaPt: '...Onde você aprendeu isso? Tá bom. {preco}.',
+          },
+          {
+            en: "I'll repaint it myself this weekend, if you'd rather.",
+            pt: 'Eu mesmo pinto neste fim de semana, se você preferir.',
+            corta: 60, estrategia: 'Oferecer resolver você mesmo',
+            resposta: 'If you do it properly and I can see it Monday — {preco}.',
+            respostaPt: 'Se fizer direito e eu puder ver na segunda — {preco}.',
+          },
+          {
+            en: 'Take whatever you want.',
+            pt: 'Pode tirar o que você quiser.',
+            corta: 0,
+            resposta: 'Three hundred it was, then. Or whatever we are at.',
+            respostaPt: 'Trezentas, então. Ou onde a gente parou.',
+            melhor: "Is that damage, or fair wear and tear?",
+          },
+        ],
+      },
+      {
+        fala: 'So. Shall we call it there?',
+        falaPt: 'Então. Fechamos assim?',
+        opcoes: [
+          {
+            en: 'Could I have the final figure in writing, with the receipts?',
+            pt: 'Pode me passar o valor final por escrito, com os recibos?',
+            corta: 60, estrategia: 'Pedir por escrito e com recibo', fecha: true,
+            resposta: 'Receipts, is it... Let us say {preco} and be done.',
+            respostaPt: 'Recibos, é... Vamos fazer {preco} e encerrar.',
+          },
+          {
+            en: 'When will the rest be back in my account?',
+            pt: 'Quando o resto volta para a minha conta?',
+            corta: 40, estrategia: 'Marcar o prazo da devolução', fecha: true,
+            resposta: 'Ten days. {preco} deducted, the rest to your account.',
+            respostaPt: 'Dez dias. {preco} descontadas, o resto para a sua conta.',
+          },
+          {
+            en: 'Fine, bye.',
+            pt: 'Tá bom, tchau.',
+            corta: 0, fecha: true,
+            resposta: 'Cheers. Leave the keys on the side.',
+            respostaPt: 'Valeu. Deixa as chaves em cima do balcão.',
+            melhor: 'Could I have the final figure in writing, with the receipts?',
+          },
+        ],
+      },
+    ],
+  },
+
+  {
+    id: 'holerite-com-horas-a-menos',
+    personagem: 'Dave',
+    papel: 'gerente do restaurante, no fim do turno',
+    missao: 'O holerite veio com horas a menos: mostre a conta, peça a correção e combine quando o acerto sai.',
+    placar: 'missao',
+    precisaDe: 3,
+    precoInicial: 0,
+    precoMinimo: 0,
+    meta: 0,
+    moeda: '',
+    turnos: [
+      {
+        fala: 'Payslips are in the office. Everything alright?',
+        falaPt: 'Os holerites estão no escritório. Tudo certo?',
+        opcoes: [
+          {
+            en: 'Not quite — I worked thirty-eight hours last week and the payslip shows thirty-two.',
+            pt: 'Não exatamente — trabalhei trinta e oito horas na semana passada e o holerite mostra trinta e duas.',
+            corta: 0, estrategia: 'Dizer o número, e não só que está errado',
+            resposta: 'Thirty-eight, you reckon? Let me pull up the rota.',
+            respostaPt: 'Trinta e oito, você acha? Deixa eu abrir a escala.',
+          },
+          {
+            en: 'My payslip is wrong.',
+            pt: 'Meu holerite está errado.',
+            corta: 0,
+            resposta: "Wrong how? The system does them, not me.",
+            respostaPt: 'Errado como? Quem faz é o sistema, não eu.',
+            melhor: 'I worked thirty-eight hours and the payslip shows thirty-two.',
+          },
+          {
+            en: "You didn't pay me right.",
+            pt: 'Você não me pagou direito.',
+            corta: 0,
+            resposta: "Steady on. Let's have a look before we start on that.",
+            respostaPt: 'Calma aí. Vamos olhar antes de começar com isso.',
+            melhor: 'I worked thirty-eight hours and the payslip shows thirty-two.',
+          },
+        ],
+      },
+      {
+        fala: 'The rota says thirty-two.',
+        falaPt: 'A escala diz trinta e duas.',
+        opcoes: [
+          {
+            en: "I stayed late on Friday and Saturday — I've got the times written down here.",
+            pt: 'Fiquei até mais tarde na sexta e no sábado — tenho os horários anotados aqui.',
+            corta: 0, estrategia: 'Ter a anotação das horas na mão',
+            resposta: "You wrote them down? Good lad. Let's see... yes, six hours missing.",
+            respostaPt: 'Você anotou? Muito bem. Vamos ver... é, seis horas faltando.',
+          },
+          {
+            en: 'Then the rota is wrong.',
+            pt: 'Então a escala está errada.',
+            corta: 0,
+            resposta: "Maybe it is. But I can't pay what I can't see.",
+            respostaPt: 'Pode ser que esteja. Mas não posso pagar o que não consigo ver.',
+            melhor: "I've got the times written down here.",
+          },
+          {
+            en: 'Forget it, never mind.',
+            pt: 'Deixa pra lá.',
+            corta: 0,
+            resposta: 'If you say so.',
+            respostaPt: 'Se você diz.',
+            melhor: "I've got the times written down here.",
+          },
+        ],
+      },
+      {
+        fala: "Alright. I'll put it through.",
+        falaPt: 'Certo. Vou lançar.',
+        opcoes: [
+          {
+            en: "Will it be in this week's pay, or the next one?",
+            pt: 'Vai cair no pagamento desta semana ou no próximo?',
+            corta: 0, estrategia: 'Combinar a data do acerto', fecha: true,
+            resposta: "Next week's, with the rest. It'll show as an adjustment.",
+            respostaPt: 'No da semana que vem, junto com o resto. Vai aparecer como ajuste.',
+          },
+          {
+            en: 'Could I have that in writing?',
+            pt: 'Pode me mandar isso por escrito?',
+            corta: 0, estrategia: 'Pedir por escrito', fecha: true,
+            resposta: "I'll email you tonight, so we've both got it.",
+            respostaPt: 'Te mando um e-mail hoje à noite, para os dois terem.',
+          },
+          {
+            en: 'Thanks.',
+            pt: 'Obrigado.',
+            corta: 0, fecha: true,
+            resposta: 'No bother.',
+            respostaPt: 'De nada.',
+            melhor: "Will it be in this week's pay, or the next one?",
+          },
+        ],
+      },
+    ],
+  },
+
+  {
+    id: 'clinico-ao-telefone',
+    personagem: 'Sandra',
+    papel: 'recepcionista do consultório médico, ao telefone',
+    missao: 'Consiga ser atendido esta semana: diga o sintoma, peça vaga de desistência e confirme o que levar.',
+    placar: 'missao',
+    precisaDe: 3,
+    precoInicial: 0,
+    precoMinimo: 0,
+    meta: 0,
+    moeda: '',
+    turnos: [
+      {
+        fala: 'Good morning, surgery. How can I help?',
+        falaPt: 'Bom dia, consultório. Em que posso ajudar?',
+        opcoes: [
+          {
+            en: "I'd like to book an appointment, please. I've had a sore throat and a fever for four days.",
+            pt: 'Gostaria de marcar uma consulta, por favor. Estou com dor de garganta e febre há quatro dias.',
+            corta: 0, estrategia: 'Dizer o sintoma e há quanto tempo',
+            resposta: 'Four days with a fever — right. Let me see what we have.',
+            respostaPt: 'Quatro dias com febre — certo. Deixa eu ver o que temos.',
+          },
+          {
+            en: 'I am sick.',
+            pt: 'Estou doente.',
+            corta: 0,
+            resposta: "I'm sorry to hear that. Sick how, exactly?",
+            respostaPt: 'Sinto muito. Doente como, exatamente?',
+            melhor: "I've had a sore throat and a fever for four days.",
+          },
+          {
+            en: 'I need a doctor now.',
+            pt: 'Preciso de um médico agora.',
+            corta: 0,
+            resposta: "If it's an emergency, you need to ring 999, not us.",
+            respostaPt: 'Se for emergência, você tem de ligar para o 999, não para a gente.',
+            melhor: "I'd like to book an appointment, please.",
+          },
+        ],
+      },
+      {
+        fala: 'The first routine slot is a week on Thursday.',
+        falaPt: 'A primeira vaga normal é na quinta da semana que vem.',
+        opcoes: [
+          {
+            en: 'Is there anything sooner? I can take a cancellation at short notice.',
+            pt: 'Tem alguma coisa antes? Posso pegar uma desistência em cima da hora.',
+            corta: 0, estrategia: 'Pedir vaga de desistência',
+            resposta: "Hold on... there's one at ten past four today, if you can get here.",
+            respostaPt: 'Espera aí... tem uma às quatro e dez hoje, se você conseguir chegar.',
+          },
+          {
+            en: 'A week is too long!',
+            pt: 'Uma semana é muito tempo!',
+            corta: 0,
+            resposta: "I understand, but that's what's on the system.",
+            respostaPt: 'Eu entendo, mas é o que está no sistema.',
+            melhor: 'Is there anything sooner? I can take a cancellation.',
+          },
+          {
+            en: 'Okay, book that one.',
+            pt: 'Tá bom, marca essa.',
+            corta: 0,
+            resposta: "Done — Thursday the fourteenth, half nine.",
+            respostaPt: 'Pronto — quinta, dia catorze, nove e meia.',
+            melhor: 'Is there anything sooner? I can take a cancellation.',
+          },
+        ],
+      },
+      {
+        fala: 'Anything else before I put the phone down?',
+        falaPt: 'Mais alguma coisa antes de eu desligar?',
+        opcoes: [
+          {
+            en: 'What do I need to bring?',
+            pt: 'O que eu preciso levar?',
+            corta: 0, estrategia: 'Perguntar o que levar', fecha: true,
+            resposta: 'Just photo ID and your registration details. See you later.',
+            respostaPt: 'Só documento com foto e os seus dados de cadastro. Até mais tarde.',
+          },
+          {
+            en: 'Sorry, my English is still basic — could you repeat the time?',
+            pt: 'Desculpe, meu inglês ainda é básico — pode repetir o horário?',
+            corta: 0, estrategia: 'Pedir para repetir, em vez de adivinhar', fecha: true,
+            resposta: 'Of course. Ten past four — that is four ten.',
+            respostaPt: 'Claro. Dez para as quatro, não: quatro e dez.',
+          },
+          {
+            en: 'No, thank you.',
+            pt: 'Não, obrigado.',
+            corta: 0, fecha: true,
+            resposta: 'Right you are. Goodbye.',
+            respostaPt: 'Certo, então. Até logo.',
+            melhor: 'What do I need to bring?',
+          },
+        ],
+      },
+    ],
+  },
+
+  {
+    /*
+     * A degustação da trilha Viagem.
+     *
+     * Abre sem plano, como a do banco na outra trilha, e por isso está no
+     * módulo 1 — que é a amostra. Quem cobra aqui é a regra (`livre` em
+     * lib/plano.ts), e não a posição: antes as simulações eram pagas por
+     * acidente de estarem em módulos 2, 4 e 6.
+     *
+     * É de missão e pede DUAS jogadas certas em três turnos, não as três. De
+     * propósito: a primeira conversa da vida da pessoa em inglês não é hora
+     * de levar uma estrela. Quem joga razoavelmente sai com duas e com
+     * vontade de jogar a próxima — que é paga.
+     */
+    id: 'conexao-perdida',
+    personagem: 'Marie',
+    papel: 'atendente da companhia aérea, no balcão de conexões',
+    missao: 'Você perdeu a conexão porque o primeiro voo atrasou. Consiga um voo hoje sem pagar outra passagem.',
+    placar: 'missao',
+    precisaDe: 2,
+    livre: true,
+    precoInicial: 0,
+    precoMinimo: 0,
+    meta: 0,
+    moeda: '',
+    turnos: [
+      {
+        fala: 'Next, please. How can I help?',
+        falaPt: 'Próximo, por favor. Em que posso ajudar?',
+        opcoes: [
+          {
+            en: "I've missed my connection to Lisbon — the first flight landed late.",
+            pt: 'Perdi minha conexão para Lisboa — o primeiro voo pousou atrasado.',
+            corta: 0, estrategia: 'Dizer o que houve e de quem foi o atraso',
+            resposta: "Landed late with us? Then we'll sort it out. Let me have your boarding pass.",
+            respostaPt: 'Pousou atrasado com a gente? Então a gente resolve. Me dá o seu cartão de embarque.',
+          },
+          {
+            en: 'My flight is gone.',
+            pt: 'Meu voo foi embora.',
+            corta: 0,
+            resposta: 'Gone? Which flight was it, sorry?',
+            respostaPt: 'Foi embora? Qual voo era, desculpe?',
+            melhor: "I've missed my connection to Lisbon — the first flight landed late.",
+          },
+          {
+            en: 'I need to buy a new ticket.',
+            pt: 'Preciso comprar uma passagem nova.',
+            corta: 0,
+            resposta: 'New tickets are at the sales desk over there. Was this a connection with us?',
+            respostaPt: 'Passagens novas são no balcão de vendas ali. Isso era uma conexão com a gente?',
+            melhor: "I've missed my connection — the first flight landed late.",
+          },
+        ],
+      },
+      {
+        fala: "There's a seat at nine tonight, or tomorrow morning at seven.",
+        falaPt: 'Tem um lugar às nove da noite, ou amanhã de manhã às sete.',
+        opcoes: [
+          {
+            en: "Is there anything earlier? I'll take a standby seat.",
+            pt: 'Tem alguma coisa mais cedo? Eu fico na lista de espera.',
+            corta: 0, estrategia: 'Pedir lista de espera em vez de aceitar o primeiro horário',
+            resposta: "There's one at six. I can put you on standby — be at the gate by half five.",
+            respostaPt: 'Tem um às seis. Posso te pôr na lista de espera — esteja no portão até cinco e meia.',
+          },
+          {
+            en: 'Nine tonight is fine.',
+            pt: 'Nove da noite está bom.',
+            corta: 0,
+            resposta: 'Nine it is.',
+            respostaPt: 'Nove, então.',
+            melhor: "Is there anything earlier? I'll take a standby seat.",
+          },
+          {
+            en: 'This is ridiculous.',
+            pt: 'Isso é um absurdo.',
+            corta: 0,
+            resposta: "I understand you're frustrated. Shouting won't find a seat any faster, though.",
+            respostaPt: 'Eu entendo a sua frustração. Mas gritar não acha um lugar mais rápido.',
+            melhor: 'Is there anything earlier?',
+          },
+        ],
+      },
+      {
+        fala: 'Anything else?',
+        falaPt: 'Mais alguma coisa?',
+        opcoes: [
+          {
+            en: 'What happens to my bag?',
+            pt: 'E a minha mala, o que acontece?',
+            corta: 0, estrategia: 'Perguntar pela mala antes de sair do balcão', fecha: true,
+            resposta: "Good question — I'll re-tag it to the new flight. It'll be there when you land.",
+            respostaPt: 'Boa pergunta — vou reetiquetar para o voo novo. Ela chega com você.',
+          },
+          {
+            en: 'Could you write down the gate and the time for me?',
+            pt: 'Pode anotar para mim o portão e o horário?',
+            corta: 0, estrategia: 'Pedir por escrito para não errar o portão', fecha: true,
+            resposta: 'Of course. Gate 22, six o’clock. Here you are.',
+            respostaPt: 'Claro. Portão 22, seis horas. Aqui está.',
+          },
+          {
+            en: 'No, thanks.',
+            pt: 'Não, obrigado.',
+            corta: 0, fecha: true,
+            resposta: 'Safe travels.',
+            respostaPt: 'Boa viagem.',
+            melhor: 'What happens to my bag?',
           },
         ],
       },

@@ -13,7 +13,7 @@ export const LICOES_PRIMEIROS_DIAS: Licao[] = [
     id: 'morar-1-1',
     titulo: 'Abrir conta e comprar chip',
     consegue: 'Você consegue abrir conta no banco e comprar um chip, entendendo o que pedem de você.',
-    minutos: 12,
+    minutos: 15,
     blocos: [
       {
         tipo: 'situacao',
@@ -94,6 +94,7 @@ export const LICOES_PRIMEIROS_DIAS: Licao[] = [
           },
         ],
       },
+      { tipo: 'simulacao', simulacaoId: 'banco-sem-comprovante' },
       { tipo: 'resumo' },
     ],
   },

@@ -102,7 +102,7 @@ export const LICOES_AEROPORTO: Licao[] = [
     id: 'viagem-1-2',
     titulo: 'Bagagem, portão e atraso',
     consegue: 'Você consegue despachar a mala, achar o portão e entender quando avisam que o voo atrasou.',
-    minutos: 12,
+    minutos: 15,
     blocos: [
       {
         tipo: 'situacao',
@@ -181,6 +181,7 @@ export const LICOES_AEROPORTO: Licao[] = [
           },
         ],
       },
+      { tipo: 'simulacao', simulacaoId: 'conexao-perdida' },
       { tipo: 'resumo' },
     ],
   },

@@ -169,9 +169,13 @@ describe('a Trilha Morar e Trabalhar Fora, inteira', () => {
   })
 
   it('põe uma conversa onde há alguém do outro lado da mesa', () => {
+    // Eram duas — aluguel e entrevista. As três novas são os balcões que
+    // custam a primeira semana de quem chega: o banco que pede comprovante,
+    // o gerente que pagou horas a menos e o clínico ao telefone.
     const comSimulacao = morar.modulos.filter(m =>
       m.licoes.some(l => l.blocos.some(b => b.tipo === 'simulacao')))
-    expect(comSimulacao.map(m => m.id).sort()).toEqual(['morar-2', 'morar-4'])
+    expect(comSimulacao.map(m => m.id).sort())
+      .toEqual(['morar-1', 'morar-2', 'morar-4', 'morar-5', 'morar-9'])
   })
 })
 
@@ -197,8 +201,10 @@ describe('a Trilha Viagem, inteira', () => {
     // pessoa quer algo diferente do que o aluno quer.
     const comSimulacao = viagem.modulos.filter(m =>
       m.licoes.some(l => l.blocos.some(b => b.tipo === 'simulacao')))
+    // `viagem-1` é o módulo da amostra, e a conversa que mora nele é a
+    // degustação: a única que abre sem plano. Ver `livre` em lib/plano.ts.
     expect(comSimulacao.map(m => m.id).sort())
-      .toEqual(['viagem-2', 'viagem-3', 'viagem-4', 'viagem-6'])
+      .toEqual(['viagem-1', 'viagem-2', 'viagem-3', 'viagem-4', 'viagem-6'])
   })
 
   it('não repete a mesma frase em dois módulos', () => {
@@ -230,9 +236,18 @@ describe('todas as simulações', () => {
   it('mede cada conversa pelo que ela tem na mesa', () => {
     // Barganha e aluguel têm um número; entrevista de cozinha não tem, e
     // forçar um preço ali seria inventar um placar que a conversa não tem.
-    expect(porPreco.length).toBeGreaterThanOrEqual(5)
-    expect(porMissao.map(s => s.id)).toEqual(['entrevista-cozinha'])
-    for (const s of porMissao) expect(s.precisaDe, s.id).toBeGreaterThan(0)
+    expect(porPreco.length).toBeGreaterThanOrEqual(6)
+    expect(porMissao.map(s => s.id).sort()).toEqual([
+      'banco-sem-comprovante', 'clinico-ao-telefone', 'conexao-perdida',
+      'entrevista-cozinha', 'holerite-com-horas-a-menos',
+    ])
+    for (const s of porMissao) {
+      expect(s.precisaDe, s.id).toBeGreaterThan(0)
+      // Sem número na mesa, os campos de preço ficam zerados — e não com um
+      // valor inventado que a tela mostraria.
+      expect([s.precoInicial, s.precoMinimo, s.meta], s.id).toEqual([0, 0, 0])
+      expect(s.moeda, s.id).toBe('')
+    }
   })
 
   it('dá três estrelas na missão só a quem faz as jogadas que ela pede', () => {

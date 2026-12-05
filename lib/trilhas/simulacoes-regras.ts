@@ -58,6 +58,16 @@ export type Simulacao = {
   placar?: 'preco' | 'missao'
   /** Quantas jogadas certas a missão pede. Só para placar de missão. */
   precisaDe?: number
+  /**
+   * A conversa que abre sem plano — uma só, a degustação.
+   *
+   * Existe pelo mesmo motivo do módulo 1 e da música livre: a simulação é a
+   * parte do produto que não dá para explicar por escrito. "Conversa com
+   * personagem e placar" não quer dizer nada até a pessoa ser respondida por
+   * alguém que não aceita o primeiro preço. Quem não experimentou isso não
+   * tem como querer as outras dez.
+   */
+  livre?: boolean
   precoInicial: number
   /** Abaixo disto ele não vende, aconteça o que acontecer. */
   precoMinimo: number

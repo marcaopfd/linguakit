@@ -5,8 +5,8 @@ tirados do próprio código (`lib/numeros.ts` e `lib/precos.ts`) na data abaixo,
 então eles batem com o que o site mostra. Se mudar o preço, mude em
 `lib/precos.ts` — as telas leem de lá — e volte aqui.
 
-Conferido em 26 de novembro de 2026: 18 módulos, 39 lições, 273 frases,
-195 exercícios, 6 conversas, 40 músicas.
+Conferido em 5 de dezembro de 2026: 18 módulos, 39 lições, 273 frases,
+195 exercícios, 11 conversas, 40 músicas.
 
 O endereço do site é **lingua-kit.com.br** (sem www — o www redireciona para
 ele). O antigo `linguakit.vercel.app` continua funcionando, mas é o novo que
@@ -73,17 +73,21 @@ O que o plano abre:
   Trabalhar Fora (10 módulos), com 39 lições
 • 273 frases em inglês e português, cada uma com a armadilha que ela esconde
 • 195 exercícios de ouvir, escrever e gramática
-• 6 conversas com personagem — o vendedor do mercado em Bangkok, o taxista sem
+• 9 conversas com personagem — o vendedor do mercado em Bangkok, o taxista sem
   taxímetro, a recepção do hotel em Dublin, o garçom em Londres, a proprietária
-  do apartamento e o chef na entrevista. Cada escolha muda o preço, e no fim
-  você vê quanto economizou.
+  do apartamento, o chef na entrevista, o senhorio na vistoria de saída, o
+  gerente que pagou horas a menos e a recepcionista do médico ao telefone. No
+  fim você vê quanto conseguiu e o que daria para ter dito melhor.
+  (Outras duas são grátis para todo mundo: a atendente do banco que pede
+  comprovante de endereço e o voo perdido no aeroporto — uma em cada trilha.)
 • 40 músicas com trecho, vocabulário do tema e perguntas
 • Kit de bolso: as 50 frases mais importantes da sua trilha num PDF compacto
   para abrir no celular ou imprimir, e usar no balcão do aeroporto sem internet
 
 O que é grátis para sempre, sem cartão e sem prazo: o curso completo do A1 ao
 C2 com 50 unidades, o teste de nível, a palavra do dia, a revisão dos seus
-erros, o primeiro módulo de cada trilha e a primeira música de cada tipo.
+erros, o primeiro módulo de cada trilha, a primeira música de cada tipo e duas
+conversas com personagem: o voo perdido no aeroporto e a atendente do banco.
 
 As trilhas e as conversas foram escritas à mão, uma por uma. Nada é gerado
 por inteligência artificial na hora, o que significa que a resposta é sempre

@@ -183,29 +183,77 @@ describe('quem escreveu o quê', () => {
 describe('as conversas citadas na venda', () => {
   const simulacoes = ler('lib/trilhas/simulacoes.ts')
   const papeis = [...simulacoes.matchAll(/^\s*papel: '(.+?)',$/gm)].map(m => m[1])
+  const ids = [...simulacoes.matchAll(/^\s*id: '(.+?)',$/gm)].map(m => m[1])
 
-  it('existem seis, e a lista da landing nomeia as seis', () => {
-    /**
-     * A landing listava cinco — "o vendedor do mercado, o taxista sem
-     * taxímetro, a recepção do hotel, o corretor, o chef na entrevista" — e
-     * logo acima dizia `{n.conversas}`, que é 6. O `docs/kiwify.md` escrevia
-     * "6 conversas" e listava cinco na mesma linha.
-     *
-     * Pior: não há corretor nenhum. A conversa do aluguel é com a
-     * PROPRIETÁRIA do apartamento, e a diferença não é cosmética — negociar
-     * com quem é dono do imóvel é outra conversa, e é a razão de a simulação
-     * existir. A que faltava era o garçom em Londres.
-     */
-    expect(papeis).toHaveLength(6)
-    expect(papeis.some(p => p.includes('garçom'))).toBe(true)
-    expect(papeis.some(p => p.includes('proprietária'))).toBe(true)
-    expect(papeis.every(p => !p.includes('corretor'))).toBe(true)
+  /**
+   * Como cada conversa é chamada na venda.
+   *
+   * A landing listava CINCO e logo acima dizia `{n.conversas}`, que era 6 — e
+   * o `docs/kiwify.md` escrevia "6 conversas" e listava cinco na mesma linha.
+   * Pior: não havia corretor nenhum. A conversa do aluguel é com a
+   * PROPRIETÁRIA do imóvel, e a diferença não é cosmética — negociar com quem
+   * é dono é outra conversa, e é a razão de a simulação existir.
+   *
+   * Contar sozinho não resolveria: `{n.conversas}` sempre esteve certo, e foi
+   * a LISTA que ficou para trás. Por isso o teste é este: toda conversa que
+   * existe tem de estar nomeada nas duas telas de venda, e o nome está aqui,
+   * escrito à mão, porque é um nome de venda ("o senhorio na vistoria de
+   * saída") e não o `papel` do arquivo.
+   */
+  const COMO_A_VENDA_CHAMA: Record<string, string> = {
+    'mercado-bolsa': 'vendedor do mercado em Bangkok',
+    'taxi-sem-taximetro': 'taxista sem taxímetro',
+    'hotel-upgrade': 'recepção do hotel',
+    'restaurante-prato-errado': 'garçom em Londres',
+    'aluguel-negociar': 'proprietária do apartamento',
+    'entrevista-cozinha': 'chef na entrevista',
+    'banco-sem-comprovante': 'atendente do banco',
+    'caucao-na-saida': 'senhorio na vistoria de saída',
+    'holerite-com-horas-a-menos': 'gerente que pagou',
+    'clinico-ao-telefone': 'recepcionista do médico',
+    'conexao-perdida': 'voo perdido',
+  }
+
+  it('toda conversa escrita está nomeada nas duas telas de venda', () => {
+    expect(ids.length).toBeGreaterThanOrEqual(11)
+    expect(Object.keys(COMO_A_VENDA_CHAMA).sort()).toEqual([...ids].sort())
 
     for (const tela of ['app/ingles-para-morar-fora/page.tsx', 'docs/kiwify.md']) {
-      const copy = semComentarios(ler(tela))
+      const copy = semComentarios(ler(tela)).replace(/\s+/g, ' ')
+      for (const [id, nome] of Object.entries(COMO_A_VENDA_CHAMA)) {
+        expect(copy, `${tela} não nomeia ${id}`).toContain(nome)
+      }
       expect(copy, tela).not.toMatch(/corretor/)
-      expect(copy, tela).toMatch(/garçom/)
-      expect(copy, tela).toMatch(/proprietária/)
+    }
+  })
+
+  it('a conversa da proprietária não vira corretor', () => {
+    expect(papeis.some(p => p.includes('proprietária'))).toBe(true)
+    expect(papeis.every(p => !p.includes('corretor'))).toBe(true)
+  })
+
+  it('a venda não promete preço onde a conversa não tem preço', () => {
+    /*
+     * Seis das onze são de missão: banco, holerite, clínico, entrevista e a
+     * degustação não têm número na mesa. A copy dizia "Cada escolha muda o
+     * preço" para todas — e isso deixou de ser verdade no dia em que a
+     * primeira conversa sem preço entrou.
+     */
+    for (const tela of ['app/ingles-para-morar-fora/page.tsx', 'docs/kiwify.md']) {
+      const copy = semComentarios(ler(tela)).replace(/\s+/g, ' ')
+      expect(copy, tela).not.toMatch(/Cada escolha muda o preço/)
+      expect(copy, tela).not.toMatch(/\d+ negociações com placar/)
+    }
+  })
+
+  it('diz quais são grátis, porque duas são', () => {
+    // Uma por trilha: as duas têm módulo 1 grátis, e conversa paga dentro de
+    // módulo grátis é conversa que ninguém joga.
+    expect(simulacoes.match(/livre: true/g)!).toHaveLength(2)
+    for (const tela of ['app/ingles-para-morar-fora/page.tsx', 'docs/kiwify.md']) {
+      const copy = semComentarios(ler(tela)).replace(/\s+/g, ' ')
+      expect(copy, tela).toMatch(/voo perdido/)
+      expect(copy, tela).toMatch(/atendente do banco/)
     }
   })
 })

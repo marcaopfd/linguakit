@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import { SIMULACOES } from '@/lib/trilhas/simulacoes'
-import { precoApos } from '@/lib/trilhas/simulacoes-regras'
+import { ehMissao, precoApos } from '@/lib/trilhas/simulacoes-regras'
 import { giroPorChave } from '@/lib/girar'
 import { semComentarios } from './sem-comentarios'
 
@@ -64,8 +64,19 @@ describe('o preço que ele diz é o preço que está na mesa', () => {
    * apenas na sequência principal.
    */
   it('nenhuma fala tem preço escrito à mão', () => {
+    /*
+     * Só nas conversas de PREÇO, e aí está a diferença que faltava quando as
+     * de missão entraram.
+     *
+     * O defeito que este teste pega é um número que ENVELHECE: a fala diz
+     * "610" e o preço na mesa é outro, porque o aluno jogou por outro
+     * caminho. Numa conversa de missão não há preço nenhum, nada é
+     * substituído, e os números que aparecem são do mundo — o 999 da
+     * emergência, o portão 22 do aeroporto. Proibi-los ali não protegeria
+     * nada e obrigaria a escrever "gate twenty-two", que ninguém fala.
+     */
     const ruins: string[] = []
-    for (const s of SIMULACOES) {
+    for (const s of SIMULACOES.filter(sim => !ehMissao(sim))) {
       for (const t of s.turnos) {
         for (const o of t.opcoes) {
           for (const texto of [o.resposta, o.respostaPt]) {

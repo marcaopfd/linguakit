@@ -101,7 +101,7 @@ export const LICOES_ALUGUEL: Licao[] = [
     id: 'morar-2-2',
     titulo: 'O contrato e a caução',
     consegue: 'Você consegue entender o contrato, negociar o valor e garantir a caução de volta.',
-    minutos: 14,
+    minutos: 17,
     blocos: [
       {
         tipo: 'situacao',
@@ -187,6 +187,7 @@ export const LICOES_ALUGUEL: Licao[] = [
         ],
       },
       { tipo: 'simulacao', simulacaoId: 'aluguel-negociar' },
+      { tipo: 'simulacao', simulacaoId: 'caucao-na-saida' },
       { tipo: 'resumo' },
     ],
   },

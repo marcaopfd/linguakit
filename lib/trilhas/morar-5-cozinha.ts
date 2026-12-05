@@ -105,7 +105,7 @@ export const LICOES_COZINHA: Licao[] = [
     id: 'morar-5-2',
     titulo: 'Ponto da carne, alergia e limpeza',
     consegue: 'Você consegue acertar o ponto da carne, tratar uma alergia como a cozinha trata e passar na inspeção.',
-    minutos: 13,
+    minutos: 16,
     blocos: [
       {
         tipo: 'situacao',
@@ -186,6 +186,7 @@ export const LICOES_COZINHA: Licao[] = [
           },
         ],
       },
+      { tipo: 'simulacao', simulacaoId: 'holerite-com-horas-a-menos' },
       { tipo: 'resumo' },
     ],
   },
