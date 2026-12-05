@@ -189,6 +189,32 @@ export type UiStrings = {
   atalhoContaSub: string
   kitTitulo: string
   kitSub: (n: number) => string
+  /**
+   * O que o cartão do Kit diz para quem ainda não assina.
+   *
+   * O cartão era invisível no plano grátis — quem não paga não sabia que o Kit
+   * existe, e não se deseja o que não se vê. Mostrar com cadeado é o mesmo que
+   * já se faz com o módulo 2 em diante.
+   */
+  kitFechado: string
+  kitSelo: string
+  /**
+   * A folha de UM momento: as frases daquele módulo, sem o resto do kit.
+   *
+   * Não diz "uma página", e isso foi medido antes de escrever: o kit é A5, e
+   * numa A5 cabem QUATRO frases por página — com seis o PDF já vira duas. Em
+   * A4 as catorze do aeroporto também dão duas. "Folha de uma página" seria
+   * uma folha de quatro frases ou uma frase falsa na tela; o que o recorte
+   * entrega de verdade é não ter de passar por cinquenta para achar quatorze.
+   */
+  momentoTitulo: (modulo: string) => string
+  momentoSub: (n: number) => string
+  /**
+   * O Checklist da primeira semana fora. Só a trilha Morar Fora tem: é a
+   * folha de quem chegou, não de quem foi passear.
+   */
+  chegadaTitulo: string
+  chegadaSub: (n: number) => string
   playAudio: string
   playAgain: string
   hearAnswer: string
@@ -409,6 +435,12 @@ const EN: UiStrings = {
   atalhoContaSub: 'Name, plan and access',
   kitTitulo: 'Pocket kit (PDF)',
   kitSub: n => `${n} phrases to keep on your phone, offline.`,
+  kitFechado: 'Part of the full plan — see what comes in it.',
+  kitSelo: 'Plan',
+  momentoTitulo: modulo => `Pocket sheet: ${modulo}`,
+  momentoSub: n => `Only the ${n} phrases of this moment, without the rest of the kit.`,
+  chegadaTitulo: 'Checklist for your first week abroad (PDF)',
+  chegadaSub: n => `${n} tasks in the order they block each other, each with the phrase for that counter.`,
   playAudio: 'Play',
   playAgain: 'Play again',
   hearAnswer: 'Hear it',
@@ -623,6 +655,12 @@ const PT: UiStrings = {
   atalhoContaSub: 'Nome, plano e acesso',
   kitTitulo: 'Kit de bolso (PDF)',
   kitSub: n => `${n} frases para levar no celular, sem internet.`,
+  kitFechado: 'Faz parte do plano completo — veja o que vem nele.',
+  kitSelo: 'Plano',
+  momentoTitulo: modulo => `Folha de bolso: ${modulo}`,
+  momentoSub: n => `Só as ${n} frases deste momento, sem o resto do kit.`,
+  chegadaTitulo: 'Checklist da 1ª semana fora (PDF)',
+  chegadaSub: n => `${n} tarefas na ordem em que travam uma na outra, com a frase de cada balcão.`,
   playAudio: 'Ouvir',
   playAgain: 'Ouvir de novo',
   hearAnswer: 'Ouvir',

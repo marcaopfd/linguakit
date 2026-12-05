@@ -24,11 +24,42 @@ export type GrupoDoKit = {
 
 export const TAMANHO_DO_KIT = 50
 
-export function frasesDoKit(trilha: Trilha, limite = TAMANHO_DO_KIT): GrupoDoKit[] {
+/**
+ * O kit de UM momento: o recorte, não o caderno.
+ *
+ * O kit inteiro tem cinquenta frases e sete páginas A5, e isso serve para
+ * guardar no celular antes de viajar. Não serve no balcão da imigração com
+ * fila atrás: ali a pessoa precisa das frases DAQUELE momento, e passar por
+ * sete páginas para achar as catorze do aeroporto é o problema.
+ *
+ * Vinte é o teto, não a meta: hoje nenhum módulo chega lá (o maior tem
+ * catorze), então na prática a folha é "este módulo inteiro". O teto existe
+ * para o dia em que um módulo crescer e o recorte deixar de recortar.
+ *
+ * O que ele NÃO é: uma página. Medido antes de prometer — numa A5 cabem
+ * quatro frases por página, e em A4, oito. A tela diz "só as frases deste
+ * momento", que é o que o recorte faz de verdade.
+ */
+export const TAMANHO_DO_MOMENTO = 20
+
+/**
+ * As frases do kit.
+ *
+ * Com `moduloId`, só as daquele módulo — e a mesma régua de prioridade vale
+ * dentro dele: armadilha primeiro, depois a frase que abre cada lição. O
+ * momento não é um recorte do kit de cinquenta; é a mesma escolha aplicada a
+ * um pedaço, porque recortar o kit pronto deixaria de fora armadilhas que
+ * perderam vaga para outro módulo.
+ */
+export function frasesDoKit(trilha: Trilha, limite = TAMANHO_DO_KIT, moduloId?: string): GrupoDoKit[] {
   const escolhidas = new Set<string>()
   const candidatas: { moduloId: string; frase: Frase; prioridade: number }[] = []
 
-  for (const modulo of trilha.modulos) {
+  const modulos = moduloId
+    ? trilha.modulos.filter(m => m.id === moduloId)
+    : trilha.modulos
+
+  for (const modulo of modulos) {
     for (const licao of modulo.licoes) {
       for (const bloco of licao.blocos) {
         if (bloco.tipo !== 'frases') continue
@@ -70,7 +101,7 @@ export function frasesDoKit(trilha: Trilha, limite = TAMANHO_DO_KIT): GrupoDoKit
   }
 
   // De volta à ordem dos módulos, que é a ordem da viagem.
-  return trilha.modulos
+  return modulos
     .filter(m => porModulo.has(m.id))
     .map(m => ({ modulo: m.nome, emoji: m.emoji, frases: porModulo.get(m.id)! }))
 }
@@ -78,4 +109,10 @@ export function frasesDoKit(trilha: Trilha, limite = TAMANHO_DO_KIT): GrupoDoKit
 /** Quantas frases o kit traz de verdade, depois de tirar as repetidas. */
 export function tamanhoDoKit(trilha: Trilha): number {
   return frasesDoKit(trilha).reduce((n, g) => n + g.frases.length, 0)
+}
+
+/** As frases do momento de um módulo. Vazio quando aquele módulo não tem. */
+export function frasesDoMomento(trilha: Trilha, moduloId: string): Frase[] {
+  const grupos = frasesDoKit(trilha, TAMANHO_DO_MOMENTO, moduloId)
+  return grupos[0]?.frases ?? []
 }

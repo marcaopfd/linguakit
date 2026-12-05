@@ -9,6 +9,8 @@ import { EN_MODULES } from '@/lib/curriculum-en'
 import { MODULES } from '@/lib/curriculum'
 import { UnitPDF } from '@/lib/pdf-template'
 import { KitDeBolsoPDF } from '@/lib/pdf-kit'
+import { ChecklistDaChegadaPDF } from '@/lib/pdf-chegada'
+import { FRASE_DO_BALCAO, ITENS_DA_CHEGADA } from '@/lib/trilhas/chegada'
 import { paraPdf, T } from '@/lib/pdf-texto'
 import { TRILHAS } from '@/lib/trilhas'
 import type { Frase, Trilha } from '@/lib/trilhas/tipos'
@@ -313,6 +315,44 @@ describe('o kit de bolso em papel', () => {
     expect(grupo).not.toContain('wrap={false}')
     expect(fonte.slice(fonte.indexOf('{grupo.frases.map('))).toContain('wrap={false}')
   })
+})
+
+/**
+ * O checklist da chegada no papel.
+ *
+ * Mede o que a folha DIZ depois de passar pela peneira da Helvetica, porque é
+ * uma folha para imprimir: o erro aqui é de tinta, e ninguém relê um PDF que
+ * já saiu da impressora.
+ */
+describe('o checklist da chegada em papel', () => {
+  it('diz as dez tarefas, a frase de cada uma e o aviso de que a regra muda', async () => {
+    const papel = textoDoPdf(await renderToBuffer(createElement(ChecklistDaChegadaPDF) as never))
+
+    for (const item of ITENS_DA_CHEGADA) {
+      expect(papel, item.id).toContain(paraPdf(item.tarefa))
+      expect(papel, item.frase).toContain(paraPdf(item.frase).slice(0, 24))
+      if (item.varia) expect(papel, `varia ${item.id}`).toContain(paraPdf(item.varia).slice(0, 30))
+      if (item.anote) expect(papel, `anote ${item.id}`).toContain(paraPdf(item.anote))
+    }
+    expect(papel).toContain(paraPdf(FRASE_DO_BALCAO).slice(0, 30))
+
+    // Nada de fora do Latin-1 chegou ao papel como lixo.
+    expect(papel).not.toMatch(/[Ā-￿]/)
+  }, 60000)
+
+  it('a capa conta as tarefas e manda confirmar na fonte', async () => {
+    const papel = corridoDoPdf(await renderToBuffer(createElement(ChecklistDaChegadaPDF) as never))
+    expect(papel).toContain(`${ITENS_DA_CHEGADA.length} tarefas na ordem`)
+    expect(papel).toContain('confirme na fonte oficial')
+  }, 60000)
+
+  it('o aviso de cada item sai com o rótulo que diz o que ele é', async () => {
+    // "Muda de país:" antes do texto. Sem o rótulo, o aviso vira uma
+    // afirmação sobre o país — o oposto do que ele serve para dizer.
+    const papel = textoDoPdf(await renderToBuffer(createElement(ChecklistDaChegadaPDF) as never))
+    const comVaria = ITENS_DA_CHEGADA.filter(i => i.varia).length
+    expect(papel.split(paraPdf('Muda de país:')).length - 1).toBe(comVaria)
+  }, 60000)
 })
 
 describe('o cache dos PDFs', () => {

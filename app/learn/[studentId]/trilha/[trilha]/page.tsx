@@ -5,6 +5,7 @@ import { prisma, withDb } from '@/lib/db'
 import { assinaturaValendo } from '@/lib/plano'
 import { resumoDaTrilha, trilhaPorId } from '@/lib/trilhas'
 import { tamanhoDoKit } from '@/lib/trilhas/kit'
+import { tarefasDaChegada } from '@/lib/trilhas/chegada'
 import { MapaDaTrilha } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
 
@@ -50,6 +51,10 @@ export default async function TrilhaPage({
       trilha={resumoDaTrilha(trilha, niveis)}
       niveis={niveis}
       frasesNoKit={tamanhoDoKit(trilha)}
+      // Contado aqui, e não na tela, porque a lista de tarefas é material do
+      // plano: importá-la do componente cliente a empacotaria para o
+      // navegador de todo aluno, pagante ou não.
+      tarefasNaChegada={tarefasDaChegada(trilha.id)}
       lessons={student.lessons}
       assinante={assinaturaValendo(student)}
     />

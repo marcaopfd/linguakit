@@ -2,9 +2,10 @@ import { notFound, redirect } from 'next/navigation'
 import { accentTag } from '@/lib/accents'
 import { prisma, withDb } from '@/lib/db'
 import { Paywall } from '@/components/Paywall'
-import { motivoDoBloqueio, venceuEm } from '@/lib/plano'
+import { assinaturaValendo, motivoDoBloqueio, venceuEm } from '@/lib/plano'
 import { resumoDaTrilha, resumoDoModulo, trilhaPorId } from '@/lib/trilhas'
 import { EN_MODULES } from '@/lib/curriculum-en'
+import { frasesDoMomento } from '@/lib/trilhas/kit'
 import { toCourseIndex } from '@/lib/curriculum-index'
 import { LicoesDoModulo } from './view'
 import { precisaEntrarNaConta } from '@/lib/student-guard'
@@ -49,6 +50,10 @@ export default async function ModuloDaTrilhaPage({
       modulo={resumoDoModulo(modulo)}
       feitas={student.lessons.filter(l => l.moduleId === modulo.id).map(l => l.unitIndex)}
       lang={accentTag(curso, student.accent)}
+      // Contado aqui porque `frasesDoMomento` varre as lições do módulo, e
+      // chamá-lo da tela traria o conteúdo pago para o pacote do navegador.
+      frasesNoMomento={frasesDoMomento(trilha, modulo.id).length}
+      assinante={assinaturaValendo(student)}
     />
   )
 }

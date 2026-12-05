@@ -16,7 +16,7 @@ import { uiStrings } from '@/lib/ui-strings'
  * inteiro para saber onde está indo — esconder o que vem depois é o que faz
  * um curso parecer que acabou.
  */
-export function MapaDaTrilha({ studentId, trilha, niveis, lessons, assinante, frasesNoKit }: {
+export function MapaDaTrilha({ studentId, trilha, niveis, lessons, assinante, frasesNoKit, tarefasNaChegada }: {
   studentId: string
   trilha: TrilhaResumo
   /**
@@ -24,6 +24,12 @@ export function MapaDaTrilha({ studentId, trilha, niveis, lessons, assinante, fr
    * varre as lições inteiras, e chamá-lo daqui traria a trilha paga junto.
    */
   frasesNoKit: number
+  /**
+   * Quantas tarefas o Checklist da 1ª semana fora tem — zero nas trilhas que
+   * não têm checklist. Contado no servidor pelo mesmo motivo do kit: a lista
+   * é material do plano.
+   */
+  tarefasNaChegada: number
   niveis: ModuleSummary[]
   lessons: { moduleId: string; unitIndex: number }[]
   /** Quem não assina vê o cadeado do segundo módulo em diante. */
@@ -58,26 +64,48 @@ export function MapaDaTrilha({ studentId, trilha, niveis, lessons, assinante, fr
       </header>
 
       <main style={{ maxWidth: 620, margin: '0 auto', padding: '1.25rem 1rem 0' }}>
-        {/* O kit só existe onde há frase escrita para pôr nele. */}
-        {temKit && assinante && (
-          <a
+        {/* O Kit de bolso e o Checklist, e quem os vê.
+
+            O cartão do Kit era `temKit && assinante`: quem não paga não via
+            NADA — nem que o Kit existe. É o contrário do que o resto desta
+            tela faz, e o comentário logo abaixo diz isso com todas as letras
+            ("nada fica escondido... esconder o que vem depois é o que faz um
+            curso parecer que acabou"). O módulo 2 aparece com cadeado; o Kit,
+            que é o material que a pessoa leva no bolso no dia da viagem, não
+            aparecia.
+
+            Agora aparece para os dois, e muda só o destino: quem assina baixa
+            o PDF, quem não assina vai para a página do plano e lê o tamanho do
+            que vem nele. Os PDFs continuam fechados nas rotas (402), então
+            mostrar o cartão não abre nada. */}
+        {temKit && (
+          <CartaoDeMaterial
+            assinante={assinante}
+            icone="book"
+            titulo={t.kitTitulo}
+            sub={t.kitSub(frasesNoKit)}
+            fechado={t.kitFechado}
+            selo={t.kitSelo}
             href={`/api/pdf/trilha/${trilha.id}?s=${studentId}`}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '.75rem',
-              background: 'var(--surface)', border: '1px solid var(--border)',
-              borderRadius: 14, padding: '.85rem 1rem', marginBottom: '1rem',
-              textDecoration: 'none', color: 'inherit', minHeight: 60,
-            }}
-          >
-            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, borderRadius: 10, background: 'var(--accent)', color: 'var(--on-accent)', flexShrink: 0 }}>
-              <Icon name="book" size={19} />
-            </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700 }}>{t.kitTitulo}</span>
-              <span style={{ display: 'block', fontSize: 12.5, color: 'var(--ink3)', marginTop: 1 }}>{t.kitSub(frasesNoKit)}</span>
-            </span>
-            <span style={{ flexShrink: 0, color: 'var(--ink3)', fontSize: 16 }}>↓</span>
-          </a>
+            paraAssinar={`/learn/${studentId}/assinar`}
+          />
+        )}
+
+        {/* Só a trilha de quem vai MORAR tem checklist de chegada: quem viaja
+            duas semanas não abre conta no banco nem registra endereço. Quem
+            tem é decidido no servidor (page.tsx), porque a lista de tarefas é
+            conteúdo pago e não pode ser empacotada para o navegador. */}
+        {tarefasNaChegada > 0 && (
+          <CartaoDeMaterial
+            assinante={assinante}
+            icone="check"
+            titulo={t.chegadaTitulo}
+            sub={t.chegadaSub(tarefasNaChegada)}
+            fechado={t.kitFechado}
+            selo={t.kitSelo}
+            href={`/api/pdf/chegada?s=${studentId}`}
+            paraAssinar={`/learn/${studentId}/assinar`}
+          />
         )}
 
         {modulos.map((mod, i) => {
@@ -153,5 +181,64 @@ export function MapaDaTrilha({ studentId, trilha, niveis, lessons, assinante, fr
 
       <NavInferior studentId={studentId} trilha={trilha.id} t={t} />
     </div>
+  )
+}
+
+/**
+ * Um cartão de material para baixar — o Kit, a folha de um momento, o
+ * checklist.
+ *
+ * Um componente só porque os dois cartões têm a MESMA regra de cadeado, e
+ * essa regra é o conserto desta tela: o cartão existe para todo mundo, e o
+ * que muda é o destino do link. Dois blocos copiados seriam duas chances de
+ * um deles voltar a sumir para quem não paga.
+ */
+function CartaoDeMaterial({ assinante, icone, titulo, sub, fechado, selo, href, paraAssinar }: {
+  assinante: boolean
+  icone: 'book' | 'check'
+  titulo: string
+  sub: string
+  fechado: string
+  selo: string
+  /** Onde o material está, para quem assina. */
+  href: string
+  /** Onde a pessoa lê o que vem no plano, para quem não assina. */
+  paraAssinar: string
+}) {
+  return (
+    <a
+      href={assinante ? href : paraAssinar}
+      style={{
+        display: 'flex', alignItems: 'center', gap: '.75rem',
+        background: 'var(--surface)', border: '1px solid var(--border)',
+        borderRadius: 14, padding: '.85rem 1rem', marginBottom: '.7rem',
+        textDecoration: 'none', color: 'inherit', minHeight: 60,
+      }}
+    >
+      <span style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: 38, height: 38, borderRadius: 10, flexShrink: 0,
+        background: assinante ? 'var(--accent)' : 'var(--paper)',
+        color: assinante ? 'var(--on-accent)' : 'var(--ink3)',
+      }}>
+        <Icon name={assinante ? icone : 'key'} size={19} />
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>
+          <span style={{ fontSize: 14.5, fontWeight: 700 }}>{titulo}</span>
+          {!assinante && (
+            <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: '.25rem', background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 999, padding: '.15rem .5rem', fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--ink3)' }}>
+              <Icon name="key" size={11} /> {selo}
+            </span>
+          )}
+        </span>
+        {/* O tamanho do material vai nos dois casos de propósito: é ele que
+            diz o que está do outro lado do cadeado. */}
+        <span style={{ display: 'block', fontSize: 12.5, color: 'var(--ink3)', marginTop: 1 }}>
+          {assinante ? sub : `${sub} ${fechado}`}
+        </span>
+      </span>
+      <span style={{ flexShrink: 0, color: 'var(--ink3)', fontSize: 16 }}>{assinante ? '↓' : '→'}</span>
+    </a>
   )
 }

@@ -6,11 +6,18 @@ import { podeAbrir } from '@/lib/plano'
 import { negarSeNaoPuderLerOCurso } from '@/lib/student-guard'
 import { KitDeBolsoPDF } from '@/lib/pdf-kit'
 import { trilhaPorId } from '@/lib/trilhas'
-import { frasesDoKit } from '@/lib/trilhas/kit'
+import { frasesDoKit, TAMANHO_DO_KIT, TAMANHO_DO_MOMENTO } from '@/lib/trilhas/kit'
 
 export const runtime = 'nodejs'
 
-/** O Kit de bolso de uma trilha, em PDF. */
+/**
+ * O Kit de bolso de uma trilha, em PDF — inteiro, ou de um momento só.
+ *
+ * `?modulo=viagem-1` devolve a folha daquele momento: as frases do aeroporto,
+ * numa página, para abrir na fila da imigração. Sem o parâmetro, o kit
+ * completo, como era. O portão é o mesmo nos dois: o recorte não é uma
+ * amostra grátis.
+ */
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ trilha: string }> },
@@ -51,19 +58,34 @@ export async function GET(
 
   const { trilha: trilhaId } = await params
   const trilha = trilhaPorId(trilhaId)
-  const grupos = trilha ? frasesDoKit(trilha) : []
+
+  // `?modulo=` tem de ser um módulo DESTA trilha. Um id qualquer devolveria
+  // zero frases e cairia no 404 abaixo, que já é a resposta certa — mas achar
+  // o módulo aqui é o que dá o título e a promessa da folha.
+  const moduloId = new URL(req.url).searchParams.get('modulo') ?? undefined
+  const modulo = moduloId ? trilha?.modulos.find(m => m.id === moduloId) : undefined
+  if (moduloId && !modulo) {
+    return NextResponse.json({ error: 'Esse momento não existe nesta trilha' }, { status: 404 })
+  }
+
+  const grupos = trilha
+    ? frasesDoKit(trilha, modulo ? TAMANHO_DO_MOMENTO : TAMANHO_DO_KIT, modulo?.id)
+    : []
   if (!trilha || !grupos.length) {
     return NextResponse.json({ error: 'Trilha sem kit' }, { status: 404 })
   }
 
+  const titulo = modulo ? `${trilha.nome} · ${modulo.nome}` : trilha.nome
+  const promessa = modulo ? modulo.consegue : trilha.promessa
+
   const stream = await renderToStream(
-    createElement(KitDeBolsoPDF, { trilha: trilha.nome, promessa: trilha.promessa, grupos }) as unknown as ReactElement<DocumentProps, JSXElementConstructor<DocumentProps>>,
+    createElement(KitDeBolsoPDF, { trilha: titulo, promessa, grupos }) as unknown as ReactElement<DocumentProps, JSXElementConstructor<DocumentProps>>,
   )
 
   const chunks: Uint8Array[] = []
   for await (const chunk of stream as AsyncIterable<Uint8Array>) chunks.push(chunk)
 
-  const nome = `LinguaKit_Kit_de_bolso_${trilha.nome.replace(/[^a-z0-9]/gi, '_')}.pdf`
+  const nome = `LinguaKit_Kit_de_bolso_${titulo.replace(/[^a-z0-9]/gi, '_')}.pdf`
   return new NextResponse(Buffer.concat(chunks), {
     headers: {
       'Content-Type': 'application/pdf',
