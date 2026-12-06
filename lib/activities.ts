@@ -440,10 +440,22 @@ export function generatedActivities(
   unit: Unit,
   lang: string,
   seed: string,
+  /**
+   * Os itens que a unidade JÁ tem escritos à mão. Quem monta a prática
+   * (lib/drill.ts, `buildDrill`) os conhece antes de chamar aqui.
+   *
+   * Opcional porque a geração não depende disto para funcionar — sem a lista,
+   * ela só volta a poder repetir uma frase que a unidade já pede.
+   */
+  jaEscritos: readonly DrillItem[] = [],
 ): DrillItem[] {
+  const pedidos = new Set(
+    jaEscritos.map(chaveDaPergunta).filter((c): c is string => c !== null),
+  )
+
   const ctx: Ctx = { rng: mulberry32(seedFrom(seed)), t: uiStrings(lang) }
 
-  return [
+  const gerados = [
     ...listenAndChoose(unit, ctx, ACTIVITY_LIMITS.listenChoose),
     ...sayIt(unit, ctx, ACTIVITY_LIMITS.sayIt),
     ...dialogueGap(unit, ctx, ACTIVITY_LIMITS.dialogueGap),
@@ -452,4 +464,49 @@ export function generatedActivities(
     ...dictation(unit, ctx, ACTIVITY_LIMITS.dictation),
     ...writeIt(unit, ctx, ACTIVITY_LIMITS.writeIt),
   ]
+
+  /*
+   * O QUE A UNIDADE JÁ PERGUNTA SAI DAQUI.
+   *
+   * O gerador tira as frases do MESMO lugar que os exercícios escritos à mão —
+   * o vocabulário e os exemplos de gramática da unidade — e não sabia o que já
+   * havia sido perguntado. Medido sobre os 4.234 itens dos dois currículos: 71
+   * perguntas aparecem duas vezes dentro da mesma unidade, e 67 são de
+   * propósito (a mesma frase em ESCOLHER e depois em DIGITAR é o item voltando
+   * mais difícil). Quatro eram a mesma frase DA MESMA MANEIRA, uma à mão e uma
+   * gerada — em en/b1/u3, en/b1/u9 e duas em pt/a1/u11.
+   *
+   * A regra mora AQUI, num filtro só, e não dentro de cada gerador. Tentei
+   * dentro primeiro e errei: `dictation` e `writeIt` têm o laço idêntico
+   * caractere por caractere, a guarda foi para o gerador errado, e o teste da
+   * varredura passou igual — porque pular um candidato reembaralha o sorteio e
+   * as quatro repetições desapareceram por sorte. Cinco guardas espalhadas são
+   * cinco lugares para isso acontecer de novo.
+   *
+   * O preço é um item a menos na unidade que colide, em vez de um substituto:
+   * pedir mais itens ao gerador para repor consumiria mais sorteio e mudaria as
+   * alternativas de TODAS as unidades do curso, inclusive as que não têm
+   * repetição nenhuma. Quatro itens em 4.234 não valem isso.
+   *
+   * As chaves (`gt0`, `gl2`…) não mudam: o item repetido some, os outros ficam
+   * como estavam — e é a chave que o registro de tentativas e a fila de
+   * revisão usam para reconhecer uma pergunta entre sessões.
+   */
+  return gerados.filter(item => !jaPerguntado(item, pedidos))
+}
+
+/** Como o aluno responde. É isto que diz se duas perguntas são a mesma tarefa. */
+function formaDaResposta(item: DrillItem): 'escolha' | 'digitada' {
+  return item.options ? 'escolha' : 'digitada'
+}
+
+function chaveDaPergunta(item: DrillItem): string | null {
+  const pergunta = (item.question ?? '').trim().toLowerCase()
+  if (!pergunta) return null
+  return `${formaDaResposta(item)}|${pergunta}`
+}
+
+function jaPerguntado(item: DrillItem, pedidos: Set<string>): boolean {
+  const chave = chaveDaPergunta(item)
+  return chave !== null && pedidos.has(chave)
 }

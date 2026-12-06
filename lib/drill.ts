@@ -241,7 +241,10 @@ export function buildDrill(
     ...fromBlocks(unit.extraExercises ?? [], 'x', t),
   ]
 
-  const generated = opts ? generatedActivities(unit, opts.lang, opts.seed) : []
+  // `authored` vai junto: sem isso o gerador reescreve, no mesmo formato, uma
+  // frase que a unidade já pede à mão. O filtro está no fim de
+  // `generatedActivities`, em lib/activities.ts.
+  const generated = opts ? generatedActivities(unit, opts.lang, opts.seed, authored) : []
 
   // Stable: items of equal stage keep the order they were built in.
   const climbing = [...authored, ...generated]
