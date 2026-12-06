@@ -90,9 +90,6 @@ export function trilhaPorId(id: string): Trilha | undefined {
   return TRILHAS.find(t => t.id === id)
 }
 
-/** A trilha que serve de base e nunca some da home. */
-export const TRILHA_GERAL = TRILHAS.find(t => t.id === 'geral')!
-
 /**
  * Os módulos de uma trilha. O Inglês Geral empresta os do currículo, para que
  * o mapa seja um só componente e não dois parecidos.

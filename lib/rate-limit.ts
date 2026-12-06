@@ -68,8 +68,6 @@ export function noteSuccess(key: string): void {
   failures.delete(key)
 }
 
-export const LOCKOUT_MINUTES = WINDOW_MS / 60000
-
 /* ── Account creation ───────────────────────────────────────────────────────
    The opposite of the login case: here it is the successes that are counted.
    Without a ceiling, a loop submitting the placement test fills the student
@@ -109,5 +107,3 @@ export function noteAccountCreated(key: string): void {
   recent.push(now)
   creations.set(key, recent)
 }
-
-export const MAX_ACCOUNTS_PER_HOUR = MAX_CREATES

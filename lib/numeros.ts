@@ -64,11 +64,6 @@ export function numerosDoProduto(): NumerosDoProduto {
   }
 }
 
-/** Um número arredondado para baixo, para a página nunca prometer a mais. */
-export function arredondaParaBaixo(n: number, passo = 10): number {
-  return Math.floor(n / passo) * passo
-}
-
 /** O que existe no curso A1–C2, o que é grátis para sempre. */
 export type NumerosDoCursoGeral = {
   niveis: number

@@ -109,11 +109,6 @@ export function readStudentId(req: NextRequest): string | null {
   return sessaoDoAluno(req)?.studentId ?? null
 }
 
-/** Só o id, a partir do token. */
-export function readStudentIdFromToken(token: string | null | undefined): string | null {
-  return sessaoDoToken(token)?.studentId ?? null
-}
-
 /**
  * Se quem está pedindo pode agir como este aluno.
  *
