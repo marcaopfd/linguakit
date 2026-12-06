@@ -590,6 +590,10 @@ function Exercicio({ item, lang, audio, autoSpeak, t, onResponder, onSeguir }: {
         <input
           value={digitado}
           onChange={e => !conferido && setDigitado(e.target.value)}
+          // O enunciado do exercício está acima, na tela; o campo em si não
+          // tinha nome nenhum, e o placeholder desaparece no primeiro
+          // caractere. Quem estuda de leitor de tela ouvia "campo de edição".
+          aria-label="Sua resposta"
           placeholder="Digite sua resposta"
           autoComplete="off"
           style={{ width: '100%', minHeight: 52, padding: '.85rem 1rem', borderRadius: 12, border: '1.5px solid var(--border)', background: 'var(--surface)', color: 'var(--ink)', fontFamily: 'inherit' }}

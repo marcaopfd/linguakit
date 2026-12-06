@@ -744,13 +744,25 @@ function CourseLink({ studentId, isEN }: { studentId: string; isEN: boolean }) {
       </div>
 
       <form onSubmit={claim}>
+        {/*
+          `aria-label` e não um `<label>` visível: a caixa é compacta de
+          propósito, e o que ela precisa é de NOME, não de mais texto na tela.
+          Placeholder não serve de rótulo — ele desaparece no primeiro
+          caractere digitado, e o leitor de tela anuncia "campo de edição" sem
+          dizer de quê. `autoComplete` para o gerenciador de senhas saber o
+          que oferecer.
+        */}
         <input
           type="email" value={email} onChange={e => setEmail(e.target.value)}
+          aria-label={label('Seu e-mail', 'Your email')}
+          autoComplete="email"
           placeholder={label('voce@exemplo.com', 'you@example.com')}
           style={fieldStyle}
         />
         <input
           type="password" value={password} onChange={e => setPassword(e.target.value)}
+          aria-label={label('Crie uma senha', 'Create a password')}
+          autoComplete="new-password"
           placeholder={label('Senha (mínimo 8 caracteres)', 'Password (at least 8 characters)')}
           style={fieldStyle}
         />
