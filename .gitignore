@@ -10,3 +10,8 @@ next-env.d.ts
 
 # Cópias do banco: contêm e-mail e hash de senha dos alunos.
 backups/
+
+# Relatórios de auditoria: descrevem as falhas por arquivo e linha, e este
+# repositório é público. Os arquivos ficam na pasta para consulta, fora do
+# histórico.
+docs/auditoria/
