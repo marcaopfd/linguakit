@@ -23,8 +23,19 @@ import { semComentarios } from './sem-comentarios'
  *
  * Ele lê o código, não o bundle: não há build aqui. Isso o torna rápido e
  * um pouco otimista — ele pega o `import` direto, que é como o vazamento
- * nasceu das três vezes. A prova final continua sendo `grep` no
- * `.next/static` depois de um build.
+ * nasceu das três vezes. A prova final é `grep` no `.next/static` depois de
+ * um build.
+ *
+ * ESSA PROVA FOI RODADA em 06/12/2026, no commit `585c699`: build limpo, 49
+ * arquivos e 1.498 KB em `.next/static`, 15 frases distintivas tiradas de
+ * dentro de seis arquivos de conteúdo pago (cozinha, saúde, comida, direções,
+ * chegada, músicas e as simulações). Nenhuma está no pacote. A busca não é
+ * cega: as mesmas linhas acham 344 textos de componentes de cliente no mesmo
+ * pacote, então ela acharia um vazamento se houvesse.
+ *
+ * Isso não dispensa repetir a medida — ela vale para aquele commit, não para
+ * sempre. É por isso que a defesa de verdade é o `import 'server-only'`, que
+ * quebra o build, e este teste é o aviso rápido.
  */
 
 /** Os módulos que carregam conteúdo pago. Nenhum pode ser importado do cliente. */
