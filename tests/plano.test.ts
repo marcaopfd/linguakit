@@ -9,10 +9,24 @@ const pausado = { plan: 'annual', planStatus: 'paused', renewsAt: new Date('2099
 const vencido = { plan: 'monthly', planStatus: 'active', renewsAt: new Date('2020-01-01') }
 
 describe('o portão do plano', () => {
-  it('deixa o curso Geral, a palavra e a revisão abertos para todo mundo', () => {
-    // É o que já estava construído e pago: dar custa zero e prova o produto.
-    for (const recurso of [{ tipo: 'curso-geral' }, { tipo: 'palavra-do-dia' }, { tipo: 'revisao' }] as const) {
-      expect(podeAbrir(livre, recurso), recurso.tipo).toBe(true)
+  it('deixa o curso Geral, a palavra e a revisão abertos em TODO estado de plano', () => {
+    /*
+     * É o que já estava construído e pago: dar custa zero e prova o produto.
+     *
+     * Em todo estado, e não só para quem nunca pagou: estes três são a
+     * promessa de "grátis para sempre" que a página de vendas faz, e a pessoa
+     * que mais precisa dela é justamente a que cancelou ou deixou vencer. Se
+     * algum dia alguém mover um deles para o lado pago, é AQUI que o teste
+     * fica vermelho — a régua não tem outro guarda, porque nenhuma tela
+     * pergunta por estes três (elas simplesmente abrem).
+     */
+    const gratis = [{ tipo: 'curso-geral' }, { tipo: 'palavra-do-dia' }, { tipo: 'revisao' }] as const
+    const estados = { livre, emDia, pausado, vencido, 'aluno antigo sem campos': {} }
+
+    for (const [nome, aluno] of Object.entries(estados)) {
+      for (const recurso of gratis) {
+        expect(podeAbrir(aluno, recurso), `${recurso.tipo} para ${nome}`).toBe(true)
+      }
     }
   })
 
