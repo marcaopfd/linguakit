@@ -90,6 +90,22 @@ export async function POST(req: NextRequest) {
   }
 }
 
+/**
+ * Quantas tentativas no máximo.
+ *
+ * O `@@unique([studentId, moduleId, unitIndex, itemKey])` guarda uma linha por
+ * item, então o teto real é o tamanho do conteúdo — 4.429 itens hoje. Este
+ * limite fica BEM acima dele de propósito: ele é rede, não corte. A tela do
+ * painel calcula a porcentagem de acerto sobre o que recebe, e um corte que
+ * mordesse de verdade faria a porcentagem ficar errada em silêncio, que é pior
+ * do que uma página pesada.
+ *
+ * Por isso a resposta também diz quando bateu no teto: no dia em que o
+ * conteúdo passar de 20 mil itens, isto aparece em vez de a conta começar a
+ * mentir.
+ */
+const MAX_TENTATIVAS = 20000
+
 /** The teacher's view of what a student has answered. */
 export async function GET(req: NextRequest) {
   const denied = await requireTeacher(req)
@@ -99,11 +115,35 @@ export async function GET(req: NextRequest) {
   if (!studentId) return NextResponse.json({ error: 'Missing studentId' }, { status: 400 })
 
   try {
+    /*
+     * `select` com as colunas que a tela usa, e nada mais.
+     *
+     * Sem ele a consulta trazia `id` e `studentId` de cada linha — um cuid e
+     * um cuid por tentativa, que a tela nunca lê — e o JSON inteiro ia para o
+     * navegador. São as colunas de `app/students/[id]/view.tsx`, tipo
+     * `Attempt`, e tests/consulta-do-painel.test.ts confere que as duas
+     * listas continuam iguais.
+     */
     const attempts = await withDb(() => prisma.exerciseAttempt.findMany({
       where: { studentId },
+      select: {
+        moduleId: true,
+        unitIndex: true,
+        itemKey: true,
+        exerciseType: true,
+        question: true,
+        answer: true,
+        expected: true,
+        correct: true,
+        answeredAt: true,
+      },
       orderBy: { answeredAt: 'desc' },
+      take: MAX_TENTATIVAS,
     }))
-    return NextResponse.json({ attempts })
+    return NextResponse.json({
+      attempts,
+      ...(attempts.length === MAX_TENTATIVAS ? { noTeto: true } : null),
+    })
   } catch (err) {
     return NextResponse.json({ error: 'Database error' }, { status: 500 })
   }
