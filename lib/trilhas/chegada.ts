@@ -1,3 +1,13 @@
+/*
+ * O Checklist da Primeira Semana: as tarefas e as frases de quem acabou de
+ * chegar. Produto pago, e por isso `server-only`.
+ *
+ * Sem a marca, só o nome do arquivo numa lista de teste separava este
+ * conteúdo do bundle do navegador — e lista escrita à mão é lista que fica
+ * para trás.
+ */
+import 'server-only'
+
 import type { Trilha, TrilhaId } from './tipos'
 
 /**

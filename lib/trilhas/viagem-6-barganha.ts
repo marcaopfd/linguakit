@@ -1,3 +1,16 @@
+/*
+ * Conteúdo pago, e por isso `server-only`: um `import` deste arquivo de
+ * dentro de um componente de cliente arrastaria estas frases, com gabarito e
+ * armadilhas, para um chunk do navegador — e o sintoma seria só a página
+ * ficando pesada. Com isto, é erro de build.
+ *
+ * A marca já estava nos barris (lib/trilhas/index.ts) e nos arquivos que
+ * reúnem os módulos (viagem.ts, morar-fora.ts). Faltava nas FOLHAS, que são
+ * onde o conteúdo mora de verdade: quem importasse uma delas direto passava
+ * por fora das duas defesas.
+ */
+import 'server-only'
+
 import type { Licao } from './tipos'
 
 /**

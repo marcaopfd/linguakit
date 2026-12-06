@@ -32,8 +32,31 @@ const SO_NO_SERVIDOR = [
   '@/lib/trilhas',
   '@/lib/trilhas/simulacoes',
   '@/lib/trilhas/kit',
+  '@/lib/trilhas/chegada',
   '@/lib/musicas',
+  '@/lib/musicas/conteudo',
   '@/lib/numeros',
+]
+
+/**
+ * A VITRINE: os arquivos de lib/trilhas e lib/musicas que NÃO levam a marca,
+ * de propósito, porque o cliente precisa deles.
+ *
+ * Esta é a lista curta, e é a única que se escreve à mão. Tudo o mais nessas
+ * duas pastas tem de ter `server-only` — e é assim que um arquivo de conteúdo
+ * novo cai neste teste em vez de entrar desprotegido.
+ *
+ * Era o contrário até aqui: a lista escrita à mão era a dos PROTEGIDOS, com
+ * quatro nomes, e os dezoito arquivos onde o conteúdo mora de verdade não
+ * estavam nela nem precisavam estar. Uma lista de permissão protege o que
+ * alguém lembrou de listar; uma lista de exceção protege o resto.
+ */
+const VITRINE = [
+  'lib/trilhas/tipos.ts',
+  'lib/trilhas/resumo.ts',
+  'lib/trilhas/simulacoes-regras.ts',
+  'lib/musicas/tipos.ts',
+  'lib/musicas/resumo.ts',
 ]
 
 function arquivosDe(dir: string): string[] {
@@ -87,6 +110,39 @@ describe('os módulos pagos estão marcados como de servidor', () => {
       expect(texto).toMatch(/^import ['"]server-only['"]/m)
     })
   }
+
+  it('e TODO arquivo de lib/trilhas e lib/musicas, menos a vitrine', () => {
+    const pastas = [join(raiz, 'lib/trilhas'), join(raiz, 'lib/musicas')]
+    const semMarca: string[] = []
+    let conferidos = 0
+
+    for (const pasta of pastas) {
+      for (const caminho of arquivosDe(pasta)) {
+        const relativo = caminho.replace(raiz + '/', '')
+        if (VITRINE.includes(relativo)) continue
+        conferidos++
+        const texto = readFileSync(caminho, 'utf-8')
+        if (!/^import ['"]server-only['"]/m.test(texto)) semMarca.push(relativo)
+      }
+    }
+
+    expect(semMarca, 'conteúdo pago sem server-only').toEqual([])
+    // Sem este piso, apagar a varredura — ou errar o caminho das pastas —
+    // deixaria o teste passar com zero arquivos conferidos.
+    expect(conferidos).toBeGreaterThan(25)
+  })
+
+  it('a vitrine existe e NÃO leva a marca', () => {
+    // O outro lado: se alguém marcar um arquivo da vitrine, o cliente para de
+    // conseguir importá-lo e a tela quebra no build — um jeito ruim de
+    // descobrir.
+    const marcados: string[] = []
+    for (const relativo of VITRINE) {
+      const texto = readFileSync(join(raiz, relativo), 'utf-8')
+      if (/^import ['"]server-only['"]/m.test(texto)) marcados.push(relativo)
+    }
+    expect(marcados).toEqual([])
+  })
 })
 
 describe('a vitrine não carrega o que se paga para ler', () => {

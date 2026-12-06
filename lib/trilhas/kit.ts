@@ -1,3 +1,15 @@
+/*
+ * O Kit de Bolso: as frases que o aluno leva impressas. É produto pago, e por
+ * isso `server-only` — um `import` deste arquivo de um componente de cliente
+ * mandaria o kit inteiro para o navegador de quem não comprou.
+ *
+ * O teste tests/paywall-no-bundle.test.ts já conferia que nenhum componente
+ * de cliente importa `@/lib/trilhas/kit`. Isso pega o import DIRETO; a marca
+ * aqui é o que quebra o build quando ele chega por uma cadeia de três
+ * arquivos.
+ */
+import 'server-only'
+
 import type { Frase, Trilha } from './tipos'
 
 /**
