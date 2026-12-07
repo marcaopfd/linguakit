@@ -24,8 +24,22 @@ export const LEGAL = {
    */
   responsavel: 'Marcos Dias',
 
-  /** Cidade e país de quem mantém o site. Não é endereço de cobrança. */
-  localidade: 'Dublin, Irlanda',
+  /**
+   * Cidade e país do DOMICÍLIO de quem responde pelo site. Não é endereço de
+   * cobrança, e não é onde o responsável está fisicamente.
+   *
+   * Dizia 'Dublin, Irlanda' até 07/12/2026, e estava enganoso. O Marcos mora
+   * em Dublin E é residente no Brasil, com domicílio em Salvador — as duas
+   * coisas são verdade ao mesmo tempo, e esta linha quer a segunda. Ela existe
+   * para o consumidor brasileiro saber onde está o fornecedor contra quem ele
+   * reclamaria; quem vende para brasileiro, domiciliado no Brasil, não se
+   * apresenta como estando na Irlanda.
+   *
+   * Não troque de volta ao descobrir que ele mora em Dublin: eu confundi
+   * "mora em Dublin" com "é residente na Irlanda" duas vezes nesta mesma
+   * conversa, e é o erro natural de quem lê só uma das duas frases.
+   */
+  localidade: 'Salvador, Bahia, Brasil',
 
   /**
    * CPF ou CNPJ de quem vende, e o endereço comercial.

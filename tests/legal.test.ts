@@ -310,6 +310,20 @@ describe('a identificação do site', () => {
     expect(dataPorExtenso('2026-11-25')).toBe('25 de novembro de 2026')
   })
 
+  it('a localidade aponta o domicílio brasileiro do fornecedor', () => {
+    /**
+     * Enquanto LINGUAKIT_ENDERECO não existe, esta linha é a ÚNICA coisa que
+     * a página legal diz sobre onde está o fornecedor. Ela tem de apontar o
+     * domicílio — Brasil —, e não a cidade onde o responsável mora.
+     *
+     * Este teste existe porque o valor já esteve errado no ar: dizia
+     * 'Dublin, Irlanda', e nada quebrava. É o tipo de dado que apodrece sem
+     * fazer barulho, que é justamente o que precisa de teste.
+     */
+    expect(LEGAL.localidade).toContain('Brasil')
+    expect(LEGAL.localidade).not.toMatch(/Irlanda|Dublin/)
+  })
+
   it('não traz e-mail pessoal cravado no código', () => {
     expect(ler('lib/legal.ts')).not.toMatch(/@gmail|@hotmail|@outlook/)
   })
