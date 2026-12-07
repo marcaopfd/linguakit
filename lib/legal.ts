@@ -41,6 +41,13 @@ export const LEGAL = {
    * até alguém preencher: a página omite a linha em vez de mostrar um
    * "[preencher]" para o cliente — mas a omissão é uma pendência legal, não
    * um estado final.
+   *
+   * ARMADILHA, medida em 07/12/2026: `/termos`, `/privacidade` e `/reembolso`
+   * são páginas ESTÁTICAS, geradas no build. O que fica assado nelas é o que
+   * o ambiente do BUILD tinha. Preencher a variável na Vercel não muda a
+   * página no ar — é preciso publicar de novo depois. Foi assim que eu
+   * descobri: meu build local não tinha `LINGUAKIT_SUPORTE` e o HTML saiu sem
+   * a linha de e-mail, enquanto a página no ar mostrava o endereço.
    */
   documento: process.env.LINGUAKIT_DOCUMENTO ?? null,
   enderecoComercial: process.env.LINGUAKIT_ENDERECO ?? null,
